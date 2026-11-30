@@ -120,8 +120,7 @@ reason behind something is unclear.
    Prices are not in the official API — find the source first.
 5. Hardening: **done in `chore/hardening`:** LF via `.gitattributes`, Next
    16.4.6, Dependabot, security headers (no CSP). Still open: branch protection
-   on `main`, CSP, rate limit on `/api/health`. Standings tiebreak is not
-   head-to-head yet.
+   on `main`, CSP, rate limit on `/api/health`.
 
 ## Which skill or tool to use
 

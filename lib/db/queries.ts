@@ -17,6 +17,7 @@ import { teamSummary } from "@/lib/euroleague/mappers";
 import type { Position } from "@/lib/euroleague/types";
 import { latestGameByTeam, squadsFrom } from "@/lib/stats/aggregate";
 import type { PlayerGameLine } from "@/lib/stats/boxScore";
+import { regulationPoints } from "@/lib/stats/standings";
 import { rowToDetailedBoxLine } from "@/lib/sync/rows";
 
 import { getDb } from "./client";
@@ -88,12 +89,17 @@ async function loadSchedule(): Promise<SeasonData["schedule"]> {
   return rows.map(({ game, home, away }) => ({
     gameCode: game.gameCode,
     round: game.round,
+    phase: game.phase,
     date: game.utcDate.toISOString(),
     played: game.played,
     home: teamSummary(home),
     away: teamSummary(away),
     homeScore: game.homeScore,
     awayScore: game.awayScore,
+    // Standings count points without overtime, as the official table does.
+    homeRegulation: regulationPoints(game.homePartials, game.homeScore),
+    awayRegulation: regulationPoints(game.awayPartials, game.awayScore),
+    overtime: (game.homePartials?.length ?? 0) > 4,
   }));
 }
 
@@ -258,8 +264,9 @@ export const getSeasonFromDb = unstable_cache(
   loadSeasonFromDb,
   // Bumped whenever SeasonData changes shape, so an entry of the old shape is
   // never read after a deploy (v2: totals instead of lines, v3: squad dates,
-  // v4: stint end dates and last squad date per player and club).
-  ["season-db-v4", SEASON_CODE],
+  // v4: stint end dates and last squad date per player and club, v5: regulation
+  // points and overtime flag per game for the standings, v6: game phase).
+  ["season-db-v6", SEASON_CODE],
   {
     revalidate: DEFAULT_REVALIDATE_SECONDS,
     tags: [DB_CACHE_TAG],

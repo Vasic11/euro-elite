@@ -13,7 +13,9 @@ of each section.
   full-season game log with opponent links.
 - `/teams`, `/teams/[code]` with tabs as real routes: roster by position with
   coach and missed-last-game badges, results, schedule, standings.
-- `/standings`: full table (wins → point diff → points for).
+- `/standings`: full table (wins → point diff → points for). Since
+  `feat/standings`: official tiebreak, euroleague.net columns (Win%, PTS±,
+  H, A, OT, L10, place change), zone lines, sticky club column.
 - `/api/health` + daily GitHub Action; CI on every push; 35 Vitest tests.
 - Deployed on Vercel Hobby (free), ~430 prerendered pages, ISR 1h.
 
@@ -134,5 +136,9 @@ of each section.
 - `revalidateTag(tag, "max")` serves the stale entry on the first request
   after a sync and refreshes in the background — a check right after a sync
   needs a second request to see new data.
+- The bylaws' tiebreak text does not say what applies mid-season. Testing both
+  readings against the official table of every round showed head-to-head is
+  used only once the tied clubs have played all their mutual games; partial
+  head-to-head matched 4 of 52 rounds. Check rules against real data.
 - `core.autocrlf=true` + Prettier (LF) makes untouched files show as modified;
   `git add -A` normalizes them away, then check `git diff --cached --stat`.

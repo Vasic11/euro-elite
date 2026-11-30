@@ -1,12 +1,100 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import type { StandingRow } from "@/lib/stats/standings";
+import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
+import {
+  formatRecord,
+  formatWinPct,
+  type Result,
+  type StandingRow,
+} from "@/lib/stats/standings";
+
+/** Last place of each zone; a line under it marks the cut (EuroLeague format). */
+const PLAYOFFS_LAST = 6;
+const PLAY_IN_LAST = 10;
+
+type Column = {
+  header: string;
+  title: string;
+  cell: (row: StandingRow) => React.ReactNode;
+  className?: string;
+};
+
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const lastTen = (results: Result[]) =>
+  formatRecord({
+    wins: results.filter((r) => r === "W").length,
+    losses: results.filter((r) => r === "L").length,
+  });
+
+const W: Column = {
+  header: "W",
+  title: "Wins",
+  cell: (r) => r.wins,
+  className: "font-display text-base font-bold",
+};
+const L: Column = {
+  header: "L",
+  title: "Losses",
+  cell: (r) => r.losses,
+  className: "font-display text-base font-bold text-ink-muted",
+};
+const DIFF: Column = {
+  header: "+/-",
+  title: "Point difference (overtime not counted)",
+  cell: (r) => {
+    const diff = r.pointsFor - r.pointsAgainst;
+    return (
+      <span className={diff > 0 ? "text-win" : diff < 0 ? "text-loss" : ""}>
+        {signed(diff)}
+      </span>
+    );
+  },
+  className: "font-semibold",
+};
+
+/** The same columns as the official table on euroleague.net. */
+const FULL: Column[] = [
+  {
+    header: "GP",
+    title: "Games played",
+    cell: (r) => r.played,
+    className: "text-ink-muted",
+  },
+  W,
+  L,
+  { header: "Win%", title: "Win percentage", cell: formatWinPct },
+  {
+    header: "PTS+",
+    title: "Points scored (overtime not counted)",
+    cell: (r) => r.pointsFor,
+  },
+  {
+    header: "PTS-",
+    title: "Points allowed (overtime not counted)",
+    cell: (r) => r.pointsAgainst,
+  },
+  DIFF,
+  { header: "H", title: "Home record", cell: (r) => formatRecord(r.home) },
+  { header: "A", title: "Away record", cell: (r) => formatRecord(r.away) },
+  {
+    header: "OT",
+    title: "Record in overtime games",
+    cell: (r) => formatRecord(r.overtime),
+  },
+  {
+    header: "L10",
+    title: "Record in the last 10 games",
+    cell: (r) => lastTen(r.lastTen),
+  },
+];
+const COMPACT: Column[] = [W, L, DIFF];
 
 /**
- * Tabela lige. Prvih 6 ide direktno u plej-of, 7-10 u play-in (EuroLeague format),
- * što je označeno linijom sa leve strane i legendom ispod.
- * `compact` prikazuje manje kolona (za početnu), `highlight` podebljava jedan tim.
+ * League table. The club column stays put on a phone while the numbers scroll
+ * sideways. A solid line under 6th marks the playoff places, a dashed one under
+ * 10th the play-in. `compact` (home page) keeps only W, L and +/-,
+ * `highlight` marks one club.
  */
 export function StandingsTable({
   rows,
@@ -20,135 +108,154 @@ export function StandingsTable({
   limit?: number;
 }) {
   const shown = limit ? rows.slice(0, limit) : rows;
+  const columns = compact ? COMPACT : FULL;
 
   return (
     <div className="overflow-hidden rounded-lg bg-paper ring-1 ring-line">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-ink-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="w-10 py-2.5 pl-4 font-semibold">
-                #
+      <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+          <caption className="sr-only">
+            Regular season standings. Places 1-6 go to the playoffs, 7-10 to the play-in.
+          </caption>
+          <thead className="font-display text-[13px] font-semibold text-ink-muted">
+            <tr>
+              <th
+                scope="col"
+                className={`${STICKY_CELL} border-b border-line bg-paper py-2.5 pr-3 pl-4 text-left`}
+              >
+                Club
               </th>
-              <th scope="col" className="py-2.5 font-semibold">
-                Team
-              </th>
-              {!compact && (
-                <th scope="col" className="py-2.5 text-right font-semibold">
-                  GP
-                </th>
-              )}
-              <th scope="col" className="py-2.5 text-right font-semibold">
-                W
-              </th>
-              <th scope="col" className="py-2.5 text-right font-semibold">
-                L
-              </th>
-              <th scope="col" className="py-2.5 pr-4 text-right font-semibold">
-                +/-
-              </th>
-              {!compact && (
+              {columns.map((c, i) => (
                 <th
+                  key={c.header}
                   scope="col"
-                  className="hidden py-2.5 pr-4 font-semibold sm:table-cell"
+                  className={`border-b border-line px-2 py-2.5 text-right ${
+                    i === columns.length - 1 ? "pr-4" : ""
+                  }`}
                 >
-                  Last 5
+                  <abbr title={c.title} className="no-underline">
+                    {c.header}
+                  </abbr>
                 </th>
-              )}
+              ))}
             </tr>
           </thead>
           <tbody>
             {shown.map((row, i) => {
               const rank = i + 1;
-              const zone = rank <= 6 ? "playoffs" : rank <= 10 ? "playin" : null;
-              const diff = row.pointsFor - row.pointsAgainst;
+              const isLast = rank === shown.length;
               const isHighlighted = row.team.code === highlight;
+              // Borders live on the cells (border-separate keeps the sticky column clean).
+              const line = isLast
+                ? ""
+                : rank === PLAYOFFS_LAST
+                  ? "border-b-2 border-b-accent"
+                  : rank === PLAY_IN_LAST
+                    ? "border-b-2 border-dashed border-b-ink-faint"
+                    : "border-b border-line";
+              const background = isHighlighted
+                ? "bg-accent-soft"
+                : "bg-paper group-hover/row:bg-canvas";
               return (
-                <tr
-                  key={row.team.code}
-                  className={`border-b border-line last:border-0 ${isHighlighted ? "bg-accent-soft" : ""} ${
-                    zone === "playoffs"
-                      ? "shadow-[inset_3px_0_0_var(--color-accent)]"
-                      : zone === "playin"
-                        ? "shadow-[inset_3px_0_0_#8a8e95]"
-                        : ""
-                  }`}
-                >
-                  <td className="py-2.5 pl-4 font-display text-lg font-bold text-ink-muted">
-                    {rank}
-                  </td>
-                  <td className="py-2.5">
-                    <Link
-                      href={`/teams/${row.team.code.toLowerCase()}`}
-                      className="flex items-center gap-2.5 font-semibold hover:text-accent-ink"
-                    >
-                      {row.team.crestUrl && (
-                        <Image
-                          src={row.team.crestUrl}
-                          alt=""
-                          width={48}
-                          height={48}
-                          className="h-6 w-6 object-contain"
-                        />
-                      )}
-                      <span className={isHighlighted ? "font-bold" : ""}>
-                        {/* Puno ime u punoj tabeli na širem ekranu; kratko u kompaktnoj i na telefonu */}
+                <tr key={row.team.code} className="group/row">
+                  <th
+                    scope="row"
+                    className={`${STICKY_CELL} ${line} ${background} py-2 pr-3 pl-4 text-left font-normal`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-5 text-right font-display text-lg font-bold text-ink-muted tabular-nums">
+                        {rank}
+                      </span>
+                      {!compact && <RankChange change={row.change} />}
+                      <Link
+                        href={`/teams/${row.team.code.toLowerCase()}`}
+                        className={`flex items-center gap-2 hover:text-accent-ink ${
+                          isHighlighted ? "font-bold" : "font-semibold"
+                        }`}
+                      >
+                        {row.team.crestUrl && (
+                          <Image
+                            src={row.team.crestUrl}
+                            alt=""
+                            width={48}
+                            height={48}
+                            className="h-6 w-6 object-contain"
+                          />
+                        )}
+                        {/* Full name on a wide screen, short in the compact table and on a phone */}
                         {compact ? (
                           row.team.shortName
                         ) : (
                           <>
-                            <span className="hidden sm:inline">{row.team.name}</span>
-                            <span className="sm:hidden">{row.team.shortName}</span>
+                            <span className="hidden lg:inline">{row.team.name}</span>
+                            <span className="lg:hidden">{row.team.shortName}</span>
                           </>
                         )}
-                      </span>
-                    </Link>
-                  </td>
-                  {!compact && (
-                    <td className="py-2.5 text-right text-ink-muted">{row.played}</td>
-                  )}
-                  <td className="py-2.5 text-right font-display text-lg font-bold">
-                    {row.wins}
-                  </td>
-                  <td className="py-2.5 text-right font-display text-lg font-bold text-ink-muted">
-                    {row.losses}
-                  </td>
-                  <td
-                    className={`py-2.5 pr-4 text-right font-semibold ${diff > 0 ? "text-[#1a7f37]" : diff < 0 ? "text-[#c62828]" : ""}`}
-                  >
-                    {diff > 0 ? "+" : ""}
-                    {diff}
-                  </td>
-                  {!compact && (
-                    <td className="hidden py-2.5 pr-4 sm:table-cell">
-                      <span className="flex gap-1">
-                        {row.lastFive.map((r, j) => (
-                          <span
-                            key={j}
-                            className={`flex h-5 w-5 items-center justify-center rounded-sm text-[11px] font-bold text-white ${
-                              r === "W" ? "bg-[#1a7f37]" : "bg-[#c62828]"
-                            }`}
-                          >
-                            {r}
-                          </span>
-                        ))}
-                      </span>
+                      </Link>
+                    </span>
+                  </th>
+                  {columns.map((c, j) => (
+                    <td
+                      key={c.header}
+                      className={`${NUM_CELL} ${line} ${
+                        isHighlighted ? "bg-accent-soft" : "group-hover/row:bg-canvas"
+                      } ${c.className ?? ""} ${j === columns.length - 1 ? "pr-4" : ""}`}
+                    >
+                      {c.cell(row)}
                     </td>
-                  )}
+                  ))}
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-ink-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-[3px] bg-accent" aria-hidden /> Playoffs (1-6)
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-[3px] bg-[#8a8e95]" aria-hidden /> Play-in (7-10)
-        </span>
-      </p>
+      <ZoneLegend />
     </div>
+  );
+}
+
+/** Places gained or lost since the previous round. */
+function RankChange({ change }: { change: number | null }) {
+  if (change == null) return <span className="w-7" aria-hidden />;
+  if (change === 0) {
+    return (
+      <span className="w-7 text-center text-xs text-ink-faint">
+        <span aria-hidden>–</span>
+        <span className="sr-only">No change since the previous round</span>
+      </span>
+    );
+  }
+  const up = change > 0;
+  const places = Math.abs(change);
+  return (
+    <span
+      className={`flex w-7 items-center gap-0.5 text-xs font-semibold tabular-nums ${
+        up ? "text-win" : "text-loss"
+      }`}
+    >
+      <svg viewBox="0 0 8 8" className="h-2 w-2 fill-current" aria-hidden>
+        <path d={up ? "M4 1l3.5 6h-7z" : "M4 7L.5 1h7z"} />
+      </svg>
+      <span aria-hidden>{places}</span>
+      <span className="sr-only">
+        {up ? "Up" : "Down"} {places} {places === 1 ? "place" : "places"} since the
+        previous round
+      </span>
+    </span>
+  );
+}
+
+function ZoneLegend() {
+  return (
+    <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-ink-muted">
+      <span className="flex items-center gap-1.5">
+        <span className="w-4 border-t-2 border-accent" aria-hidden /> Playoffs (1-6)
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="w-4 border-t-2 border-dashed border-ink-faint" aria-hidden />{" "}
+        Play-in (7-10)
+      </span>
+    </p>
   );
 }

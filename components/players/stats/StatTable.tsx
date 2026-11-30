@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
 import { formatMinutes, type StatRow } from "@/lib/stats/boxScore";
 
 /** A stat column: `group` puts it under a shared header (2FG, REB, ...). */
@@ -176,9 +177,8 @@ function segmentsOf(columns: Column[]): Segment[] {
 /** A non-stat column before the stats (e.g. the result in the game log). */
 export type ExtraColumn<T> = { header: string; cell: (item: T) => ReactNode };
 
-const STICKY =
-  "sticky left-0 z-10 bg-paper shadow-[inset_-1px_0_0_var(--color-line)] group-hover/row:bg-canvas";
-const NUM = "px-2 py-2.5 text-right whitespace-nowrap tabular-nums";
+const STICKY = `${STICKY_CELL} bg-paper group-hover/row:bg-canvas`;
+const NUM = NUM_CELL;
 const PIR = "bg-accent-soft font-display text-base font-bold";
 
 /**

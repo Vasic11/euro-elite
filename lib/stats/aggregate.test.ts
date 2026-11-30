@@ -62,12 +62,16 @@ function game(
   return {
     gameCode,
     round,
+    phase: "RS",
     date: `2026-10-${String(round).padStart(2, "0")}T18:00:00Z`,
     played: true,
     home: team(home),
     away: team(away),
     homeScore,
     awayScore,
+    homeRegulation: homeScore,
+    awayRegulation: awayScore,
+    overtime: false,
   };
 }
 

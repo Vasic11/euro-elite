@@ -16,6 +16,8 @@
   --color-accent: #f56e0f; /* narandžasta: površine, trake, linije */
   --color-accent-ink: #c2560a; /* narandžasta za tekst na beloj (AA kontrast) */
   --color-accent-soft: #fdeadb; /* svetla narandžasta za pozadine */
+  --color-win: #1a7f37; /* pobeda, plus, napredak na tabeli */
+  --color-loss: #c62828; /* poraz, minus, pad na tabeli */
 
   --font-sans: "Barlow", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;

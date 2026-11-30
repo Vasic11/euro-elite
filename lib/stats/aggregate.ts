@@ -8,12 +8,20 @@ import type { SeasonAverages, TeamSummary } from "@/lib/euroleague/types";
 export type ScheduledGame = {
   gameCode: number;
   round: number;
+  /** Competition phase from the API: "RS" regular season, "PO" playoffs, "FF" Final Four, ... */
+  phase: string;
   date: string;
   played: boolean;
   home: TeamSummary;
   away: TeamSummary;
+  /** Final score, overtime included (decides the winner). */
   homeScore: number;
   awayScore: number;
+  /** Points after four quarters: the official standings ignore overtime points. */
+  homeRegulation: number;
+  awayRegulation: number;
+  /** The game went to at least one overtime. */
+  overtime: boolean;
 };
 
 /** Jedan red box score-a: igrač koji je bio u sastavu (12 igrača po timu). */
