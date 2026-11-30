@@ -20,7 +20,7 @@ export default async function StandingsPage() {
       <div>
         <PageHeader
           title="Standings"
-          description="Ordered by wins, then point difference. The official table breaks ties by head-to-head results first."
+          description="Ordered by wins. Ties go to head-to-head once the tied clubs have played all their games against each other, otherwise to point difference. Overtime points don't count, as in the official table."
         />
         <StandingsTable rows={standings} />
       </div>
