@@ -68,6 +68,9 @@ function game(
     away: team(away),
     homeScore,
     awayScore,
+    homeRegulation: homeScore,
+    awayRegulation: awayScore,
+    overtime: false,
   };
 }
 

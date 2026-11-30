@@ -2,8 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { TeamSummary } from "@/lib/euroleague/types";
 
+import fixture from "./__fixtures__/standings-e2026-r14.json";
 import type { ScheduledGame } from "./aggregate";
-import { computeStandings, nextRound, teamGames } from "./standings";
+import {
+  computeStandings,
+  formatRecord,
+  formatWinPct,
+  nextRound,
+  regulationPoints,
+  teamGames,
+} from "./standings";
 
 const team = (code: string): TeamSummary => ({
   code,
@@ -18,7 +26,7 @@ function game(
   away: string,
   hs: number,
   as: number,
-  played = true,
+  { played = true, regulation }: { played?: boolean; regulation?: [number, number] } = {},
 ): ScheduledGame {
   n++;
   return {
@@ -30,19 +38,23 @@ function game(
     away: team(away),
     homeScore: played ? hs : 0,
     awayScore: played ? as : 0,
+    homeRegulation: played ? (regulation?.[0] ?? hs) : 0,
+    awayRegulation: played ? (regulation?.[1] ?? as) : 0,
+    overtime: regulation != null,
   };
 }
+const order = (games: ScheduledGame[]) => computeStandings(games).map((r) => r.team.code);
 
 describe("computeStandings", () => {
-  it("ređa po pobedama, pa po koš-razlici", () => {
+  it("orders by wins, then point difference", () => {
     const games = [
       game(1, "A", "B", 80, 70), // A +10
       game(1, "C", "D", 90, 60), // C +30
-      game(2, "B", "C", 75, 70), // B pobedi C
-      game(2, "D", "A", 60, 80), // A pobedi D
+      game(2, "B", "C", 75, 70), // B beats C
+      game(2, "D", "A", 60, 80), // A beats D
     ];
     const table = computeStandings(games);
-    // B i C imaju po 1-1, a C ima bolju koš-razliku (+25 prema -5), pa je ispred
+    // B and C are 1-1 and have met once: C is ahead on point difference (+25 vs -5)
     expect(table.map((r) => r.team.code)).toEqual(["A", "C", "B", "D"]);
     expect(table[0]).toMatchObject({
       played: 2,
@@ -50,27 +62,146 @@ describe("computeStandings", () => {
       losses: 0,
       pointsFor: 160,
       pointsAgainst: 130,
+      home: { wins: 1, losses: 0 },
+      away: { wins: 1, losses: 0 },
     });
   });
 
-  it("kod istog broja pobeda bolja koš-razlika ide ispred", () => {
-    const games = [game(1, "X", "Y", 100, 60), game(1, "Z", "W", 81, 80)];
-    const table = computeStandings(games);
-    expect(table.map((r) => r.team.code)).toEqual(["X", "Z", "W", "Y"]);
+  it("uses head-to-head once both games between two tied clubs are played", () => {
+    const games = [
+      game(1, "A", "B", 80, 70), // A +10
+      game(2, "B", "A", 75, 70), // B +5: 1-1, A ahead +5 head-to-head
+      game(3, "B", "C", 120, 60), // B gets the better overall difference
+      game(4, "A", "C", 70, 69),
+    ];
+    // A and B are 2-1; B leads on overall difference (+55 vs +6), A on head-to-head
+    expect(order(games).slice(0, 2)).toEqual(["A", "B"]);
   });
 
-  it("pamti poslednjih 5 rezultata", () => {
-    const games = Array.from({ length: 6 }, (_, i) =>
+  it("ignores head-to-head while games between the tied clubs are still to play", () => {
+    const games = [
+      game(1, "A", "B", 80, 79), // A beat B in their only game so far
+      game(2, "B", "C", 100, 60),
+      game(3, "C", "A", 90, 70),
+    ];
+    // All three are 1-1 with 3 of 6 meetings played: overall difference decides
+    expect(order(games)).toEqual(["B", "A", "C"]);
+  });
+
+  it("restarts the tiebreak with the clubs still tied after a partial split", () => {
+    const games = [
+      // A sweeps B (+20), B sweeps C (+10), C sweeps A (+30): everyone 2-2 among them.
+      // Head-to-head difference: C +20, A -10, B -10.
+      game(1, "A", "B", 80, 70),
+      game(2, "B", "A", 70, 80),
+      game(3, "B", "C", 80, 75),
+      game(4, "C", "B", 70, 75),
+      game(5, "C", "A", 85, 70),
+      game(6, "A", "C", 70, 85),
+      // One more win each against X, so A, B and C end 3-2. B has the best
+      // overall difference (+40) but A beat B twice.
+      game(7, "B", "X", 100, 50),
+      game(8, "A", "X", 61, 60),
+      game(9, "C", "X", 61, 60),
+    ];
+    expect(order(games)).toEqual(["C", "A", "B", "X"]);
+  });
+
+  it("does not count overtime points, but counts the overtime result", () => {
+    const games = [
+      game(1, "A", "B", 95, 90, { regulation: [80, 80] }),
+      game(2, "B", "A", 70, 60),
+    ];
+    const a = computeStandings(games).find((r) => r.team.code === "A")!;
+    expect(a).toMatchObject({
+      pointsFor: 140,
+      pointsAgainst: 150,
+      overtime: { wins: 1, losses: 0 },
+    });
+  });
+
+  it("keeps the last 10 results, oldest first", () => {
+    const games = Array.from({ length: 12 }, (_, i) =>
       game(i + 1, "A", "B", i % 2 ? 70 : 80, 75),
     );
     const a = computeStandings(games).find((r) => r.team.code === "A")!;
-    expect(a.lastFive).toEqual(["L", "W", "L", "W", "L"]);
+    expect(a.lastTen).toEqual(["W", "L", "W", "L", "W", "L", "W", "L", "W", "L"]);
   });
 
-  it("uključuje timove koji još nisu igrali", () => {
-    const table = computeStandings([game(1, "A", "B", 0, 0, false)]);
+  it("includes clubs without a game and has no change before round 2", () => {
+    const table = computeStandings([game(1, "A", "B", 0, 0, { played: false })]);
     expect(table).toHaveLength(2);
-    expect(table[0].played).toBe(0);
+    expect(table[0]).toMatchObject({ played: 0, change: null });
+  });
+
+  it("reports places gained since the previous round", () => {
+    const games = [game(1, "A", "B", 80, 70), game(2, "B", "A", 90, 70)];
+    // After round 1: A, B. After round 2 both are 1-1 and B wins on head-to-head (+10).
+    const table = computeStandings(games);
+    expect(table.map((r) => [r.team.code, r.change])).toEqual([
+      ["B", 1],
+      ["A", -1],
+    ]);
+  });
+});
+
+describe("official standings, 2026-27 after round 14", () => {
+  const games: ScheduledGame[] = fixture.games.map(
+    ([round, date, home, away, hs, as, hr, ar, ot], i) => ({
+      gameCode: i + 1,
+      round: Number(round),
+      date: String(date),
+      played: true,
+      home: team(String(home)),
+      away: team(String(away)),
+      homeScore: Number(hs),
+      awayScore: Number(as),
+      homeRegulation: Number(hr),
+      awayRegulation: Number(ar),
+      overtime: ot === 1,
+    }),
+  );
+  const table = computeStandings(games);
+
+  it("has the official order, six 8-6 clubs included", () => {
+    expect(table.map((r) => r.team.code)).toEqual(fixture.official.map((o) => o.code));
+  });
+
+  it("has the official columns for every club", () => {
+    const direction = (c: number | null) => (!c ? "Equal" : c > 0 ? "Up" : "Down");
+    expect(
+      table.map((r) => ({
+        code: r.team.code,
+        pointsFor: r.pointsFor,
+        pointsAgainst: r.pointsAgainst,
+        winPct: formatWinPct(r),
+        home: formatRecord(r.home),
+        away: formatRecord(r.away),
+        overtime: formatRecord(r.overtime),
+        lastTen: formatRecord({
+          wins: r.lastTen.filter((x) => x === "W").length,
+          losses: r.lastTen.filter((x) => x === "L").length,
+        }),
+        change: direction(r.change),
+      })),
+    ).toEqual(fixture.official);
+  });
+});
+
+describe("regulationPoints", () => {
+  it("sums the four quarters and ignores overtimes", () => {
+    expect(regulationPoints([20, 20, 20, 20, 9], 89)).toBe(80);
+  });
+  it("falls back to the final score without partials", () => {
+    expect(regulationPoints(null, 77)).toBe(77);
+  });
+});
+
+describe("formatWinPct", () => {
+  it("formats like the official table", () => {
+    expect(formatWinPct({ wins: 11, played: 14 })).toBe("78.6%");
+    expect(formatWinPct({ wins: 7, played: 14 })).toBe("50%");
+    expect(formatWinPct({ wins: 0, played: 0 })).toBe("0%");
   });
 });
 
@@ -78,8 +209,8 @@ describe("teamGames i nextRound", () => {
   it("deli utakmice tima na rezultate i naredne", () => {
     const games = [
       game(1, "A", "B", 80, 70),
-      game(2, "C", "A", 0, 0, false),
-      game(3, "A", "D", 0, 0, false),
+      game(2, "C", "A", 0, 0, { played: false }),
+      game(3, "A", "D", 0, 0, { played: false }),
     ];
     const { results, upcoming } = teamGames("A", games);
     expect(results).toHaveLength(1);

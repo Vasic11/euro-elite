@@ -12,8 +12,14 @@ export type ScheduledGame = {
   played: boolean;
   home: TeamSummary;
   away: TeamSummary;
+  /** Final score, overtime included (decides the winner). */
   homeScore: number;
   awayScore: number;
+  /** Points after four quarters: the official standings ignore overtime points. */
+  homeRegulation: number;
+  awayRegulation: number;
+  /** The game went to at least one overtime. */
+  overtime: boolean;
 };
 
 /** Jedan red box score-a: igrač koji je bio u sastavu (12 igrača po timu). */
