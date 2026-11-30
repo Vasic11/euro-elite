@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { GameRow } from "@/components/games/GameRow";
 import { TeamHeader } from "@/components/teams/TeamHeader";
 import { TeamTabs } from "@/components/teams/TeamTabs";
-import { BackLink } from "@/components/ui/BackLink";
+import { StickyBackLink } from "@/components/ui/StickyBackLink";
 import { getTeam, getTeams } from "@/lib/data/players";
 import { getStandings, getTeamGames } from "@/lib/data/standings";
 import { rankMap } from "@/lib/stats/standings";
@@ -51,7 +51,7 @@ export default async function TeamLayout({ params, children }: Props) {
   return (
     <div className="space-y-12">
       <div className="space-y-6">
-        <BackLink href="/teams" label="All teams" />
+        <StickyBackLink href="/teams" label="All teams" />
         <TeamHeader team={team} />
       </div>
 
