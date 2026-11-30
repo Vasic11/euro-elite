@@ -36,11 +36,16 @@ export function regulationPoints(partials: number[] | null, final: number): numb
     : final;
 }
 
+/** `ScheduledGame.phase` of regular season games. */
+export const REGULAR_SEASON = "RS";
+
 /**
  * The regular season table, ordered like the official EuroLeague one.
  * `change` compares with the table before the latest played round.
  */
-export function computeStandings(games: ScheduledGame[]): StandingRow[] {
+export function computeStandings(schedule: ScheduledGame[]): StandingRow[] {
+  // Only the regular season: play-in, playoff and Final Four games never count.
+  const games = schedule.filter((g) => g.phase === REGULAR_SEASON);
   const played = games
     .filter((g) => g.played)
     .toSorted((a, b) => a.date.localeCompare(b.date));

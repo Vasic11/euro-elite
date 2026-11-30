@@ -51,7 +51,8 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 - Dates are shown in `Europe/Belgrade` (`formatGameDate`).
 - Search normalization: `đ`/`dj` → `d` (`normalizeForSearch`).
 - Pure logic goes in `lib/stats/` with a `*.test.ts` next to it.
-- Standings (`computeStandings`, Bylaws): same wins → head-to-head wins, then
+- Standings (`computeStandings`, Bylaws): regular season games only
+  (`phase === "RS"`; play-in, playoffs and Final Four never count). Same wins → head-to-head wins, then
   head-to-head point difference among all tied clubs, **only once every game
   between them is played** (each pair twice); otherwise skip to point
   difference → points scored → sum of PTS+/PTS- quotients. A tie split only

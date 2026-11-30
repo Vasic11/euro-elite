@@ -8,6 +8,8 @@ import type { SeasonAverages, TeamSummary } from "@/lib/euroleague/types";
 export type ScheduledGame = {
   gameCode: number;
   round: number;
+  /** Competition phase from the API: "RS" regular season, "PO" playoffs, "FF" Final Four, ... */
+  phase: string;
   date: string;
   played: boolean;
   home: TeamSummary;

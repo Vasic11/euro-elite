@@ -89,6 +89,7 @@ async function loadSchedule(): Promise<SeasonData["schedule"]> {
   return rows.map(({ game, home, away }) => ({
     gameCode: game.gameCode,
     round: game.round,
+    phase: game.phase,
     date: game.utcDate.toISOString(),
     played: game.played,
     home: teamSummary(home),
@@ -264,8 +265,8 @@ export const getSeasonFromDb = unstable_cache(
   // Bumped whenever SeasonData changes shape, so an entry of the old shape is
   // never read after a deploy (v2: totals instead of lines, v3: squad dates,
   // v4: stint end dates and last squad date per player and club, v5: regulation
-  // points and overtime flag per game for the standings).
-  ["season-db-v5", SEASON_CODE],
+  // points and overtime flag per game for the standings, v6: game phase).
+  ["season-db-v6", SEASON_CODE],
   {
     revalidate: DEFAULT_REVALIDATE_SECONDS,
     tags: [DB_CACHE_TAG],

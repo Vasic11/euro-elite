@@ -26,12 +26,17 @@ function game(
   away: string,
   hs: number,
   as: number,
-  { played = true, regulation }: { played?: boolean; regulation?: [number, number] } = {},
+  {
+    played = true,
+    regulation,
+    phase = "RS",
+  }: { played?: boolean; regulation?: [number, number]; phase?: string } = {},
 ): ScheduledGame {
   n++;
   return {
     gameCode: n,
     round,
+    phase,
     date: `2026-10-${String(round).padStart(2, "0")}T18:${String(n % 60).padStart(2, "0")}:00Z`,
     played,
     home: team(home),
@@ -134,6 +139,24 @@ describe("computeStandings", () => {
     expect(table[0]).toMatchObject({ played: 0, change: null });
   });
 
+  it("ignores play-in, playoff and Final Four games", () => {
+    const regular = [
+      game(1, "A", "B", 80, 70),
+      game(2, "C", "A", 75, 70),
+      game(3, "B", "C", 90, 60),
+    ];
+    // A later-round overtime playoff win for the last club, against the leader:
+    // counted, it would change wins, points, H/A, OT, L10 and the place change.
+    const playoffs = [
+      game(4, "C", "B", 101, 99, { phase: "PO", regulation: [88, 88] }),
+      game(5, "A", "C", 60, 90, { phase: "PI" }),
+      game(6, "B", "A", 50, 100, { phase: "FF" }),
+    ];
+    expect(computeStandings([...regular, ...playoffs])).toEqual(
+      computeStandings(regular),
+    );
+  });
+
   it("reports places gained since the previous round", () => {
     const games = [game(1, "A", "B", 80, 70), game(2, "B", "A", 90, 70)];
     // After round 1: A, B. After round 2 both are 1-1 and B wins on head-to-head (+10).
@@ -150,6 +173,7 @@ describe("official standings, 2026-27 after round 14", () => {
     ([round, date, home, away, hs, as, hr, ar, ot], i) => ({
       gameCode: i + 1,
       round: Number(round),
+      phase: "RS",
       date: String(date),
       played: true,
       home: team(String(home)),
