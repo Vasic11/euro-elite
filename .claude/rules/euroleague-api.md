@@ -51,5 +51,10 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 - Dates are shown in `Europe/Belgrade` (`formatGameDate`).
 - Search normalization: `đ`/`dj` → `d` (`normalizeForSearch`).
 - Pure logic goes in `lib/stats/` with a `*.test.ts` next to it.
+- Headshots: some players have no `headshot` this season (`images: {}` on the
+  roster entry and on `/v2/people/{code}`; e.g. Nedeljković 012948, Simjanovski
+  014196 at RED in E2026). We deliberately show only the current season's photo
+  (as euroleague.net does) and never fall back to an older season's (old
+  jersey, extra API calls); `PlayerImage` draws a silhouette with initials.
 - Never change a Zod schema to `.passthrough()`/`any` to silence an error —
   find what the API actually returns.
