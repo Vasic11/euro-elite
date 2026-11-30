@@ -51,6 +51,18 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 - Dates are shown in `Europe/Belgrade` (`formatGameDate`).
 - Search normalization: `đ`/`dj` → `d` (`normalizeForSearch`).
 - Pure logic goes in `lib/stats/` with a `*.test.ts` next to it.
+- Standings (`computeStandings`, Bylaws): same wins → head-to-head wins, then
+  head-to-head point difference among all tied clubs, **only once every game
+  between them is played** (each pair twice); otherwise skip to point
+  difference → points scored → sum of PTS+/PTS- quotients. A tie split only
+  partly restarts the procedure with the clubs still tied. **Overtime points
+  never count** (table or tiebreak): use `homeRegulation`/`awayRegulation`
+  (first 4 partials, = the API's `standingsScore`); the winner still comes from
+  the final score. Matches the official table for every round of E2025 and
+  E2026 (test fixture: `lib/stats/__fixtures__/standings-e2026-r14.json`).
+- `/v3/competitions/E/seasons/{s}/rounds/{r}/basicstandings` is the official
+  table (position, `positionChange`, home/away/OT/last-10 records). Use it only
+  to verify our numbers, never in the app (pages read the DB).
 - Headshots: some players have no `headshot` this season (`images: {}` on the
   roster entry and on `/v2/people/{code}`; e.g. Nedeljković 012948, Simjanovski
   014196 at RED in E2026). We deliberately show only the current season's photo
