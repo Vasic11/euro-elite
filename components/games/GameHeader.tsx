@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { GameDetail, GameSide } from "@/lib/data/types";
 import { clubColor } from "@/lib/euroleague/clubColors";
 import { formatGameDate, ordinal } from "@/lib/euroleague/format";
-import { type GameState, periodLabels } from "@/lib/stats/game";
+import type { GameState } from "@/lib/stats/game";
 
 /** Competition phases from the API, as people say them. */
 const PHASES: Record<string, string> = {
@@ -16,8 +16,8 @@ const PHASES: Record<string, string> = {
 
 /**
  * Zaglavlje utakmice: traka u bojama oba kluba, grbovi, imena, mesto na tabeli
- * i veliki rezultat (ili datum, pre utakmice), pa poeni po četvrtinama i
- * osnovni podaci (datum, kolo, dvorana, gledaoci).
+ * i veliki rezultat (ili datum, pre utakmice), pa osnovni podaci (datum, kolo,
+ * dvorana, gledaoci). Poeni po četvrtinama su u Overview tabu (`Periods`).
  */
 export function GameHeader({
   game,
@@ -94,8 +94,6 @@ export function GameHeader({
         <Club side={game.away} rank={ranks.get(game.away.team.code)} />
       </div>
 
-      {final && periods > 0 && <Periods game={game} periods={periods} />}
-
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line px-4 py-4 text-sm sm:flex sm:flex-wrap sm:justify-center sm:gap-x-12 sm:px-10">
         <Fact label="Date" value={formatGameDate(game.date)} />
         <Fact label={phase} value={`Round ${game.round}`} />
@@ -135,58 +133,6 @@ function Club({ side, rank }: { side: GameSide; rank?: number }) {
         </span>
       )}
     </Link>
-  );
-}
-
-/** Points per quarter and overtime, then the total, as a small table. */
-function Periods({ game, periods }: { game: GameDetail; periods: number }) {
-  const labels = periodLabels(periods);
-  const rows = [game.home, game.away];
-  return (
-    <div className="flex justify-center px-4 pb-6">
-      <div className="overflow-x-auto">
-        <table className="border-separate border-spacing-0 text-sm tabular-nums">
-          <caption className="sr-only">Points by period</caption>
-          <thead className="font-display text-[13px] font-semibold text-ink-muted">
-            <tr>
-              <th scope="col" className="px-2 py-1 text-left">
-                <span className="sr-only">Club</span>
-              </th>
-              {labels.map((l) => (
-                <th key={l} scope="col" className="w-10 px-2 py-1 text-right">
-                  {l}
-                </th>
-              ))}
-              <th scope="col" className="w-12 px-2 py-1 text-right text-ink">
-                <abbr title="Total" className="no-underline">
-                  T
-                </abbr>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((side) => (
-              <tr key={side.team.code}>
-                <th
-                  scope="row"
-                  className="border-t border-line py-1.5 pr-4 text-left font-semibold"
-                >
-                  {side.team.shortName}
-                </th>
-                {labels.map((l, i) => (
-                  <td key={l} className="border-t border-line px-2 py-1.5 text-right">
-                    {side.partials[i] ?? "—"}
-                  </td>
-                ))}
-                <td className="border-t border-line px-2 py-1.5 text-right font-display text-base font-bold">
-                  {side.score}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   );
 }
 

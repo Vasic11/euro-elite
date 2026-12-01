@@ -35,7 +35,8 @@ app/                          rute (svaki folder = URL)
   games/page.tsx              /games            tekuće kolo (u toku ili sledeće)
   games/round/[n]/page.tsx    /games/round/12   jedno kolo (strelice, izbor kola i tima)
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
-  games/[code]/page.tsx       /games/:code      utakmica: rezultat, četvrtine, box score oba tima
+  games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Team stats
+                                                (#box-score u URL-u); pre utakmice samo Overview (poređenje timova)
   teams/page.tsx              /teams            svi klubovi
   teams/[code]/layout.tsx                       zaglavlje kluba, naredna utakmica, tabovi (zajedničko za sve tabove)
   teams/[code]/page.tsx       /teams/zal        roster po pozicijama
@@ -50,7 +51,9 @@ components/
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
   games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore,
-                              RoundView (jedno kolo), GamesFilters (izbor kola/tima = navigacija na statičan URL)
+                              RoundView (jedno kolo), GamesFilters (izbor kola/tima = navigacija na statičan URL),
+                              GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u), Periods, TeamStats
+  games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle), LeaderRows
   teams/TeamAccordion.tsx
   ui/                         opšte komponente: Dropdown, StatTile
 
@@ -58,6 +61,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
   games.ts                    getPlayerGameLog(): utakmice igrača
   gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša), getLastRound()
+  gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   rounds.ts                   kola i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
@@ -72,7 +76,9 @@ lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i 
   mappers.ts                  imena kluba -> TeamSummary (kratka imena)
   format.ts                   formatiranje imena, brojeva, godina
 
-lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača (čiste funkcije, testovi)
+lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača,
+                              teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats)
+                              (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
   schema.ts                   tabele: clubs, people, roster_stints, games, player_game_stats, sync_runs
