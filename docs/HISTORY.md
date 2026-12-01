@@ -131,6 +131,14 @@ of each section.
   ~11 KB WebP), so a custom `loaderFile` asks them for the width instead of
   `/_next/image`. Rejected `unoptimized`: phones would download 650 KB
   originals. `deviceSizes` capped at 1080 (originals are 750 px wide).
+- **Match information** (`feat/match-info`): referees (`referee1..4`) and
+  `venue.capacity` come from the schedule endpoint the sync already calls,
+  stored in `games.referees` (`text[]`, raw "SURNAME, NAME", formatted on
+  read) and `games.venue_capacity`, both nullable. No referees before a game
+  → null, so `IS DISTINCT FROM` sees no change until the league publishes
+  them. Arena and attendance moved from the game header to the Overview card,
+  so nothing shows twice: header = when and what, card = where and who.
+  Game cache key bumped to `game-v2`.
 
 ## Known risks
 

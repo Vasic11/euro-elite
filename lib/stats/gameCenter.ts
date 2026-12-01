@@ -325,3 +325,40 @@ export function teamComparison(home: StatRow, away: StatRow): ComparisonRow[] {
     count("PIR", "pir"),
   ];
 }
+
+/** One row of the "Match information" card; referees take one line each. */
+export type MatchFact = { label: string; lines: string[] };
+
+/** The game fields the match information card reads (a `GameDetail` fits). */
+export type MatchInfoInput = {
+  played: boolean;
+  venue: string | null;
+  audience: number | null;
+  capacity: number | null;
+  referees: string[];
+};
+
+const count = (n: number) => n.toLocaleString("en-GB");
+
+/**
+ * Arena, attendance against capacity ("6,337 / 8,300") and referees. Before a
+ * game there is no attendance, so only the capacity shows; referees appear
+ * only once the league publishes them. Rows without data are left out.
+ */
+export function matchInfo(game: MatchInfoInput): MatchFact[] {
+  const facts: MatchFact[] = [];
+  if (game.venue) facts.push({ label: "Arena", lines: [game.venue] });
+
+  if (game.played && game.audience != null) {
+    const attendance =
+      game.capacity != null
+        ? `${count(game.audience)} / ${count(game.capacity)}`
+        : count(game.audience);
+    facts.push({ label: "Attendance", lines: [attendance] });
+  } else if (game.capacity != null) {
+    facts.push({ label: "Capacity", lines: [count(game.capacity)] });
+  }
+
+  if (game.referees.length > 0) facts.push({ label: "Referees", lines: game.referees });
+  return facts;
+}

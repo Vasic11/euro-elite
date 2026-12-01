@@ -297,6 +297,8 @@ async function loadGame(gameCode: number): Promise<GameDetail | null> {
     venue: game.venueName || null,
     // The API sends 0 when the attendance is unknown.
     audience: game.audience || null,
+    capacity: game.venueCapacity,
+    referees: (game.referees ?? []).map(formatPersonName),
     home: {
       team: teamSummary(row.home),
       score: game.homeScore,
@@ -323,8 +325,9 @@ async function loadGame(gameCode: number): Promise<GameDetail | null> {
 /**
  * One small cache entry per game (the code is part of the key). Same tag as
  * the season and no expiry, so only a sync with changes refreshes it.
+ * Bumped whenever GameDetail changes shape (v2: capacity, referees).
  */
-export const getGameFromDb = unstable_cache(loadGame, ["game-v1", SEASON_CODE], {
+export const getGameFromDb = unstable_cache(loadGame, ["game-v2", SEASON_CODE], {
   tags: [DB_CACHE_TAG],
 });
 

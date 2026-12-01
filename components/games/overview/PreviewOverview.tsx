@@ -10,6 +10,7 @@ import { better, LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
 
 import { ClubsHeader } from "../ClubsHeader";
 import { type LeaderEntry, LeaderTable } from "../LeaderTable";
+import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
 
 /**
@@ -130,6 +131,8 @@ export function PreviewOverview({
           </Card>
         )}
       </div>
+
+      <MatchInfo game={game} />
     </>
   );
 }

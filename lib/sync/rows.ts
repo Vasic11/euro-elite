@@ -136,6 +136,25 @@ export function partialsToArray(partials: Partials): number[] | null {
   ];
 }
 
+/**
+ * Referee names in API order (referee1..referee4), trimmed, as "SURNAME, NAME".
+ * null when none is published yet (future games), so the stored null stays
+ * equal to the next sync's null and the upsert sees no change.
+ */
+export function refereeNames(
+  game: Pick<SyncScheduleGameDto, "referee1" | "referee2" | "referee3" | "referee4">,
+): string[] | null {
+  const names = [game.referee1, game.referee2, game.referee3, game.referee4]
+    .map((referee) => referee?.name.trim() ?? "")
+    .filter((name) => name !== "");
+  return names.length > 0 ? names : null;
+}
+
+/** Arena capacity; 0 or missing means unknown (same rule as `audience`). */
+export function venueCapacity(game: Pick<SyncScheduleGameDto, "venue">): number | null {
+  return game.venue?.capacity || null;
+}
+
 /** A schedule row. `boxScoreSyncedAt` is left out so an upsert never resets it. */
 export function toGameRow(seasonCode: string, game: SyncScheduleGameDto): GameRow {
   const utcDate = parseApiDate(game.utcDate);
@@ -155,6 +174,8 @@ export function toGameRow(seasonCode: string, game: SyncScheduleGameDto): GameRo
     played: game.played,
     venueName: game.venue?.name ?? null,
     audience: game.audience ?? null,
+    venueCapacity: venueCapacity(game),
+    referees: refereeNames(game),
   };
 }
 

@@ -16,8 +16,9 @@ const PHASES: Record<string, string> = {
 
 /**
  * Zaglavlje utakmice: traka u bojama oba kluba, grbovi, imena, mesto na tabeli
- * i veliki rezultat (ili datum, pre utakmice), pa osnovni podaci (datum, kolo,
- * dvorana, gledaoci). Poeni po četvrtinama su u Overview tabu (`Periods`).
+ * i veliki rezultat (ili datum, pre utakmice), pa kad i šta (datum, faza i
+ * kolo). Poeni po četvrtinama, dvorana, gledaoci i sudije su u Overview tabu
+ * (`Periods`, `MatchInfo`).
  */
 export function GameHeader({
   game,
@@ -97,10 +98,6 @@ export function GameHeader({
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line px-4 py-4 text-sm sm:flex sm:flex-wrap sm:justify-center sm:gap-x-12 sm:px-10">
         <Fact label="Date" value={formatGameDate(game.date)} />
         <Fact label={phase} value={`Round ${game.round}`} />
-        {game.venue && <Fact label="Arena" value={game.venue} />}
-        {final && game.audience != null && (
-          <Fact label="Attendance" value={game.audience.toLocaleString("en-GB")} />
-        )}
       </dl>
     </section>
   );

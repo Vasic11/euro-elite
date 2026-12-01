@@ -39,6 +39,18 @@ describe("changedWhere", () => {
     expect(where).toContain(`"games"."played" IS DISTINCT FROM excluded."played"`);
   });
 
+  it("compares the match info columns of games", () => {
+    // The first sync after they are added fills them once; later runs see no change.
+    const where = render(
+      changedWhere(games, ["seasonCode", "gameCode", "boxScoreSyncedAt"]),
+    );
+    for (const column of ["referees", "venue_capacity"]) {
+      expect(where).toContain(
+        `"games"."${column}" IS DISTINCT FROM excluded."${column}"`,
+      );
+    }
+  });
+
   it("covers the same columns as setFromExcluded, minus updated_at", () => {
     const set = Object.keys(setFromExcluded(clubs, ["code"]));
     const where = render(changedWhere(clubs, ["code"]));

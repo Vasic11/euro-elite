@@ -135,12 +135,24 @@ const partialsSchema = z
 
 const syncScheduleSideSchema = scheduleSideSchema.extend({ partials: partialsSchema });
 
+/**
+ * Sudija: ime je "PREZIME, IME", ponekad bez razmaka posle zareza ili sa
+ * razmakom viška ("PUKL,SASA", "HORDOV, TOMISLAV "). null dok ih liga ne objavi.
+ */
+const refereeSchema = z.object({ name: z.string() }).nullish();
+
 export const syncScheduleGameSchema = scheduleGameSchema.extend({
   phaseType: z.object({ code: z.string() }),
   local: syncScheduleSideSchema,
   road: syncScheduleSideSchema,
-  venue: z.object({ name: z.string().nullish() }).nullish(),
+  venue: z
+    .object({ name: z.string().nullish(), capacity: z.number().nullish() })
+    .nullish(),
   audience: z.number().nullish(),
+  referee1: refereeSchema,
+  referee2: refereeSchema,
+  referee3: refereeSchema,
+  referee4: refereeSchema,
 });
 
 export const syncScheduleResponseSchema = z.object({

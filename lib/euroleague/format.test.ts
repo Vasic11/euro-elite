@@ -18,6 +18,11 @@ describe("formatPersonName", () => {
     expect(formatPersonName("PETRUŠEV, FILIP")).toBe("Filip Petrušev");
     expect(formatPersonName("HAYES-DAVIS, NIGEL")).toBe("Nigel Hayes-Davis");
   });
+
+  it("podnosi zarez bez razmaka i razmak viška (imena sudija)", () => {
+    expect(formatPersonName("PUKL,SASA")).toBe("Sasa Pukl");
+    expect(formatPersonName("HORDOV, TOMISLAV ")).toBe("Tomislav Hordov");
+  });
 });
 
 describe("normalizeForSearch", () => {

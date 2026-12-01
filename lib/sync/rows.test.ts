@@ -14,10 +14,12 @@ import {
   type GameSyncState,
   parseApiDate,
   partialsToArray,
+  refereeNames,
   rosterRows,
   rowToBoxLine,
   rowToDetailedBoxLine,
   toGameRow,
+  venueCapacity,
 } from "./rows";
 
 const SEASON = "E2026";
@@ -186,8 +188,12 @@ describe("toGameRow", () => {
       phaseType: { code: "RS" },
       local: { club: club("PAR"), score: 91, partials: null },
       road: { club: club("BES"), score: 87, partials: null },
-      venue: { name: "Belgrade Arena" },
+      venue: { name: "Belgrade Arena", capacity: 18386 },
       audience: 7032,
+      referee1: { name: "JOVCIC, MILIVOJE" },
+      referee2: { name: "PUKL,SASA" },
+      referee3: { name: "HORDOV, TOMISLAV " },
+      referee4: null,
     };
     const row = toGameRow(SEASON, dto);
     expect(row).toMatchObject({
@@ -199,9 +205,56 @@ describe("toGameRow", () => {
       homeScore: 91,
       awayScore: 87,
       venueName: "Belgrade Arena",
+      venueCapacity: 18386,
+      referees: ["JOVCIC, MILIVOJE", "PUKL,SASA", "HORDOV, TOMISLAV"],
     });
     expect(row.utcDate?.toISOString()).toBe("2026-11-20T19:45:00.000Z");
     expect(row).not.toHaveProperty("boxScoreSyncedAt");
+  });
+});
+
+describe("refereeNames", () => {
+  const none = { referee1: null, referee2: null, referee3: null, referee4: null };
+
+  it("keeps API order and trims extra spaces", () => {
+    expect(
+      refereeNames({
+        ...none,
+        referee1: { name: "GARCIA, JUAN CARLOS" },
+        referee2: { name: "BAENA, ALBERTO" },
+        referee3: { name: "HORDOV, TOMISLAV " },
+      }),
+    ).toEqual(["GARCIA, JUAN CARLOS", "BAENA, ALBERTO", "HORDOV, TOMISLAV"]);
+  });
+
+  it("skips gaps and empty names, and reads referee4", () => {
+    expect(
+      refereeNames({
+        referee1: null,
+        referee2: { name: "BAENA, ALBERTO" },
+        referee3: { name: "  " },
+        referee4: { name: "PUKL,SASA" },
+      }),
+    ).toEqual(["BAENA, ALBERTO", "PUKL,SASA"]);
+  });
+
+  it("is null before the league publishes referees", () => {
+    expect(refereeNames(none)).toBeNull();
+    expect(refereeNames({})).toBeNull();
+  });
+});
+
+describe("venueCapacity", () => {
+  it("reads the arena capacity", () => {
+    expect(venueCapacity({ venue: { name: "SUNEL ARENA", capacity: 8300 } })).toBe(8300);
+  });
+
+  it("treats 0 or missing as unknown", () => {
+    expect(venueCapacity({ venue: { name: "X", capacity: 0 } })).toBeNull();
+    expect(venueCapacity({ venue: { name: "X", capacity: null } })).toBeNull();
+    expect(venueCapacity({ venue: { name: "X" } })).toBeNull();
+    expect(venueCapacity({ venue: null })).toBeNull();
+    expect(venueCapacity({})).toBeNull();
   });
 });
 
