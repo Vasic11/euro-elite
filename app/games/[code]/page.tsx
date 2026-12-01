@@ -4,8 +4,13 @@ import { Suspense } from "react";
 
 import { BoxScore } from "@/components/games/BoxScore";
 import { GameHeader } from "@/components/games/GameHeader";
+import { GameTabs } from "@/components/games/GameTabs";
+import { FinalOverview } from "@/components/games/overview/FinalOverview";
+import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
+import { TeamStats } from "@/components/games/TeamStats";
 import { BackLink } from "@/components/ui/BackLink";
 import { ContextBackLink } from "@/components/ui/ContextBackLink";
+import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
 import { getPlayers, getTeams } from "@/lib/data/players";
 import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/previewSample";
@@ -50,9 +55,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Stranica utakmice: /games/[code]. Prikaz zavisi od stanja utakmice:
- * odigrana ima rezultat i box score, zakazana samo klubove, datum i dvoranu.
- * Live prikaz će biti treća grana ovog `switch`-a.
+ * Game center: /games/[code]. Odigrana utakmica ima tabove (Overview, Box
+ * score, Team stats, aktivni u hash-u); zakazana samo Overview sa poređenjem
+ * timova iz sezonskog keša. Live prikaz će biti treće stanje.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -73,24 +78,45 @@ export default async function GamePage({ params }: Props) {
 
       <GameHeader game={game} state={state} ranks={rankMap(standings)} />
 
-      {state === "final" && <FinalBoxScores game={game} />}
+      {state === "final" ? (
+        <FinalGameCenter game={game} />
+      ) : (
+        <PreviewOverview game={game} preview={await getGamePreview(game)} />
+      )}
     </div>
   );
 }
 
-async function FinalBoxScores({ game }: { game: GameDetail }) {
+/**
+ * The tabs of a played game. All three panels render here, on the server,
+ * into the same static page; `GameTabs` only picks which one is visible.
+ */
+async function FinalGameCenter({ game }: { game: GameDetail }) {
   const profiles = new Set((await getPlayers()).map((p) => p.code));
   return (
-    <>
-      {[game.home, game.away].map((side, i) => (
-        <BoxScore
-          key={side.team.code}
-          team={side.team}
-          box={teamBox(game.players, i === 0)}
-          gameCode={game.gameCode}
-          profiles={profiles}
-        />
-      ))}
-    </>
+    <GameTabs
+      label="Game sections"
+      tabs={[
+        {
+          id: "overview",
+          label: "Overview",
+          panel: <FinalOverview game={game} profiles={profiles} />,
+        },
+        {
+          id: "box-score",
+          label: "Box score",
+          panel: [game.home, game.away].map((side, i) => (
+            <BoxScore
+              key={side.team.code}
+              team={side.team}
+              box={teamBox(game.players, i === 0)}
+              gameCode={game.gameCode}
+              profiles={profiles}
+            />
+          )),
+        },
+        { id: "team-stats", label: "Team stats", panel: <TeamStats game={game} /> },
+      ]}
+    />
   );
 }
