@@ -27,6 +27,11 @@ describe("backTarget", () => {
     "/games/12a",
     "/games/",
     "/players/abc",
+    "/games/round/0",
+    "/games/round/abc",
+    "/games/round/",
+    "/games/team/xyz",
+    "/games/team/constructor",
   ])("falls back to the player list for %j", (from) => {
     expect(backTarget(from, teamNames)).toEqual({
       href: "/players",
@@ -38,6 +43,20 @@ describe("backTarget", () => {
     expect(backTarget("/games/66", teamNames)).toEqual({
       href: "/games/66",
       label: "Back to game",
+    });
+  });
+
+  it("returns a round of the games index", () => {
+    expect(backTarget("/games/round/12", teamNames)).toEqual({
+      href: "/games/round/12",
+      label: "Back to round 12",
+    });
+  });
+
+  it("returns a known club's games", () => {
+    expect(backTarget("/games/team/zal", teamNames)).toEqual({
+      href: "/games/team/zal",
+      label: "Back to Zalgiris games",
     });
   });
 

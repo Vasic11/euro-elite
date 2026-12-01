@@ -8,15 +8,16 @@ const NAV_ITEMS = [
   { href: "/", label: "Home" },
   { href: "/players", label: "Players" },
   { href: "/teams", label: "Teams" },
+  { href: "/games", label: "Games" },
   { href: "/standings", label: "Standings" },
 ];
 
 function isActive(pathname: string, href: string) {
-  // "/" je aktivan samo na početnoj; ostali i na podstranicama (/players/123).
+  // "/" is active only on the home page; the others on their subpages too (/players/123).
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/** Klijentska komponenta jer koristi usePathname() da zna koja je stranica otvorena. */
+/** A client component because it uses usePathname() to know which page is open. */
 export function Navbar() {
   const pathname = usePathname();
 
@@ -38,7 +39,8 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex items-center px-2 font-display text-lg font-semibold transition-colors sm:px-3 ${
+                // Five items fit at 390px only with tighter padding and a smaller font below `sm`.
+                className={`relative flex items-center px-1.5 font-display text-base font-semibold transition-colors sm:px-3 sm:text-lg ${
                   active ? "text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -46,7 +48,7 @@ export function Navbar() {
                 {active && (
                   <motion.span
                     layoutId="activeNavIndicator"
-                    className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-accent sm:inset-x-3"
+                    className="absolute inset-x-1.5 bottom-0 h-[3px] rounded-t-full bg-accent sm:inset-x-3"
                     transition={{ type: "spring", stiffness: 500, damping: 40 }}
                   />
                 )}
@@ -59,7 +61,7 @@ export function Navbar() {
   );
 }
 
-/** Znak: lopta u narandžastom kvadratu sa zakošenim uglom, isti ugao kao na karticama. */
+/** Logo: a ball in an orange square with a cut corner, the same corner as on the cards. */
 function Logo() {
   return (
     <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden>

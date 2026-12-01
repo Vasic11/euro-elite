@@ -32,6 +32,9 @@ app/                          rute (svaki folder = URL)
   page.tsx                    /                 Scouting Hub
   players/page.tsx            /players          svi igrači + filteri
   players/[code]/page.tsx     /players/:code    profil igrača
+  games/page.tsx              /games            tekuće kolo (u toku ili sledeće)
+  games/round/[n]/page.tsx    /games/round/12   jedno kolo (strelice, izbor kola i tima)
+  games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
   games/[code]/page.tsx       /games/:code      utakmica: rezultat, četvrtine, box score oba tima
   teams/page.tsx              /teams            svi klubovi
   teams/[code]/layout.tsx                       zaglavlje kluba, naredna utakmica, tabovi (zajedničko za sve tabove)
@@ -46,7 +49,8 @@ components/
   home/                       FeaturedPlayer, SeasonLeaders, ClubStrip
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
-  games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore
+  games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore,
+                              RoundView (jedno kolo), GamesFilters (izbor kola/tima = navigacija na statičan URL)
   teams/TeamAccordion.tsx
   ui/                         opšte komponente: Dropdown, StatTile
 
@@ -55,6 +59,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   games.ts                    getPlayerGameLog(): utakmice igrača
   gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša), getLastRound()
   standings.ts                getStandings(), getNextRound(), getTeamGames()
+  rounds.ts                   kola i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora
   previewSample.ts            uzorak igrača i utakmica za preview build (testovi)
