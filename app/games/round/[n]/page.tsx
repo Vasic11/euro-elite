@@ -32,5 +32,5 @@ export default async function RoundPage({ params }: Props) {
     getCurrentRound(),
   ]);
   if (!data) notFound();
-  return <RoundView data={data} current={data.round === current?.round} />;
+  return <RoundView data={data} currentRound={current?.round ?? null} />;
 }

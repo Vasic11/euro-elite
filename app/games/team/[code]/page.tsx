@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 
 import { GameList } from "@/components/games/GameList";
 import { GamesFilters } from "@/components/games/GamesFilters";
-import { getRoundOptions, getScheduleTeams, getTeamSeason } from "@/lib/data/rounds";
+import {
+  getCurrentRound,
+  getRoundOptions,
+  getScheduleTeams,
+  getTeamSeason,
+} from "@/lib/data/rounds";
 import { getStandings } from "@/lib/data/standings";
 import { rankMap } from "@/lib/stats/standings";
 
@@ -33,10 +38,11 @@ export default async function TeamGamesPage({ params }: Props) {
   const data = await getTeamSeason((await params).code);
   if (!data) notFound();
 
-  const [rounds, teams, standings] = await Promise.all([
+  const [rounds, teams, standings, current] = await Promise.all([
     getRoundOptions(),
     getScheduleTeams(),
     getStandings(),
+    getCurrentRound(),
   ]);
   const { team, games } = data;
   const code = team.code.toLowerCase();
@@ -73,6 +79,7 @@ export default async function TeamGamesPage({ params }: Props) {
         teams={teams.map((t) => ({ code: t.code.toLowerCase(), name: t.shortName }))}
         round={null}
         team={code}
+        currentRound={current?.round ?? null}
       />
 
       {upcoming.length > 0 && (

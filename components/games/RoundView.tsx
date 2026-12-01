@@ -15,12 +15,13 @@ import { GamesFilters } from "./GamesFilters";
  */
 export async function RoundView({
   data,
-  current,
+  currentRound,
 }: {
   data: RoundData;
-  /** This is the round /games opens on (in progress or next). */
-  current: boolean;
+  /** The round /games opens on (in progress or next), from `getCurrentRound()`. */
+  currentRound: number | null;
 }) {
+  const current = data.round === currentRound;
   const [rounds, teams, standings] = await Promise.all([
     getRoundOptions(),
     getScheduleTeams(),
@@ -43,14 +44,23 @@ export async function RoundView({
             <RoundArrow round={next} direction="next" />
           </nav>
         </div>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
           {current && (
             <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-sm font-semibold text-accent-ink">
               {played > 0 && played < data.games.length ? "In progress" : "Current round"}
             </span>
           )}
           <span>{summary(data, played)}</span>
-        </p>
+          {!current && currentRound != null && (
+            // min-h-11: a 44px tap target on phones, without a heavier look.
+            <Link
+              href="/games"
+              className="inline-flex min-h-11 items-center rounded-md font-semibold text-accent-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Go to current round ({currentRound})
+            </Link>
+          )}
+        </div>
       </header>
 
       <GamesFilters
@@ -58,6 +68,7 @@ export async function RoundView({
         teams={teams.map((t) => ({ code: t.code.toLowerCase(), name: t.shortName }))}
         round={data.round}
         team={null}
+        currentRound={currentRound}
       />
 
       <GameList

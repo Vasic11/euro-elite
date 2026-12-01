@@ -18,5 +18,5 @@ export default async function GamesPage() {
   if (!data) {
     return <PageHeader title="Games" description="The schedule is not out yet." />;
   }
-  return <RoundView data={data} current />;
+  return <RoundView data={data} currentRound={data.round} />;
 }

@@ -13,11 +13,11 @@ const NAV_ITEMS = [
 ];
 
 function isActive(pathname: string, href: string) {
-  // "/" je aktivan samo na početnoj; ostali i na podstranicama (/players/123).
+  // "/" is active only on the home page; the others on their subpages too (/players/123).
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/** Klijentska komponenta jer koristi usePathname() da zna koja je stranica otvorena. */
+/** A client component because it uses usePathname() to know which page is open. */
 export function Navbar() {
   const pathname = usePathname();
 
@@ -39,7 +39,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                // Pet stavki staje na 390px samo sa užim razmakom i manjim fontom ispod `sm`.
+                // Five items fit at 390px only with tighter padding and a smaller font below `sm`.
                 className={`relative flex items-center px-1.5 font-display text-base font-semibold transition-colors sm:px-3 sm:text-lg ${
                   active ? "text-ink" : "text-ink-muted hover:text-ink"
                 }`}
@@ -61,7 +61,7 @@ export function Navbar() {
   );
 }
 
-/** Znak: lopta u narandžastom kvadratu sa zakošenim uglom, isti ugao kao na karticama. */
+/** Logo: a ball in an orange square with a cut corner, the same corner as on the cards. */
 function Logo() {
   return (
     <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden>

@@ -13,24 +13,30 @@ const ALL = "all";
  *
  * @param round the round on screen, or null on a team page
  * @param team lowercase code of the team on screen, or null on a round page
+ * @param currentRound the round /games opens on, marked "(current)" in the picker
  */
 export function GamesFilters({
   rounds,
   teams,
   round,
   team,
+  currentRound,
 }: {
   rounds: { round: number; label: string }[];
   teams: { code: string; name: string }[];
   round: number | null;
   team: string | null;
+  currentRound: number | null;
 }) {
   const router = useRouter();
 
   const roundOptions = [
     // A team page shows the whole season, so "All" is the round it is on.
     ...(round == null ? [{ value: ALL, label: "All" }] : []),
-    ...rounds.map((r) => ({ value: String(r.round), label: r.label })),
+    ...rounds.map((r) => ({
+      value: String(r.round),
+      label: r.round === currentRound ? `${r.label} (current)` : r.label,
+    })),
   ];
   const teamOptions = [
     { value: ALL, label: "All teams" },
