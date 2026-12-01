@@ -20,6 +20,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import { ContextBackLink } from "@/components/ui/ContextBackLink";
 import { ageFrom, formatStat, POSITION_LABEL, splitName } from "@/lib/euroleague/format";
 import { getPlayer, getPlayerCareer, getPlayers, getTeams } from "@/lib/data/players";
+import { isPreviewBuild, previewSample } from "@/lib/data/previewSample";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -27,10 +28,12 @@ type Props = { params: Promise<{ code: string }> };
  * Profili svih igrača se prave unapred, pri build-u (ISR): posetilac dobija gotovu
  * stranicu odmah, a podaci se osvežavaju u pozadini. Igrač koji se pojavi kasnije
  * (novi transfer) dobija stranicu pri prvoj poseti.
+ * Preview build pravi samo uzorak (`previewSample`): svaki build piše keš po
+ * igraču, a ostali profili se i tamo renderuju pri prvoj poseti.
  */
 export async function generateStaticParams() {
-  const players = await getPlayers();
-  return players.map((p) => ({ code: p.code }));
+  const codes = (await getPlayers()).map((p) => p.code);
+  return (isPreviewBuild() ? previewSample(codes) : codes).map((code) => ({ code }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

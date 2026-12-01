@@ -11,7 +11,7 @@ import type {
   SeasonData,
   TeamSquad,
 } from "@/lib/data/types";
-import { DEFAULT_REVALIDATE_SECONDS, SEASON_CODE } from "@/lib/euroleague/config";
+import { SEASON_CODE } from "@/lib/euroleague/config";
 import { formatPersonName } from "@/lib/euroleague/format";
 import { teamSummary } from "@/lib/euroleague/mappers";
 import type { Position } from "@/lib/euroleague/types";
@@ -183,6 +183,9 @@ async function loadSquads(schedule: ScheduledGame[]): Promise<TeamSquad[]> {
 }
 
 async function loadSeasonFromDb(): Promise<SeasonData> {
+  // Runs only on a cache miss, and every miss is one Runtime Cache write on
+  // Vercel: this log line is how we count them (Vercel logs, local build).
+  console.info("[cache-miss] season");
   const [clubList, roster, schedule, totals] = await Promise.all([
     loadClubs(),
     loadRoster(),
@@ -199,6 +202,7 @@ async function loadSeasonFromDb(): Promise<SeasonData> {
  * stat tables. 0-second rows stay in; `statRow` skips them.
  */
 async function loadPlayerGames(personCode: string): Promise<PlayerGameLine[]> {
+  console.info(`[cache-miss] player-games ${personCode}`);
   const home = alias(clubs, "home");
   const away = alias(clubs, "away");
   const rows = await getDb()
@@ -244,21 +248,19 @@ async function loadPlayerGames(personCode: string): Promise<PlayerGameLine[]> {
 /**
  * One small cache entry per player (the code is part of the key), so the
  * detailed columns never land in the season entry and its 2 MB limit. Same tag
- * as the season, so a sync refreshes both.
+ * as the season and no expiry either, so only a sync with changes refreshes both.
  */
 export const getPlayerGamesFromDb = unstable_cache(
   loadPlayerGames,
   ["player-games", SEASON_CODE],
-  {
-    revalidate: DEFAULT_REVALIDATE_SECONDS,
-    tags: [DB_CACHE_TAG],
-  },
+  { tags: [DB_CACHE_TAG] },
 );
 
 /**
  * The whole season from the database as ONE cache entry: ~430 pages render
- * from it without each one querying Neon. Refreshed hourly, and right after
- * every sync via `revalidateTag(DB_CACHE_TAG)`.
+ * from it without each one querying Neon. No time-based expiry (no
+ * `revalidate`): it is refreshed only after a sync that changed rows, via
+ * `revalidateTag(DB_CACHE_TAG)`. Pages inherit that, so they stay static too.
  */
 export const getSeasonFromDb = unstable_cache(
   loadSeasonFromDb,
@@ -267,8 +269,5 @@ export const getSeasonFromDb = unstable_cache(
   // v4: stint end dates and last squad date per player and club, v5: regulation
   // points and overtime flag per game for the standings, v6: game phase).
   ["season-db-v6", SEASON_CODE],
-  {
-    revalidate: DEFAULT_REVALIDATE_SECONDS,
-    tags: [DB_CACHE_TAG],
-  },
+  { tags: [DB_CACHE_TAG] },
 );
