@@ -84,6 +84,10 @@ export type GameDetail = {
   played: boolean;
   venue: string | null;
   audience: number | null;
+  /** Arena capacity, null if unknown. */
+  capacity: number | null;
+  /** "Name Surname", in API order; empty until the league publishes them. */
+  referees: string[];
   home: GameSide;
   away: GameSide;
   players: GamePlayerLine[];

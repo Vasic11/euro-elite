@@ -124,7 +124,8 @@ zapis keša (`lib/db/queries.ts`, tag `"db"`), pa ~430 stranica ne šalje svaka 
 upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
 (`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
-(`getGameFromDb`, ~10 KB). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
+(`getGameFromDb`, ~10 KB, ključ `game-v2`: uz box score i dvorana,
+gledaoci, kapacitet i sudije za sekciju "Match information"). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
 sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
 staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
 Vercel Runtime Cache (ograničen na Hobby planu), pa sync bez promena ne dira keš.

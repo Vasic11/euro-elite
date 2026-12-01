@@ -109,6 +109,9 @@ export const games = pgTable(
     played: boolean("played").notNull(),
     venueName: text("venue_name"),
     audience: integer("audience"),
+    venueCapacity: integer("venue_capacity"),
+    /** Referee names as the API sends them ("SURNAME, NAME"); null until published. */
+    referees: text("referees").array(),
     /** null = box score not stored yet. Only ever set for played games. */
     boxScoreSyncedAt: timestamptz("box_score_synced_at"),
     updatedAt,

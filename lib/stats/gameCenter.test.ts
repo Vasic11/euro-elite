@@ -8,6 +8,7 @@ import type { GamePlayerLine } from "./game";
 import {
   GAME_LEADER_STATS,
   gameLeaderRows,
+  matchInfo,
   MIN_ATTEMPTS,
   sideLeader,
   recentResults,
@@ -317,5 +318,69 @@ describe("teamComparison", () => {
 
   it("has no better side on a tie", () => {
     expect(rows["Steals"].better).toBeNull();
+  });
+});
+
+describe("matchInfo", () => {
+  const base = {
+    played: true,
+    venue: "SUNEL ARENA",
+    audience: 6337,
+    capacity: 8300,
+    referees: ["Juan Carlos Garcia", "Alberto Baena", "Maxime Boubert"],
+  };
+
+  it("shows arena, attendance against capacity and referees after a game", () => {
+    expect(matchInfo(base)).toEqual([
+      { label: "Arena", lines: ["SUNEL ARENA"] },
+      { label: "Attendance", lines: ["6,337 / 8,300"] },
+      {
+        label: "Referees",
+        lines: ["Juan Carlos Garcia", "Alberto Baena", "Maxime Boubert"],
+      },
+    ]);
+  });
+
+  it("keeps a sold-out crowd above capacity as the API reports it", () => {
+    const facts = matchInfo({ ...base, audience: 19073, capacity: 18500 });
+    expect(facts[1]).toEqual({ label: "Attendance", lines: ["19,073 / 18,500"] });
+  });
+
+  it("shows attendance alone when the capacity is unknown", () => {
+    expect(matchInfo({ ...base, capacity: null })[1]).toEqual({
+      label: "Attendance",
+      lines: ["6,337"],
+    });
+  });
+
+  it("falls back to capacity when a played game has no attendance", () => {
+    expect(matchInfo({ ...base, audience: null })[1]).toEqual({
+      label: "Capacity",
+      lines: ["8,300"],
+    });
+  });
+
+  it("before a game shows arena and capacity, referees only once published", () => {
+    const future = { ...base, played: false, audience: null, referees: [] };
+    expect(matchInfo(future)).toEqual([
+      { label: "Arena", lines: ["SUNEL ARENA"] },
+      { label: "Capacity", lines: ["8,300"] },
+    ]);
+    expect(matchInfo({ ...future, referees: ["Alberto Baena"] })).toContainEqual({
+      label: "Referees",
+      lines: ["Alberto Baena"],
+    });
+  });
+
+  it("is empty when nothing is known", () => {
+    expect(
+      matchInfo({
+        played: false,
+        venue: null,
+        audience: null,
+        capacity: null,
+        referees: [],
+      }),
+    ).toEqual([]);
   });
 });
