@@ -30,6 +30,15 @@ of each section.
   Vercel showed "Stats didn't load" on dynamic renders; `?from=` moved to the
   client so pages stay static.
 - **Hosting:** Vercel Hobby + Neon Postgres (free tiers).
+- **Game page (Dec 2026, `feat/game-page`):** `/games/[code]`, one route that
+  picks its view by `gameState` (final / scheduled; live comes next). One
+  cache entry per game (tag `"db"`, no expiry), measured at 10.0–10.5 KB for a
+  played game and 0.6 KB for a scheduled one; production prerenders all played
+  games (140 after round 14). The code is checked against the cached season
+  schedule first, so a made-up `/games/99999` never writes a cache entry. Team
+  totals sum only players who played; the team's +/- shows "—" (the sum is
+  five times the margin). Whole `GameRow` is a link via a stretched `::after`,
+  team links sit above it (`relative z-10`), since `<a>` in `<a>` is invalid.
 - **Commit attribution:** Claude stays as co-author on this project only.
 - **Database (Nov 2026, `feat/database`):** Drizzle **0.45 stable** (npm
   `latest`), not the 1.0 RC. Neon HTTP driver (`drizzle-orm/neon-http`) with

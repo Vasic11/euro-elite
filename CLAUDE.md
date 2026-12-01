@@ -92,12 +92,14 @@ Data flow: API → sync → Neon → `lib/db/queries.ts` (`getSeasonFromDb`: the
 whole season as ONE `unstable_cache` entry, tag `"db"`, with per-player/club
 totals summed in SQL instead of raw box lines, ~0.6 MB of Next's 2 MB limit;
 form, game log and stat tables read a small per-player entry,
-`getPlayerGamesFromDb`) → `lib/data/*`
+`getPlayerGamesFromDb`; the game page reads one ~10 KB entry per game,
+`getGameFromDb`, after checking the code exists in the season schedule so a
+made-up URL never writes a cache entry) → `lib/data/*`
 (`assemble.ts` builds `Player`/`Team` with `lib/stats`) → server page → client
 components only where state/animation is needed. Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Preview builds
-prerender a 20-player sample (`lib/data/previewSample.ts`). Images use a custom
+prerender a 20-player and 20-game sample (`lib/data/previewSample.ts`). Images use a custom
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
 Vercel Image Optimization.
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.

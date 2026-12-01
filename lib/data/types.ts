@@ -10,11 +10,13 @@ import type {
   TeamSquad,
 } from "@/lib/stats/aggregate";
 import type { DetailedBoxLine, PlayerGameLine } from "@/lib/stats/boxScore";
+import type { GamePlayerLine } from "@/lib/stats/game";
 import type { Position, TeamSummary } from "@/lib/euroleague/types";
 
 export type {
   BoxLine,
   DetailedBoxLine,
+  GamePlayerLine,
   PlayerClubTotals,
   PlayerGameLine,
   ScheduledGame,
@@ -58,4 +60,31 @@ export type SeasonData = {
   totals: PlayerClubTotals[];
   /** One row per club with box score lines, for "missed last game". */
   squads: TeamSquad[];
+};
+
+/** One side of a game on the game page. */
+export type GameSide = {
+  team: TeamSummary;
+  /** Final score, overtime included; 0 before the game. */
+  score: number;
+  /** Points per period (quarters, then overtimes); empty before the game. */
+  partials: number[];
+};
+
+/**
+ * One game with everything the game page shows, cached per game. `players`
+ * is empty until the box score is stored.
+ */
+export type GameDetail = {
+  gameCode: number;
+  round: number;
+  phase: string;
+  /** ISO date (UTC). */
+  date: string;
+  played: boolean;
+  venue: string | null;
+  audience: number | null;
+  home: GameSide;
+  away: GameSide;
+  players: GamePlayerLine[];
 };

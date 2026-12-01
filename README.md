@@ -32,6 +32,7 @@ app/                          rute (svaki folder = URL)
   page.tsx                    /                 Scouting Hub
   players/page.tsx            /players          svi igrači + filteri
   players/[code]/page.tsx     /players/:code    profil igrača
+  games/[code]/page.tsx       /games/:code      utakmica: rezultat, četvrtine, box score oba tima
   teams/page.tsx              /teams            svi klubovi
   teams/[code]/layout.tsx                       zaglavlje kluba, naredna utakmica, tabovi (zajedničko za sve tabove)
   teams/[code]/page.tsx       /teams/zal        roster po pozicijama
@@ -45,16 +46,18 @@ components/
   home/                       FeaturedPlayer, SeasonLeaders, ClubStrip
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
+  games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore
   teams/TeamAccordion.tsx
   ui/                         opšte komponente: Dropdown, StatTile
 
 lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
   games.ts                    getPlayerGameLog(): utakmice igrača
+  gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša), getLastRound()
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora
-  previewSample.ts            uzorak igrača za preview build (testovi)
+  previewSample.ts            uzorak igrača i utakmica za preview build (testovi)
 
 lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i health)
   config.ts                   URL, sezona, trajanje keša
@@ -109,11 +112,13 @@ klubu izračunati u SQL-u, sastavi timova na poslednjoj utakmici) se čita u jed
 zapis keša (`lib/db/queries.ts`, tag `"db"`), pa ~430 stranica ne šalje svaka svoje
 upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
-(`getPlayerGamesFromDb`). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
+(`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
+(`getGameFromDb`, ~10 KB). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
 sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
 staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
 Vercel Runtime Cache (ograničen na Hobby planu), pa sync bez promena ne dira keš.
-Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games <code>`.
+Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games <code>` /
+`[cache-miss] game <code> <KB>`.
 
 - **Šta se čuva:** klubovi, osobe (igrači i treneri), ugovori klub–osoba po
   sezoni (`roster_stints`, odatle istorija transfera), raspored i kompletan box
@@ -167,4 +172,4 @@ Prosek PIR-a u poslednjih N odigranih utakmica (podrazumevano 5) poredi se sa pr
 
 ## Kako se stranice prave
 
-Sve stranice, uključujući profil svakog igrača i stranice klubova, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača (`lib/data/previewSample.ts`), ostali profili se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a `?from=` za dugme "Back to…" čita se u browseru (`ContextBackLink`).
+Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača i 20 utakmica (`lib/data/previewSample.ts`), ostali profili i utakmice se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a `?from=` za dugme "Back to…" čita se u browseru (`ContextBackLink`).

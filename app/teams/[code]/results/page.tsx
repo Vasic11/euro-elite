@@ -20,6 +20,7 @@ export default async function TeamResultsPage({
       highlight={team.code}
       empty="No games played yet."
       ranks={rankMap(standings)}
+      from={`/teams/${team.code.toLowerCase()}`}
     />
   );
 }

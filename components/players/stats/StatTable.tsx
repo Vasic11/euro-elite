@@ -195,6 +195,7 @@ export function StatTable<T>({
   extra = [],
   variant,
   emphasize,
+  blank,
 }: {
   caption: string;
   items: T[];
@@ -206,6 +207,8 @@ export function StatTable<T>({
   variant: "season" | "games";
   /** Bold rows, e.g. the total after a transfer. */
   emphasize?: (item: T) => boolean;
+  /** Cells shown as "—" because the number means nothing there (a team's +/-). */
+  blank?: (item: T, columnKey: string) => boolean;
 }) {
   const columns = COLUMNS.filter((c) => variant === "season" || !c.seasonOnly);
   const segments = segmentsOf(columns);
@@ -335,7 +338,11 @@ export function StatTable<T>({
                       c.key === "pir" ? PIR : ""
                     } ${c.key === "min" ? "text-ink-muted" : ""}`}
                   >
-                    {c.cell(row)}
+                    {blank?.(item, c.key) ? (
+                      <span className="text-ink-faint">—</span>
+                    ) : (
+                      c.cell(row)
+                    )}
                   </td>
                 ))}
               </tr>

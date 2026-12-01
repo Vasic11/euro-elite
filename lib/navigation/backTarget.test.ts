@@ -24,10 +24,32 @@ describe("backTarget", () => {
     "/teams/red/results",
     "https://evil.example/teams/red",
     "//evil.example",
+    "/games/12a",
+    "/games/",
+    "/players/abc",
   ])("falls back to the player list for %j", (from) => {
     expect(backTarget(from, teamNames)).toEqual({
       href: "/players",
       label: "All players",
     });
+  });
+
+  it("returns a game page", () => {
+    expect(backTarget("/games/66", teamNames)).toEqual({
+      href: "/games/66",
+      label: "Back to game",
+    });
+  });
+
+  it("returns a player page", () => {
+    expect(backTarget("/players/014220", teamNames)).toEqual({
+      href: "/players/014220",
+      label: "Back to player",
+    });
+  });
+
+  it("uses the given fallback", () => {
+    const home = { href: "/", label: "Home" };
+    expect(backTarget(null, teamNames, home)).toEqual(home);
   });
 });

@@ -1,11 +1,17 @@
 /**
  * Preview deployments (one per pull request push) prerender only a sample of
- * player pages: enough to prove the pages still build from the database,
+ * player and game pages: enough to prove the pages still build from the database,
  * without ~400 cache writes per push. Production still builds every page.
  */
 
 /** Players every preview build renders: the ones we used to check edge cases. */
 export const PREVIEW_PLAYERS = ["014220", "009664", "014196"];
+
+/**
+ * Games every preview build renders (E2026 game codes): 66 went to overtime,
+ * 119 has no attendance (the API sends 0), 140 is the latest round.
+ */
+export const PREVIEW_GAMES = ["66", "119", "140"];
 
 export const PREVIEW_SAMPLE_SIZE = 20;
 

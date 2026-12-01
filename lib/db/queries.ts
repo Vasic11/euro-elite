@@ -5,6 +5,7 @@ import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { unstable_cache } from "next/cache";
 
 import type {
+  GameDetail,
   PlayerClubTotals,
   RosterEntry,
   ScheduledGame,
@@ -255,6 +256,77 @@ export const getPlayerGamesFromDb = unstable_cache(
   ["player-games", SEASON_CODE],
   { tags: [DB_CACHE_TAG] },
 );
+
+/**
+ * One game with both clubs and, once played, every box score line with the
+ * player's name. Logs the entry size: every miss is one Runtime Cache write,
+ * and the size shows how far we are from Next's 2 MB limit.
+ */
+async function loadGame(gameCode: number): Promise<GameDetail | null> {
+  const db = getDb();
+  const home = alias(clubs, "home");
+  const away = alias(clubs, "away");
+  const [row] = await db
+    .select({ game: games, home, away })
+    .from(games)
+    .innerJoin(home, eq(home.code, games.homeClubCode))
+    .innerJoin(away, eq(away.code, games.awayClubCode))
+    .where(and(eq(games.seasonCode, SEASON_CODE), eq(games.gameCode, gameCode)));
+  if (!row) return null;
+
+  const lines = row.game.played
+    ? await db
+        .select({ stats: playerGameStats, name: people.name })
+        .from(playerGameStats)
+        .innerJoin(people, eq(people.code, playerGameStats.personCode))
+        .where(
+          and(
+            eq(playerGameStats.seasonCode, SEASON_CODE),
+            eq(playerGameStats.gameCode, gameCode),
+          ),
+        )
+    : [];
+
+  const { game } = row;
+  const detail: GameDetail = {
+    gameCode: game.gameCode,
+    round: game.round,
+    phase: game.phase,
+    date: game.utcDate.toISOString(),
+    played: game.played,
+    venue: game.venueName || null,
+    // The API sends 0 when the attendance is unknown.
+    audience: game.audience || null,
+    home: {
+      team: teamSummary(row.home),
+      score: game.homeScore,
+      partials: game.homePartials ?? [],
+    },
+    away: {
+      team: teamSummary(row.away),
+      score: game.awayScore,
+      partials: game.awayPartials ?? [],
+    },
+    players: lines.map(({ stats, name }) => ({
+      personCode: stats.personCode,
+      name: formatPersonName(name),
+      dorsal: stats.dorsal,
+      isHome: stats.isHome,
+      line: rowToDetailedBoxLine(stats),
+    })),
+  };
+  const kb = (JSON.stringify(detail).length / 1024).toFixed(1);
+  console.info(`[cache-miss] game ${gameCode} ${kb} KB`);
+  return detail;
+}
+
+/**
+ * One small cache entry per game (the code is part of the key). Same tag as
+ * the season and no expiry, so only a sync with changes refreshes it.
+ */
+export const getGameFromDb = unstable_cache(loadGame, ["game-v1", SEASON_CODE], {
+  tags: [DB_CACHE_TAG],
+});
 
 /**
  * The whole season from the database as ONE cache entry: ~430 pages render

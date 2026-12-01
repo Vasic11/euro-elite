@@ -8,16 +8,19 @@ import { PlayerGrid } from "@/components/players/PlayerGrid";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { getPlayers, getTeams } from "@/lib/data/players";
+import { getLastRound } from "@/lib/data/gameDetail";
 import { getNextRound, getStandings } from "@/lib/data/standings";
+import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { rankMap } from "@/lib/stats/standings";
 
 /** Početna. Serverska komponenta: podaci se uzimaju na serveru, browser dobija gotov HTML. */
 export default async function HomePage() {
-  const [players, teams, standings, next] = await Promise.all([
+  const [players, teams, standings, next, last] = await Promise.all([
     getPlayers(),
     getTeams(),
     getStandings(),
     getNextRound(),
+    getLastRound(),
   ]);
   const ranks = rankMap(standings);
   const [featured, ...rest] = players; // getPlayers je već sortiran po PIR-u
@@ -68,18 +71,19 @@ export default async function HomePage() {
       </section>
 
       <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-        {next.length > 0 && (
-          <section className="space-y-5">
-            <h2 className="font-display text-3xl font-extrabold uppercase">
-              Round {next[0].round}
-            </h2>
-            <ul className="space-y-2">
-              {next.map((g) => (
-                <GameRow key={g.gameCode} game={g} ranks={ranks} />
-              ))}
-            </ul>
-          </section>
-        )}
+        <div className="space-y-10">
+          {last.length > 0 && (
+            <RoundSection
+              title="Last round"
+              note={`Round ${last[0].round} results`}
+              games={last}
+              ranks={ranks}
+            />
+          )}
+          {next.length > 0 && (
+            <RoundSection title={`Round ${next[0].round}`} games={next} ranks={ranks} />
+          )}
+        </div>
         <section className="space-y-5">
           <div className="flex items-end justify-between gap-4">
             <h2 className="font-display text-3xl font-extrabold uppercase">Standings</h2>
@@ -109,5 +113,32 @@ export default async function HomePage() {
         <PlayerGrid players={topPerformers} from="/" />
       </section>
     </div>
+  );
+}
+
+/** One round of games; every row links to its game page. */
+function RoundSection({
+  title,
+  note,
+  games,
+  ranks,
+}: {
+  title: string;
+  note?: string;
+  games: ScheduledGame[];
+  ranks: Map<string, number>;
+}) {
+  return (
+    <section className="space-y-5">
+      <div>
+        <h2 className="font-display text-3xl font-extrabold uppercase">{title}</h2>
+        {note && <p className="text-sm text-ink-muted">{note}</p>}
+      </div>
+      <ul className="space-y-2">
+        {games.map((g) => (
+          <GameRow key={g.gameCode} game={g} ranks={ranks} from="/" />
+        ))}
+      </ul>
+    </section>
   );
 }
