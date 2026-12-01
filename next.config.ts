@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     loaderFile: "./lib/images/cdnLoader.ts",
     // Originals are 750 px wide: the default 1200–3840 widths only upscale.
     deviceSizes: [640, 750, 828, 1080],
+    // Next's defaults plus 192: the 96 px game center avatars on a 2x screen
+    // would otherwise jump from 128 to 256.
+    imageSizes: [32, 48, 64, 96, 128, 192, 256, 384],
   },
   // Basic security headers on every response. No CSP yet: framer-motion and
   // Next's inline scripts would need nonces first.

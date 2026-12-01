@@ -6,10 +6,11 @@ import type { GamePreview, PreviewSide, PreviewStat } from "@/lib/data/gameCente
 import type { GameDetail } from "@/lib/data/types";
 import { formatDayMonth, formatStat, ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
-import { LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
+import { better, LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
 
-import { type LeaderCell, LeaderRows } from "./LeaderRows";
-import { Card, SidesHeader } from "./parts";
+import { ClubsHeader } from "../ClubsHeader";
+import { type LeaderEntry, LeaderTable } from "../LeaderTable";
+import { Card } from "./parts";
 
 /**
  * Overview pred utakmicu: kako timovi stoje u sezoni (sa rangom u ligi),
@@ -26,15 +27,20 @@ export function PreviewOverview({
   const from = `?from=${encodeURIComponent(`/games/${game.gameCode}`)}`;
   const home = game.home.team;
   const away = game.away.team;
-  const leaderCell = (leader: TeamLeader | undefined): LeaderCell | null =>
+  // Players in the preview are current players: every one has a profile.
+  const entry = (leader: TeamLeader | undefined): LeaderEntry | null =>
     leader
       ? {
+          personCode: leader.player.code,
           name: leader.player.name,
           href: `/players/${leader.player.code}${from}`,
-          value: leader.value,
-          valueText: formatStat(leader.value),
+          imageUrl: leader.player.imageUrl,
+          teamCode: leader.player.team.code,
+          text: formatStat(leader.value),
+          detail: null,
         }
       : null;
+  const absent = preview.home.absent.length > 0 || preview.away.absent.length > 0;
 
   return (
     <>
@@ -43,8 +49,8 @@ export function PreviewOverview({
         aside={<p className="text-sm text-ink-muted">Per game, rank in the league</p>}
       >
         {/* Narrower than the card on desktop, so the eye can jump across a row */}
-        <div className="mx-auto max-w-2xl space-y-2">
-          <SidesHeader home={home} away={away} />
+        <div className="mx-auto max-w-3xl space-y-1">
+          <ClubsHeader home={home} away={away} />
           <ul className="divide-y divide-line">
             {preview.stats.map((stat) => (
               <StatRow key={stat.key} stat={stat} />
@@ -53,21 +59,32 @@ export function PreviewOverview({
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card
-          title="Team leaders"
-          aside={<p className="text-sm text-ink-muted">Per game</p>}
-        >
-          <SidesHeader home={home} away={away} />
-          <LeaderRows
-            rows={LEADER_KEYS.map(({ key, label }) => ({
+      <Card
+        title="Team leaders"
+        aside={<p className="text-sm text-ink-muted">Per game</p>}
+      >
+        <LeaderTable
+          home={home}
+          away={away}
+          rows={LEADER_KEYS.map(({ key, label }) => {
+            const h = preview.home.leaders.find((l) => l.key === key);
+            const a = preview.away.leaders.find((l) => l.key === key);
+            return {
+              key,
               label,
-              home: leaderCell(preview.home.leaders.find((l) => l.key === key)),
-              away: leaderCell(preview.away.leaders.find((l) => l.key === key)),
-            }))}
-          />
-        </Card>
+              home: entry(h),
+              away: entry(a),
+              // Compared at display precision, so 14.3 vs 14.3 is a tie.
+              better: better(
+                h ? Number(formatStat(h.value)) : null,
+                a ? Number(formatStat(a.value)) : null,
+              ),
+            };
+          })}
+        />
+      </Card>
 
+      <div className={`grid items-start gap-6 ${absent ? "lg:grid-cols-2" : ""}`}>
         <Card title="Form" aside={<p className="text-sm text-ink-muted">Last 5 games</p>}>
           <div className="space-y-4">
             <FormLine team={home} side={preview.home} />
@@ -103,16 +120,16 @@ export function PreviewOverview({
             </div>
           )}
         </Card>
-      </div>
 
-      {(preview.home.absent.length > 0 || preview.away.absent.length > 0) && (
-        <Card title="Missing players">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Absent team={home} side={preview.home} from={from} />
-            <Absent team={away} side={preview.away} from={from} />
-          </div>
-        </Card>
-      )}
+        {absent && (
+          <Card title="Missing players">
+            <div className="space-y-6">
+              <Absent team={home} side={preview.home} from={from} />
+              <Absent team={away} side={preview.away} from={from} />
+            </div>
+          </Card>
+        )}
+      </div>
     </>
   );
 }

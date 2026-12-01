@@ -2,7 +2,8 @@ import type { GameDetail } from "@/lib/data/types";
 import { type ComparisonRow, teamComparison } from "@/lib/stats/gameCenter";
 import { teamBox } from "@/lib/stats/game";
 
-import { Card, SidesHeader } from "./overview/parts";
+import { ClubsHeader } from "./ClubsHeader";
+import { Card } from "./overview/parts";
 
 /**
  * Team stats tab: zbir box score-a oba tima, red po statistici. Dva bara rastu
@@ -17,7 +18,7 @@ export function TeamStats({ game }: { game: GameDetail }) {
     <Card title="Team stats">
       {home && away ? (
         <>
-          <SidesHeader home={game.home.team} away={game.away.team} size="lg" />
+          <ClubsHeader home={game.home.team} away={game.away.team} />
           <ul className="space-y-4">
             {teamComparison(home, away).map((row) => (
               <Row key={row.label} row={row} />

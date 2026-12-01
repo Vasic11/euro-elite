@@ -68,10 +68,11 @@ export function seasonMeetings(
 
 export type LeaderKey = "points" | "rebounds" | "assists" | "pir";
 
+/** Short labels, the same as the game leaders' (they share `LeaderTable`). */
 export const LEADER_KEYS: { key: LeaderKey; label: string }[] = [
-  { key: "points", label: "Points" },
-  { key: "rebounds", label: "Rebounds" },
-  { key: "assists", label: "Assists" },
+  { key: "points", label: "PTS" },
+  { key: "rebounds", label: "REB" },
+  { key: "assists", label: "AST" },
   { key: "pir", label: "PIR" },
 ];
 
@@ -241,7 +242,8 @@ const pctText = (made: number, attempted: number) => {
   return `${made}/${attempted} · ${pct == null ? "—" : `${pct.toFixed(1)}%`}`;
 };
 
-function better(
+/** The side with the better number; null on a tie or when a side has none. */
+export function better(
   home: number | null,
   away: number | null,
   lowerIsBetter = false,
