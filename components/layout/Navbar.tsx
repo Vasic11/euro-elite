@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Home" },
   { href: "/players", label: "Players" },
   { href: "/teams", label: "Teams" },
+  { href: "/games", label: "Games" },
   { href: "/standings", label: "Standings" },
 ];
 
@@ -38,7 +39,8 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex items-center px-2 font-display text-lg font-semibold transition-colors sm:px-3 ${
+                // Pet stavki staje na 390px samo sa užim razmakom i manjim fontom ispod `sm`.
+                className={`relative flex items-center px-1.5 font-display text-base font-semibold transition-colors sm:px-3 sm:text-lg ${
                   active ? "text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -46,7 +48,7 @@ export function Navbar() {
                 {active && (
                   <motion.span
                     layoutId="activeNavIndicator"
-                    className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-accent sm:inset-x-3"
+                    className="absolute inset-x-1.5 bottom-0 h-[3px] rounded-t-full bg-accent sm:inset-x-3"
                     transition={{ type: "spring", stiffness: 500, damping: 40 }}
                   />
                 )}
