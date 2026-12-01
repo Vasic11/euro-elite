@@ -12,18 +12,18 @@ cp .env.example .env.local   # opciono: izbor sezone
 npm run dev
 ```
 
-| Skripta                | Šta radi                                               |
-| ---------------------- | ------------------------------------------------------ |
-| `npm run dev`          | razvojni server                                        |
-| `npm run build`        | produkcijski build                                     |
-| `npm run lint`         | ESLint                                                 |
-| `npm run typecheck`    | TypeScript provera                                     |
-| `npm run format`       | Prettier formatiranje                                  |
-| `npm test`             | Vitest testovi                                         |
-| `npm run db:generate`  | nova SQL migracija iz `lib/db/schema.ts`               |
-| `npm run db:migrate`   | primeni migracije na bazu (direktni `DATABASE_URL`)    |
-| `npm run db:studio`    | Drizzle Studio: pregled tabela u browseru              |
-| `npm run db:last-sync` | poslednjih 5 sync-ova iz `sync_runs` (status, starost) |
+| Skripta                | Šta radi                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`          | razvojni server                                                               |
+| `npm run build`        | produkcijski build                                                            |
+| `npm run lint`         | ESLint                                                                        |
+| `npm run typecheck`    | TypeScript provera                                                            |
+| `npm run format`       | Prettier formatiranje                                                         |
+| `npm test`             | Vitest testovi                                                                |
+| `npm run db:generate`  | nova SQL migracija iz `lib/db/schema.ts`                                      |
+| `npm run db:migrate`   | primeni migracije na bazu (direktni `DATABASE_URL`)                           |
+| `npm run db:studio`    | Drizzle Studio: pregled tabela u browseru                                     |
+| `npm run db:last-sync` | poslednjih 5 sync-ova iz `sync_runs` (status, starost, izmenjeni redovi, keš) |
 
 ## Struktura
 
@@ -54,6 +54,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora
+  previewSample.ts            uzorak igrača za preview build (testovi)
 
 lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i health)
   config.ts                   URL, sezona, trajanje keša
@@ -73,6 +74,8 @@ lib/db/                       baza (Neon Postgres, Drizzle)
 lib/sync/                     sync API -> baza
   rows.ts                     čisto mapiranje API -> red baze i pravila šta se sinhronizuje (testovi)
   run.ts                      runSync(): klubovi, rosteri, raspored, box score-ovi
+  upsert.ts                   upsert koji menja samo izmenjene redove + pravilo za keš (testovi)
+lib/images/cdnLoader.ts       next/image loader: CDN (imgproxy) menja veličinu, ne Vercel (testovi)
 app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel Schedules (i ručni workflow)
 scripts/last-sync.mjs         npm run db:last-sync
 drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git)
@@ -106,8 +109,11 @@ klubu izračunati u SQL-u, sastavi timova na poslednjoj utakmici) se čita u jed
 zapis keša (`lib/db/queries.ts`, tag `"db"`), pa ~430 stranica ne šalje svaka svoje
 upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
-(`getPlayerGamesFromDb`). Zapis se osvežava na sat, i odmah posle svakog uspešnog sync-a
-(`revalidateTag`): sledeći posetilac još dobije staru stranicu, a nova se pravi u pozadini.
+(`getPlayerGamesFromDb`). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
+sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
+staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
+Vercel Runtime Cache (ograničen na Hobby planu), pa sync bez promena ne dira keš.
+Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games <code>`.
 
 - **Šta se čuva:** klubovi, osobe (igrači i treneri), ugovori klub–osoba po
   sezoni (`roster_stints`, odatle istorija transfera), raspored i kompletan box
@@ -122,7 +128,11 @@ forma, game log i tabele statistike čitaju mali zapis po igraču
   Iz terminala: `npm run db:last-sync`.
 - **Šta radi:** upsert klubova, rostera i rasporeda, pa box score za odigrane
   utakmice koje još nisu u bazi ili su iz poslednja 3 dana. Utakmica koja nije
-  odigrana se nikad ne upisuje. Svako pokretanje je zapisano u `sync_runs`.
+  odigrana se nikad ne upisuje. Upsert menja red samo ako se neka vrednost
+  razlikuje (`IS DISTINCT FROM`, `lib/sync/upsert.ts`), a `RETURNING` vraća
+  samo ubačene/izmenjene redove; njihov broj je `rows_changed`. Keš se poništava
+  samo kad je `rows_changed > 0` (`cache_invalidated`). Svako pokretanje je
+  zapisano u `sync_runs`.
   Pokretanje dva puta zaredom ne pravi duplikate.
 - **Ručno pokretanje (lokalno):** `npm run dev`, pa
   `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sync`.
@@ -153,7 +163,8 @@ Prosek PIR-a u poslednjih N odigranih utakmica (podrazumevano 5) poredi se sa pr
 - **„Out since <datum>“**: igrač koji je bar jednom bio u sastavu sadašnjeg kluba, bio stalni član do tada, a onda ga nema u sastavu 3 ili više uzastopnih utakmica tog kluba. Datum je prva propuštena utakmica. Zamenjuje „Missed last game“ (jedna oznaka, ne dve).
 - **„Career this season“ i „Transferred“**: iz ugovora u `roster_stints` (već u sezonskom kešu); vremenska linija se prikazuje samo igraču koji je ove sezone bio u bar dva kluba.
 - **Boje klubova** API ne vraća; ručno su upisane u `lib/euroleague/clubColors.ts`.
+- **Slike** (fotografije i grbovi) dolaze sa EuroLeague CDN-ova (`media-cdn.cortextech.io`, `media-cdn.incrowdsports.com`), koji su iza imgproxy-ja. `lib/images/cdnLoader.ts` traži od CDN-a tačnu širinu u WebP-u (`?width=…&quality=75&format=webp`), pa Vercel Image Optimization nije potreban. Ako CDN ikad prestane da poštuje parametre, vraća original: slika je i dalje oštra, samo teža.
 
 ## Kako se stranice prave
 
-Sve stranice, uključujući profil svakog igrača i stranice klubova, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini na sat vremena (ISR). Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a `?from=` za dugme "Back to…" čita se u browseru (`ContextBackLink`).
+Sve stranice, uključujući profil svakog igrača i stranice klubova, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača (`lib/data/previewSample.ts`), ostali profili se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a `?from=` za dugme "Back to…" čita se u browseru (`ContextBackLink`).

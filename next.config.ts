@@ -8,11 +8,14 @@ const nextConfig: NextConfig = {
   // fajlova kako treba (zato se ranije prikazivao stari CSS).
   turbopack: { root: path.join(__dirname) },
   images: {
-    // Slike igrača i grbovi klubova dolaze sa CDN-ova koje koristi EuroLeague.
-    remotePatterns: [
-      { protocol: "https", hostname: "media-cdn.incrowdsports.com" },
-      { protocol: "https", hostname: "media-cdn.cortextech.io" },
-    ],
+    // Player photos and club crests come from EuroLeague's CDNs, which resize
+    // images themselves (imgproxy). The custom loader asks them for the right
+    // width instead of going through Vercel Image Optimization, so no Vercel
+    // transformations are used and `remotePatterns` is no longer needed.
+    loader: "custom",
+    loaderFile: "./lib/images/cdnLoader.ts",
+    // Originals are 750 px wide: the default 1200–3840 widths only upscale.
+    deviceSizes: [640, 750, 828, 1080],
   },
   // Basic security headers on every response. No CSP yet: framer-motion and
   // Next's inline scripts would need nonces first.

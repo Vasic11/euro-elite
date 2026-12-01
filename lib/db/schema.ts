@@ -184,6 +184,10 @@ export const syncRuns = pgTable("sync_runs", {
   status: text("status").notNull(),
   gamesSynced: integer("games_synced").notNull().default(0),
   boxScoresFailed: integer("box_scores_failed").notNull().default(0),
+  /** Rows inserted or really changed; 0 = the API had nothing new. */
+  rowsChanged: integer("rows_changed").notNull().default(0),
+  /** Whether this run called revalidateTag (only when rows changed). */
+  cacheInvalidated: boolean("cache_invalidated").notNull().default(false),
   error: text("error"),
 });
 

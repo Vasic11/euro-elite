@@ -37,7 +37,10 @@ Fonts requests. Club colors come from `lib/euroleague/clubColors.ts`
   animation, and keep those components small.
 - Reuse `components/ui/` (Dropdown, Segmented, StatTile, PageHeader,
   BackLink) before creating a new primitive.
-- Images: `next/image` with the remote patterns in `next.config.ts`.
+- Images: `next/image`; the custom loader (`lib/images/cdnLoader.ts`) has the
+  EuroLeague CDN resize them. Always give `sizes` (or a fixed `width`) so the
+  srcset asks for a small width. A new image host must be added to
+  `RESIZING_HOSTS` only after checking it resizes from query parameters.
 - Tables on mobile: horizontal scroll with a sticky first column; short club
   names under `sm`.
 - Check every UI change at desktop and ~390px width, keyboard focus visible.

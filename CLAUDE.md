@@ -82,8 +82,11 @@ drizzle/        generated SQL migrations, committed
 DB sync: Vercel Schedules (`vercel.json` `schedules`, beta: hourly 18:05–23:05
 UTC and 04:00 UTC, GET, 15 min jitter on Hobby) → `/api/cron/sync` (Bearer `CRON_SECRET`) →
 `runSync()`: upsert clubs, rosters, schedule, then box scores of played games
-that are missing or from the last 3 days, each game in one `db.batch`; then
-`revalidateTag("db", "max")`.
+that are missing or from the last 3 days, each game in one `db.batch`. Upserts
+only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
+`RETURNING`); `revalidateTag("db", "max")` runs only when rows changed
+(`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs
+Vercel Runtime Cache writes.
 
 Data flow: API → sync → Neon → `lib/db/queries.ts` (`getSeasonFromDb`: the
 whole season as ONE `unstable_cache` entry, tag `"db"`, with per-player/club
@@ -92,7 +95,11 @@ form, game log and stat tables read a small per-player entry,
 `getPlayerGamesFromDb`) → `lib/data/*`
 (`assemble.ts` builds `Player`/`Team` with `lib/stats`) → server page → client
 components only where state/animation is needed. Components never use raw API
-or DB shapes. Rendering: ISR, pages revalidate every 1h and right after a sync.
+or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
+caches); pages refresh only after a sync that changed rows. Preview builds
+prerender a 20-player sample (`lib/data/previewSample.ts`). Images use a custom
+loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
+Vercel Image Optimization.
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
 
 Details for the API live in `.claude/rules/euroleague-api.md`; UI and design
