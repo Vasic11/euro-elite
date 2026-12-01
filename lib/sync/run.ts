@@ -1,7 +1,6 @@
 import "server-only";
 
-import { and, eq, getTableColumns, sql, type SQL } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 
 import { getDb } from "@/lib/db/client";
@@ -32,6 +31,7 @@ import {
   toClubRow,
   toGameRow,
 } from "./rows";
+import { shouldInvalidateCache, upsertChanged } from "./upsert";
 
 const seasonPath = `/competitions/${COMPETITION_CODE}/seasons/${SEASON_CODE}`;
 
@@ -49,35 +49,34 @@ export type SyncResult = {
   games: number;
   boxScoresSynced: number;
   boxScoresFailed: number;
+  /** Rows the sync inserted or really changed; unchanged upserts are not counted. */
+  rowsChanged: number;
+  /** Whether cached pages were marked stale (only when rowsChanged > 0). */
+  cacheInvalidated: boolean;
   error?: string;
 };
 
 /**
- * `SET col = excluded.col` for every column except the given keys. `excluded`
- * is the row the INSERT tried to write, so an upsert overwrites the stored row
- * with fresh API data. `updated_at` is in it too and gets its default, now().
+ * Running count of changed rows, shared by every step. A counter instead of a
+ * return value so rows written before a failure are still counted.
  */
-function setFromExcluded<T extends PgTable>(
-  table: T,
-  except: string[],
-): Record<string, SQL> {
-  return Object.fromEntries(
-    Object.entries(getTableColumns(table))
-      .filter(([key]) => !except.includes(key))
-      .map(([key, column]) => [key, sql.raw(`excluded."${column.name}"`)]),
-  );
-}
+type Changes = { rows: number };
 
-async function syncClubsAndRosters() {
+/** Every upsert returns this one column, only for rows inserted or changed. */
+const CHANGED = { changed: sql<number>`1` };
+
+async function syncClubsAndRosters(changes: Changes) {
   const db = getDb();
   const clubList = (
     await euroleagueFetch(`/v2${seasonPath}/clubs`, clubsResponseSchema, FRESH)
   ).data;
 
-  await db
+  const changedClubs = await db
     .insert(clubs)
     .values(clubList.map(toClubRow))
-    .onConflictDoUpdate({ target: clubs.code, set: setFromExcluded(clubs, ["code"]) });
+    .onConflictDoUpdate({ target: clubs.code, ...upsertChanged(clubs, ["code"]) })
+    .returning(CHANGED);
+  changes.rows += changedClubs.length;
 
   const rosters = await mapLimit(clubList, 8, (club) =>
     euroleagueFetch(
@@ -89,14 +88,12 @@ async function syncClubsAndRosters() {
   const { people: personRows, stints } = rosterRows(SEASON_CODE, rosters.flat());
 
   // People before stints (foreign key), both in one transaction.
-  await db.batch([
+  const [changedPeople, changedStints] = await db.batch([
     db
       .insert(people)
       .values(personRows)
-      .onConflictDoUpdate({
-        target: people.code,
-        set: setFromExcluded(people, ["code"]),
-      }),
+      .onConflictDoUpdate({ target: people.code, ...upsertChanged(people, ["code"]) })
+      .returning(CHANGED),
     db
       .insert(rosterStints)
       .values(stints)
@@ -108,7 +105,7 @@ async function syncClubsAndRosters() {
           rosterStints.role,
           rosterStints.startDate,
         ],
-        set: setFromExcluded(rosterStints, [
+        ...upsertChanged(rosterStints, [
           "id",
           "seasonCode",
           "clubCode",
@@ -116,13 +113,15 @@ async function syncClubsAndRosters() {
           "role",
           "startDate",
         ]),
-      }),
+      })
+      .returning(CHANGED),
   ]);
+  changes.rows += changedPeople.length + changedStints.length;
 
   return { clubs: clubList.length, people: personRows.length, stints: stints.length };
 }
 
-async function syncSchedule() {
+async function syncSchedule(changes: Changes) {
   const db = getDb();
   const schedule = await euroleagueFetch(
     `/v2${seasonPath}/games`,
@@ -131,24 +130,25 @@ async function syncSchedule() {
   );
   const rows = schedule.data.map((g) => toGameRow(SEASON_CODE, g));
 
-  await db
+  const changedGames = await db
     .insert(games)
     .values(rows)
     .onConflictDoUpdate({
       target: [games.seasonCode, games.gameCode],
       // boxScoreSyncedAt is not in the row, so excluded would be null: keep the stored value.
-      set: setFromExcluded(games, ["seasonCode", "gameCode", "boxScoreSyncedAt"]),
-    });
+      ...upsertChanged(games, ["seasonCode", "gameCode", "boxScoreSyncedAt"]),
+    })
+    .returning(CHANGED);
+  changes.rows += changedGames.length;
 
   return rows.length;
 }
 
 /** Fetches and stores one game's box score; true if it was stored. */
-async function syncBoxScore(game: {
-  gameCode: number;
-  homeClubCode: string;
-  awayClubCode: string;
-}): Promise<boolean> {
+async function syncBoxScore(
+  game: { gameCode: number; homeClubCode: string; awayClubCode: string },
+  changes: Changes,
+): Promise<boolean> {
   const db = getDb();
   try {
     const box = await euroleagueFetch(
@@ -165,9 +165,14 @@ async function syncBoxScore(game: {
 
     // One transaction: people first (so the foreign key holds for a player
     // missing from the rosters; existing rows are left as they are), then the
-    // stats, then the mark. The mark also checks `played` in SQL.
-    await db.batch([
-      db.insert(people).values(rows.people).onConflictDoNothing({ target: people.code }),
+    // stats, then the mark. The mark also checks `played` in SQL and is not
+    // counted as a change: it is bookkeeping, no page shows it.
+    const [newPeople, changedStats] = await db.batch([
+      db
+        .insert(people)
+        .values(rows.people)
+        .onConflictDoNothing({ target: people.code })
+        .returning(CHANGED),
       db
         .insert(playerGameStats)
         .values(rows.stats)
@@ -177,8 +182,9 @@ async function syncBoxScore(game: {
             playerGameStats.gameCode,
             playerGameStats.personCode,
           ],
-          set: setFromExcluded(playerGameStats, ["seasonCode", "gameCode", "personCode"]),
-        }),
+          ...upsertChanged(playerGameStats, ["seasonCode", "gameCode", "personCode"]),
+        })
+        .returning(CHANGED),
       db
         .update(games)
         .set({ boxScoreSyncedAt: sql`now()` })
@@ -190,6 +196,7 @@ async function syncBoxScore(game: {
           ),
         ),
     ]);
+    changes.rows += newPeople.length + changedStats.length;
     return true;
   } catch (error) {
     // Skipped, not fatal: the game stays unsynced and is retried next run.
@@ -201,7 +208,7 @@ async function syncBoxScore(game: {
   }
 }
 
-async function syncBoxScores(now: Date) {
+async function syncBoxScores(now: Date, changes: Changes) {
   const db = getDb();
   const stored = await db
     .select({
@@ -215,7 +222,9 @@ async function syncBoxScores(now: Date) {
     .from(games)
     .where(eq(games.seasonCode, SEASON_CODE));
 
-  const results = await mapLimit(gamesNeedingBoxScore(stored, now), 8, syncBoxScore);
+  const results = await mapLimit(gamesNeedingBoxScore(stored, now), 8, (game) =>
+    syncBoxScore(game, changes),
+  );
   const synced = results.filter(Boolean).length;
   return { synced, failed: results.length - synced };
 }
@@ -241,12 +250,15 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
     games: 0,
     boxScoresSynced: 0,
     boxScoresFailed: 0,
+    rowsChanged: 0,
+    cacheInvalidated: false,
   };
+  const changes: Changes = { rows: 0 };
 
   try {
-    Object.assign(result, await syncClubsAndRosters());
-    result.games = await syncSchedule();
-    const box = await syncBoxScores(now);
+    Object.assign(result, await syncClubsAndRosters(changes));
+    result.games = await syncSchedule(changes);
+    const box = await syncBoxScores(now, changes);
     result.boxScoresSynced = box.synced;
     result.boxScoresFailed = box.failed;
     result.status = box.failed === 0 ? "ok" : "partial";
@@ -255,6 +267,8 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
     result.error = describeError(error);
     console.error("Sync failed", result.error);
   }
+  result.rowsChanged = changes.rows;
+  result.cacheInvalidated = shouldInvalidateCache(changes.rows);
 
   await db
     .update(syncRuns)
@@ -263,14 +277,17 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
       finishedAt: sql`now()`,
       gamesSynced: result.boxScoresSynced,
       boxScoresFailed: result.boxScoresFailed,
+      rowsChanged: result.rowsChanged,
+      cacheInvalidated: result.cacheInvalidated,
       error: result.error ?? null,
     })
     .where(eq(syncRuns.id, run.id));
 
-  // New data in the database: mark cached pages stale now instead of waiting
-  // up to an hour. "max" = the next visitor still gets the old page instantly
-  // while the new one renders in the background.
-  if (result.status !== "failed") revalidateTag(DB_CACHE_TAG, "max");
+  // Cached pages never expire on a timer; they go stale only here, and only
+  // when the database really changed (every stale entry is a cache write on
+  // the next visit). "max" = the next visitor still gets the old page
+  // instantly while the new one renders in the background.
+  if (result.cacheInvalidated) revalidateTag(DB_CACHE_TAG, "max");
 
   return result;
 }
