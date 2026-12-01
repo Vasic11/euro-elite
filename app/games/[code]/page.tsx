@@ -24,9 +24,9 @@ type Props = { params: Promise<{ code: string }> };
 const HOME = { href: "/", label: "Home" };
 
 /**
- * Sve odigrane utakmice se prave unapred, pri build-u; neodigrane (i one
- * odigrane posle build-a) pri prvoj poseti. Preview build pravi samo uzorak,
- * jer svaka utakmica piše svoj zapis u keš.
+ * Every played game is rendered ahead, at build time; unplayed ones (and games
+ * played after the build) on their first visit. A preview build renders only
+ * a sample, because every game writes its own cache entry.
  */
 export async function generateStaticParams() {
   const codes = await getPlayedGameCodes();
@@ -55,9 +55,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Game center: /games/[code]. Odigrana utakmica ima tabove (Overview, Box
- * score, Team stats, aktivni u hash-u); zakazana samo Overview sa poređenjem
- * timova iz sezonskog keša. Live prikaz će biti treće stanje.
+ * Game center: /games/[code]. A played game has tabs (Overview, Box score,
+ * Team stats, the active one in the URL hash); a scheduled one only the
+ * overview, comparing the clubs from the season cache. Live will be a third
+ * state.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -92,7 +93,10 @@ export default async function GamePage({ params }: Props) {
  * into the same static page; `GameTabs` only picks which one is visible.
  */
 async function FinalGameCenter({ game }: { game: GameDetail }) {
-  const profiles = new Set((await getPlayers()).map((p) => p.code));
+  // Same cached season data as every other page: no query of its own.
+  const players = await getPlayers();
+  const profiles = new Set(players.map((p) => p.code));
+  const headshots = new Map(players.map((p) => [p.code, p.imageUrl]));
   return (
     <GameTabs
       label="Game sections"
@@ -100,7 +104,7 @@ async function FinalGameCenter({ game }: { game: GameDetail }) {
         {
           id: "overview",
           label: "Overview",
-          panel: <FinalOverview game={game} profiles={profiles} />,
+          panel: <FinalOverview game={game} headshots={headshots} />,
         },
         {
           id: "box-score",

@@ -21,10 +21,10 @@ const readHash = () => window.location.hash.slice(1);
 const noHash = () => "";
 
 /**
- * Tabovi game center-a. Svi paneli su već renderovani na serveru (stranica
- * ostaje statična, jedan ISR zapis); ovde se samo bira koji se vidi. Aktivni
- * tab je u hash-u (#box-score), pa link vodi pravo na njega, a prvi tab nema
- * hash. Tastatura kao u WAI-ARIA tabovima: strelice, Home i End.
+ * Game center tabs. Every panel is already rendered on the server (the page
+ * stays static, one ISR entry); this only picks which one is visible. The
+ * active tab lives in the hash (#box-score), so a link opens it directly; the
+ * first tab has no hash. Keyboard as in WAI-ARIA tabs: arrows, Home and End.
  */
 export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
   const hash = useSyncExternalStore(subscribe, readHash, noHash);

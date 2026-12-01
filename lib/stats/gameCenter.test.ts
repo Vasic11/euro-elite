@@ -6,7 +6,10 @@ import type { ScheduledGame } from "./aggregate";
 import { type DetailedBoxLine, statRow } from "./boxScore";
 import type { GamePlayerLine } from "./game";
 import {
-  gameLeaders,
+  GAME_LEADER_STATS,
+  gameLeaderRows,
+  MIN_ATTEMPTS,
+  sideLeader,
   recentResults,
   seasonMeetings,
   teamComparison,
@@ -180,26 +183,91 @@ describe("teamLeaders", () => {
   });
 });
 
-describe("gameLeaders", () => {
+describe("sideLeader", () => {
+  const stat = (key: string) => GAME_LEADER_STATS.find((s) => s.key === key)!;
+
   it("picks the top player of one side; a tie goes to fewer minutes, then name", () => {
     const players = [
       gp("Zed", true, { points: 20, rebounds: 5, seconds: 1800 }),
-      gp("Amy", true, { points: 20, rebounds: 5, seconds: 1800, assists: 3, pir: 9 }),
-      gp("Bob", true, { points: 20, seconds: 1200, rebounds: 2 }),
-      gp("Away", false, { points: 40, rebounds: 20, assists: 20, pir: 50 }),
-      gp("Dnp", true, { points: 0, seconds: 0 }),
+      gp("Amy", true, { points: 20, rebounds: 5, seconds: 1800 }),
+      gp("Bob", true, { points: 20, rebounds: 2, seconds: 1200 }),
+      gp("Away", false, { points: 40, rebounds: 20 }),
+      gp("Dnp", true, { points: 99, seconds: 0 }),
     ];
-    const leaders = gameLeaders(players, true);
-    expect(leaders.map((l) => [l.key, l.player.name, l.value])).toEqual([
-      ["points", "Bob", 20],
-      ["rebounds", "Amy", 5],
-      ["assists", "Amy", 3],
-      ["pir", "Amy", 9],
+    expect(sideLeader(players, true, stat("pts"))).toMatchObject({
+      player: { name: "Bob" },
+      value: 20,
+      text: "20",
+    });
+    expect(sideLeader(players, true, stat("reb"))?.player.name).toBe("Amy");
+  });
+
+  it("leaves a counting stat empty when nobody has one, but not PIR", () => {
+    const players = [gp("A", true, { blocks: 0, pir: -2 })];
+    expect(sideLeader(players, true, stat("blk"))).toBeNull();
+    expect(sideLeader(players, true, stat("pir"))?.value).toBe(-2);
+  });
+
+  it("counts only shooters with the minimum attempts", () => {
+    const players = [
+      gp("Perfect", true, { threeMade: 2, threeAttempted: 2 }),
+      gp("Volume", true, { threeMade: 3, threeAttempted: MIN_ATTEMPTS.three + 1 }),
+      gp("Cold", true, { threeMade: 1, threeAttempted: 5 }),
+    ];
+    expect(sideLeader(players, true, stat("3p"))).toMatchObject({
+      player: { name: "Volume" },
+      value: 75,
+      text: "75.0%",
+      detail: "3/4",
+    });
+  });
+
+  it("breaks a percentage tie by fewer minutes, then name", () => {
+    const players = [
+      gp("Long", true, { ftMade: 4, ftAttempted: 4, seconds: 2000 }),
+      gp("Short", true, { ftMade: 6, ftAttempted: 6, seconds: 900 }),
+    ];
+    expect(sideLeader(players, true, stat("ft"))?.player.name).toBe("Short");
+  });
+
+  it("is empty when nobody reaches the minimum, or nobody played", () => {
+    const players = [gp("A", true, { twoMade: 3, twoAttempted: MIN_ATTEMPTS.two - 1 })];
+    expect(sideLeader(players, true, stat("2p"))).toBeNull();
+    expect(sideLeader([], true, stat("pts"))).toBeNull();
+  });
+});
+
+describe("gameLeaderRows", () => {
+  const players = [
+    gp("H", true, { points: 20, turnovers: 5 }),
+    gp("A", false, { points: 15, turnovers: 2 }),
+  ];
+  const rows = Object.fromEntries(gameLeaderRows(players).map((r) => [r.key, r]));
+
+  it("has one row per stat, in display order", () => {
+    expect(gameLeaderRows(players).map((r) => r.label)).toEqual([
+      "PIR",
+      "PTS",
+      "OREB",
+      "DREB",
+      "REB",
+      "AST",
+      "STL",
+      "BLK",
+      "TO",
+      "2P%",
+      "3P%",
+      "FT%",
     ]);
   });
 
-  it("is empty when nobody played", () => {
-    expect(gameLeaders([], true)).toEqual([]);
+  it("marks the better side; fewer turnovers is better", () => {
+    expect(rows.pts.better).toBe("home");
+    expect(rows.to.better).toBe("away");
+  });
+
+  it("has no better side when a side has no leader", () => {
+    expect(rows["2p"]).toMatchObject({ home: null, away: null, better: null });
   });
 });
 

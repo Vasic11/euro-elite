@@ -17,7 +17,7 @@ export function TeamStats({ game }: { game: GameDetail }) {
     <Card title="Team stats">
       {home && away ? (
         <>
-          <SidesHeader home={game.home.team} away={game.away.team} />
+          <SidesHeader home={game.home.team} away={game.away.team} size="lg" />
           <ul className="space-y-4">
             {teamComparison(home, away).map((row) => (
               <Row key={row.label} row={row} />
