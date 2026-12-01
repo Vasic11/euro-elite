@@ -31,9 +31,12 @@ const TREND_UI: Record<Trend, { label: string; icon: string; className: string }
 export function FormSection({
   games,
   seasonPir,
+  playerCode,
 }: {
   games: GameLogEntry[];
   seasonPir: number;
+  /** For the game links' `?from=`, so the game page leads back here. */
+  playerCode: string;
 }) {
   const [window, setWindow] = useState<FormWindow>(DEFAULT_FORM_WINDOW);
 
@@ -197,12 +200,18 @@ export function FormSection({
                   </Link>
                 </td>
                 <td className="py-3">
-                  <span
-                    className={`mr-1.5 inline-block w-5 rounded-sm text-center text-xs font-bold ${g.won ? "bg-[#1a7f37] text-white" : "bg-[#c62828] text-white"}`}
+                  <Link
+                    href={`/games/${g.gameCode}?from=${encodeURIComponent(`/players/${playerCode}`)}`}
+                    aria-label={`${g.won ? "Won" : "Lost"} ${g.teamScore}–${g.opponentScore}: game details`}
+                    className="whitespace-nowrap hover:text-accent-ink hover:underline"
                   >
-                    {g.won ? "W" : "L"}
-                  </span>
-                  {g.teamScore}–{g.opponentScore}
+                    <span
+                      className={`mr-1.5 inline-block w-5 rounded-sm text-center text-xs font-bold text-white ${g.won ? "bg-win" : "bg-loss"}`}
+                    >
+                      {g.won ? "W" : "L"}
+                    </span>
+                    {g.teamScore}–{g.opponentScore}
+                  </Link>
                 </td>
                 <td className="py-3 text-right text-ink-muted">
                   {Math.round(g.minutes)}

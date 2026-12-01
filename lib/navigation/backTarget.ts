@@ -1,16 +1,20 @@
 /** Where a back button leads and what it says. */
 export type BackTarget = { href: string; label: string };
 
+/** Where a back button leads when `?from=` is missing or not one of ours. */
+export const PLAYER_LIST_TARGET: BackTarget = { href: "/players", label: "All players" };
+
 /**
  * Back target from the `?from=` query value. Only our own known paths are
- * accepted (home, or a club page of a known club), never an outside URL;
- * anything else falls back to the player list.
+ * accepted (home, a club page of a known club, a game or a player page), never
+ * an outside URL; anything else falls back to `fallback`.
  *
  * @param teamNames short club name by lowercase club code, for "Back to Zalgiris"
  */
 export function backTarget(
   from: string | null,
   teamNames: Record<string, string>,
+  fallback: BackTarget = PLAYER_LIST_TARGET,
 ): BackTarget {
   if (from === "/") return { href: "/", label: "Home" };
 
@@ -19,5 +23,11 @@ export function backTarget(
     return { href: `/teams/${teamCode}`, label: `Back to ${teamNames[teamCode]}` };
   }
 
-  return { href: "/players", label: "All players" };
+  const gameCode = from?.match(/^\/games\/(\d{1,6})$/)?.[1];
+  if (gameCode) return { href: `/games/${gameCode}`, label: "Back to game" };
+
+  const playerCode = from?.match(/^\/players\/(\d{1,10})$/)?.[1];
+  if (playerCode) return { href: `/players/${playerCode}`, label: "Back to player" };
+
+  return fallback;
 }

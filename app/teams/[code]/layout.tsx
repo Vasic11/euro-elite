@@ -59,7 +59,12 @@ export default async function TeamLayout({ params, children }: Props) {
         <section className="space-y-3">
           <h2 className="font-display text-2xl font-extrabold uppercase">Next game</h2>
           <ul>
-            <GameRow game={nextGame} highlight={team.code} ranks={rankMap(standings)} />
+            <GameRow
+              game={nextGame}
+              highlight={team.code}
+              ranks={rankMap(standings)}
+              from={basePath}
+            />
           </ul>
         </section>
       )}

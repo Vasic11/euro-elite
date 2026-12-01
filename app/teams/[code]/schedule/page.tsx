@@ -20,6 +20,7 @@ export default async function TeamSchedulePage({
       highlight={team.code}
       empty="No games left on the schedule."
       ranks={rankMap(standings)}
+      from={`/teams/${team.code.toLowerCase()}`}
     />
   );
 }

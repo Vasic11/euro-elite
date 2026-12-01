@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDayMonth,
   formatGameDate,
+  ordinal,
   formatPersonName,
   normalizeForSearch,
   splitName,
@@ -59,5 +60,22 @@ describe("formatDayMonth", () => {
     expect(formatDayMonth("2026-09-29T18:00:00Z")).toBe("29 Sep");
     // 23:30 UTC on 30 Sep is already 1 Oct in Belgrade
     expect(formatDayMonth("2026-09-30T23:30:00Z")).toBe("1 Oct");
+  });
+});
+
+describe("ordinal", () => {
+  it.each([
+    [1, "1st"],
+    [2, "2nd"],
+    [3, "3rd"],
+    [4, "4th"],
+    [11, "11th"],
+    [12, "12th"],
+    [13, "13th"],
+    [20, "20th"],
+    [21, "21st"],
+    [22, "22nd"],
+  ])("%i -> %s", (n, text) => {
+    expect(ordinal(n)).toBe(text);
   });
 });

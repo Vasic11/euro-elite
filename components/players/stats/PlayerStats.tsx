@@ -94,16 +94,20 @@ export async function PlayerGameLog({ code }: { code: string }) {
             {
               header: "Result",
               cell: (g) => (
-                <span className="tabular-nums">
+                <Link
+                  href={`/games/${g.gameCode}?from=${encodeURIComponent(`/players/${code}`)}`}
+                  aria-label={`${g.won ? "Won" : "Lost"} ${g.teamScore}–${g.opponentScore}: game details`}
+                  className="tabular-nums hover:text-accent-ink hover:underline"
+                >
                   <span
                     className={`mr-1.5 inline-block w-5 rounded-sm text-center text-xs font-bold text-white ${
-                      g.won ? "bg-[#1a7f37]" : "bg-[#c62828]"
+                      g.won ? "bg-win" : "bg-loss"
                     }`}
                   >
                     {g.won ? "W" : "L"}
                   </span>
                   {g.teamScore}–{g.opponentScore}
-                </span>
+                </Link>
               ),
             },
           ]}

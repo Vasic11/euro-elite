@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { backTarget } from "@/lib/navigation/backTarget";
+import { type BackTarget, backTarget } from "@/lib/navigation/backTarget";
 
 import { StickyBackLink } from "./StickyBackLink";
 
@@ -12,8 +12,15 @@ import { StickyBackLink } from "./StickyBackLink";
  * Pravila (samo naše poznate putanje, nikad spoljni URL) su u `backTarget`.
  *
  * @param teamNames kratko ime kluba po kodu (malim slovima), za "Back to Zalgiris"
+ * @param fallback kuda vodi bez (ispravnog) `from`; podrazumevano lista igrača
  */
-export function ContextBackLink({ teamNames }: { teamNames: Record<string, string> }) {
-  const { href, label } = backTarget(useSearchParams().get("from"), teamNames);
+export function ContextBackLink({
+  teamNames,
+  fallback,
+}: {
+  teamNames: Record<string, string>;
+  fallback?: BackTarget;
+}) {
+  const { href, label } = backTarget(useSearchParams().get("from"), teamNames, fallback);
   return <StickyBackLink href={href} label={label} />;
 }
