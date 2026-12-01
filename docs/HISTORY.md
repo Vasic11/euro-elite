@@ -104,8 +104,32 @@ of each section.
   PAR and is not shown anyway), none added. Derek Willis (1 of 14 PAR games)
   stays unflagged by design; an "Out since" label comes later with transfers.
 
+- **Cache writes only on real changes** (`perf/cache-writes`, Dec 2026):
+  Vercel Hobby warned at 75% of 200k Runtime Cache writes. Every cache miss
+  of `getSeasonFromDb` / `getPlayerGamesFromDb` is a write; they expired
+  hourly (crawlers re-filled ~300 player entries every hour) and every sync
+  (7 a day) invalidated them even with nothing new. Now: no `revalidate` on
+  the caches (tag only), upserts with `setWhere` `IS DISTINCT FROM` and
+  `RETURNING` count changed rows, and the sync calls `revalidateTag` only
+  when that count is > 0 (also after a failed run that wrote something).
+  Logged in `sync_runs.rows_changed` / `cache_invalidated`. A local
+  production build logs 9 `season` misses (one per build worker) and 302
+  `player-games` misses; preview builds now render a 20-player sample
+  (always 014220, 009664, 014196).
+- **Images resized by the EuroLeague CDN** (`perf/cache-writes`): Image
+  Optimization Transformations were at 69% of 5,000. Both CDNs run imgproxy
+  (checked with curl: `?width=200&format=webp` on a 650 KB 750×1000 PNG gives
+  ~11 KB WebP), so a custom `loaderFile` asks them for the width instead of
+  `/_next/image`. Rejected `unoptimized`: phones would download 650 KB
+  originals. `deviceSizes` capped at 1080 (originals are 750 px wide).
+
 ## Known risks
 
+- The imgproxy query parameters are not a documented API of the CDNs. If
+  they stop working, images still load (originals), only heavier.
+- Pages no longer expire on a timer. If a sync ever writes data without
+  being counted as a change, pages stay stale until the next real change;
+  `npm run db:last-sync` shows `changed`/`cache` for each run.
 - Solved: the season cache entry outgrowing Next's 2 MB limit
   (`perf/season-cache`, see Decisions). Re-measure if something large is
   added to `SeasonData`; anything per game belongs in the per-player entry.
