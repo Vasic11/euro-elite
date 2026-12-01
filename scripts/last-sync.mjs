@@ -20,7 +20,8 @@ function age(date) {
 
 try {
   const rows = await neon(url)`
-    select id, started_at, finished_at, status, games_synced, box_scores_failed, error
+    select id, started_at, finished_at, status, games_synced, box_scores_failed,
+      rows_changed, cache_invalidated, error
     from sync_runs order by id desc limit 5`;
 
   if (rows.length === 0) {
@@ -38,6 +39,9 @@ try {
         status: r.status,
         games: r.games_synced,
         failed: r.box_scores_failed,
+        // Rows inserted or really changed; cache = whether pages were marked stale.
+        changed: r.rows_changed,
+        cache: r.cache_invalidated ? "invalidated" : "kept",
         error: r.error ?? "",
       })),
     );
