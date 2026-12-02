@@ -20,6 +20,26 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 | `/v2/competitions/E/seasons/{s}/games`                  | `{ data }`        | **newest first**; `local`/`road` with `club` and `score`, `played`, `utcDate`, `round`, `gameCode`; `venue.capacity`; `referee1..4` (`{ name }` or null, null until published; names like `"PUKL,SASA"` or with trailing spaces, use `formatPersonName`)                           |
 | `/v3/competitions/E/seasons/{s}/games/{gameCode}/stats` | box score         | `local.players` / `road.players`; `player.person.code`; `timePlayed` in **seconds**; `valuation` = PIR; `fieldGoalsMade2/Attempted2`, `fieldGoalsMade3/Attempted3`, `freeThrowsMade/Attempted`, `totalRebounds`, `assistances`, `steals`, `blocksFavour`, `turnovers`, `startFive` |
 
+## Live endpoints (not used by the app yet)
+
+Live data is not on `api-live` v3 (`/playbyplay`, `/points`, `/header` → 404).
+It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
+`cache-control: public, max-age=60`. Raw recordings: `npm run live:record`.
+
+| Name         | Size    | State fields                                                                                                                                                            |
+| ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Header`     | ~1 KB   | `Live`, `Quarter` ("" after the end), `RemainingPartialTime` "mm:ss", `GameTime`, `ScoreA/B` (**strings**), `ScoreQuarter1..4A/B`, `ScoreExtraTimeA/B`, fouls, timeouts |
+| `Boxscore`   | ~14 KB  | `Live`, `ByQuarter`, `Stats[].PlayersStats[]` (`Minutes` "mm:ss", `IsPlaying`, `Plusminus`, `Player_ID` "P015244 " padded)                                              |
+| `PlayByPlay` | ~150 KB | `Live`, `ActualQuarter`, `FirstQuarter…ForthQuarter`, `ExtraTime`; `PLAYTYPE` "BP" begin period, "EG" end game; `MARKERTIME`, `POINTS_A/B`                              |
+| `Points`     | ~58 KB  | `Rows[]` shots: `ID_ACTION` ("2FGA"), `COORD_X/Y`, `ZONE`, `CONSOLE` clock, `UTC` "yyyyMMddHHmmss"                                                                      |
+
+- Before tip-off they answer **200 with an empty body**: never `JSON.parse`
+  without checking.
+- Codes are space-padded (`"MAD       "`): trim.
+- `Live` can be false at half-time; the end is PBP `"EG"` or v2 `played`.
+- v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
+  date, not the result).
+
 ## Do not use
 
 - Season-wide `/v2/.../people`: paginated and silently misses players

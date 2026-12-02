@@ -3,3 +3,5 @@ node_modules
 package-lock.json
 AGENTS.md
 CLAUDE.md
+fixtures/live
+fixtures/live-raw
