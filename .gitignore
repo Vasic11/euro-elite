@@ -41,6 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# raw live API recordings (npm run live:record, ~20 MB per game);
+# chosen snapshots are copied to fixtures/live/
+/fixtures/live-raw/
+
 # Claude Code: personal, not shared
 CLAUDE.local.md
 .claude/settings.local.json

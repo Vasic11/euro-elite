@@ -139,6 +139,22 @@ of each section.
   them. Arena and attendance moved from the game header to the Overview card,
   so nothing shows twice: header = when and what, card = where and who.
   Game cache key bumped to `game-v2`.
+- **Live fixtures** (`chore/live-fixtures`): before building live scores we
+  record one real game, because mid-game responses (quarter breaks,
+  half-time, final whistle before and after confirmation) cannot be fetched
+  afterwards. `npm run live:record -- <gameCode>` (`scripts/record-live.mjs`)
+  polls every 60 s (quarter breaks are 2 min) and saves every body byte for
+  byte, never parsed first, to `fixtures/live-raw/<code>/` (gitignored, ~20 MB
+  per game) plus `index.jsonl` (HTTP status, size, cache headers or error).
+  Endpoints: `live.euroleague.net/api/{Header,Boxscore,PlayByPlay,Points}`
+  (live data is not on `api-live` v3) plus our `v2 games/{code}` and
+  `v3 .../stats`. End = PBP `"EG"` or v2 `played`; Header `Live` can be false
+  at half-time, so it is only logged. After the end it polls every 5 min until
+  `played`, then one more cycle (max 60 min after the end, 4 h overall).
+  Recorded: game 144, ULK–RED, 2026-12-03 17:45 UTC (backup 145, MAD–BAR).
+  Afterwards 6–8 snapshots (pre-game, Q1, half-time, quarter break, Q4, end
+  before confirmation, confirmed end) go to `fixtures/live/`, which Prettier
+  ignores and Git keeps byte-exact (`-text`). No DB, sync or Vercel changes.
 
 ## Known risks
 

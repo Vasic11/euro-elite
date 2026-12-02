@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Raw API snapshots: keep the bytes exactly as recorded.
+fixtures/live/** -text
