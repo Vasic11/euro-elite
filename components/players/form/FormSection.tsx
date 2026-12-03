@@ -13,16 +13,39 @@ import {
   type FormWindow,
   type Trend,
 } from "@/lib/stats/form";
+import type { RoundSlot } from "@/lib/stats/formRounds";
 
+import { CountUp } from "@/components/ui/CountUp";
 import { StatTile } from "@/components/ui/StatTile";
 
 import { PirChart } from "./PirChart";
 
-const TREND_UI: Record<Trend, { label: string; icon: string; className: string }> = {
-  up: { label: "In form", icon: "▲", className: "text-[#1a7f37]" },
-  down: { label: "Cold", icon: "▼", className: "text-[#c62828]" },
-  steady: { label: "Steady", icon: "●", className: "text-ink-muted" },
+const TREND_UI: Record<Trend, { label: string; className: string }> = {
+  up: { label: "In form", className: "text-win" },
+  down: { label: "Cold", className: "text-loss" },
+  steady: { label: "Steady", className: "text-ink-muted" },
 };
+
+/** Arrow beside the difference; steady has none (no dot standing in for one). */
+function TrendArrow({ trend }: { trend: Trend }) {
+  if (trend === "steady") return null;
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={`h-6 w-6 shrink-0 self-center ${trend === "down" ? "rotate-180" : ""}`}
+      aria-hidden
+    >
+      <path
+        d="M8 13V3M3.5 7.5 8 3l4.5 4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 /**
  * Forma igrača: prekidač 3/5/10, poređenje sa prosekom sezone,
@@ -30,10 +53,13 @@ const TREND_UI: Record<Trend, { label: string; icon: string; className: string }
  */
 export function FormSection({
   games,
+  slots,
   seasonPir,
   playerCode,
 }: {
   games: GameLogEntry[];
+  /** One per round: played, DNP or not with the club (`roundSlots`). */
+  slots: RoundSlot[];
   seasonPir: number;
   /** For the game links' `?from=`, so the game page leads back here. */
   playerCode: string;
@@ -95,38 +121,48 @@ export function FormSection({
       <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <StatTile
           label={`Average PIR, last ${form.games}`}
-          value={formatStat(form.formPir)}
+          count={{ value: form.formPir }}
           accent
         />
-        <StatTile label="Season average PIR" value={formatStat(seasonPir)} />
+        <StatTile label="Season average PIR" count={{ value: seasonPir }} />
         <div className="flex flex-col-reverse border-t-2 border-line pt-2">
           <dt className="text-sm text-ink-muted">{trend.label} compared with season</dt>
           <dd
-            className={`flex items-baseline gap-2 font-display text-5xl leading-none font-bold ${trend.className}`}
+            className={`flex items-center gap-1.5 font-display text-5xl leading-none font-bold transition-colors ${trend.className}`}
           >
-            <span className="text-2xl" aria-hidden>
-              {trend.icon}
-            </span>
-            {form.delta >= 0 ? "+" : ""}
-            {formatStat(form.delta)}
+            <TrendArrow trend={form.trend} />
+            <CountUp value={form.delta} signed />
           </dd>
         </div>
       </dl>
 
       <div>
-        <PirChart games={games} formGameCodes={formGameCodes} seasonPir={seasonPir} />
+        <PirChart slots={slots} formGameCodes={formGameCodes} seasonPir={seasonPir} />
         <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-muted">
           <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-sm bg-accent" aria-hidden /> Last {window}{" "}
-            games
+            <span className="h-3 w-1.5 rounded-[1px] bg-accent" aria-hidden /> Last{" "}
+            {window} games
           </span>
           <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-sm bg-[#8a8e95]" aria-hidden /> Earlier games
+            <span className="h-3 w-1.5 rounded-[1px] bg-ink-faint/45" aria-hidden />{" "}
+            Earlier games
           </span>
           <span className="flex items-center gap-2">
             <span className="w-4 border-t border-dashed border-ink/60" aria-hidden />{" "}
             Season average {formatStat(seasonPir)}
           </span>
+          {slots.some((s) => s.kind === "dnp") && (
+            <span>
+              <span className="font-display font-semibold text-ink">DNP</span> did not
+              play
+            </span>
+          )}
+          {slots.some((s) => s.kind === "away") && (
+            <span>
+              <span className="font-display font-semibold text-ink">—</span> not with the
+              club
+            </span>
+          )}
         </p>
       </div>
 

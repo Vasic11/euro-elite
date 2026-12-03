@@ -1,4 +1,6 @@
 import { getPlayerGameLog } from "@/lib/data/games";
+import { getSeason } from "@/lib/data/season";
+import { roundSlots } from "@/lib/stats/formRounds";
 
 import { FormSection } from "./FormSection";
 
@@ -14,9 +16,16 @@ export async function PlayerForm({
   code: string;
   seasonPir: number;
 }) {
-  let games;
+  let games, slots;
   try {
-    games = await getPlayerGameLog(code);
+    // Both are cache reads the profile already does (per-player and season entry).
+    const [log, season] = await Promise.all([getPlayerGameLog(code), getSeason()]);
+    games = log;
+    slots = roundSlots(
+      log,
+      season.roster.filter((e) => e.personCode === code),
+      season.schedule,
+    );
   } catch {
     // Ako ovaj endpoint ne radi, ne rušimo ceo profil, samo ovu sekciju.
     return (
@@ -28,7 +37,9 @@ export async function PlayerForm({
   }
 
   if (games.length === 0) return null;
-  return <FormSection games={games} seasonPir={seasonPir} playerCode={code} />;
+  return (
+    <FormSection games={games} slots={slots} seasonPir={seasonPir} playerCode={code} />
+  );
 }
 
 export function PlayerFormSkeleton() {

@@ -45,6 +45,28 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * CountUp: vizuelni broj je skriven (visibility, pa se layout ne pomera) dok
+ * ga JS ne pokrene, ali samo kad JS postoji i pokret je dozvoljen. Osigurač:
+ * posle 1.5 s se ipak pokaže, ako hidracija kasni ili JS ne stigne. JS gasi
+ * osigurač (data-armed) kad preuzme, a data-shown ga konačno otkriva.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-countup]:not([data-shown]) {
+    visibility: hidden;
+    animation: countup-fuse 0s linear 1.5s forwards;
+  }
+  [data-countup][data-armed]:not([data-shown]) {
+    animation: none;
+  }
+}
+
+@keyframes countup-fuse {
+  to {
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -129,10 +129,10 @@ export default async function PlayerPage({ params }: Props) {
 
           {averages ? (
             <dl className="mt-auto grid grid-cols-2 gap-5 sm:grid-cols-4">
-              <StatTile label="PIR" value={formatStat(averages.pir)} accent />
-              <StatTile label="Points" value={formatStat(averages.points)} />
-              <StatTile label="Rebounds" value={formatStat(averages.rebounds)} />
-              <StatTile label="Assists" value={formatStat(averages.assists)} />
+              <StatTile label="PIR" count={{ value: averages.pir }} accent />
+              <StatTile label="Points" count={{ value: averages.points }} />
+              <StatTile label="Rebounds" count={{ value: averages.rebounds }} />
+              <StatTile label="Assists" count={{ value: averages.assists }} />
             </dl>
           ) : (
             <p className="mt-auto rounded-md bg-canvas p-4 text-sm text-ink-muted">
