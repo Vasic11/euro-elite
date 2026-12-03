@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { GameRow } from "@/components/games/GameRow";
 import { TeamHeader } from "@/components/teams/TeamHeader";
 import { TeamTabs } from "@/components/teams/TeamTabs";
-import { StickyBackLink } from "@/components/ui/StickyBackLink";
+import { BackButton } from "@/components/ui/BackButton";
 import { getTeam, getTeams } from "@/lib/data/players";
 import { getStandings, getTeamGames } from "@/lib/data/standings";
 import { rankMap } from "@/lib/stats/standings";
@@ -51,7 +51,7 @@ export default async function TeamLayout({ params, children }: Props) {
   return (
     <div className="space-y-12">
       <div className="space-y-6">
-        <StickyBackLink href="/teams" label="All teams" />
+        <BackButton fallback="/teams" />
         <TeamHeader team={team} />
       </div>
 
@@ -59,12 +59,7 @@ export default async function TeamLayout({ params, children }: Props) {
         <section className="space-y-3">
           <h2 className="font-display text-2xl font-extrabold uppercase">Next game</h2>
           <ul>
-            <GameRow
-              game={nextGame}
-              highlight={team.code}
-              ranks={rankMap(standings)}
-              from={basePath}
-            />
+            <GameRow game={nextGame} highlight={team.code} ranks={rankMap(standings)} />
           </ul>
         </section>
       )}

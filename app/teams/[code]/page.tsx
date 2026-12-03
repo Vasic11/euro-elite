@@ -20,7 +20,6 @@ export default async function TeamRosterPage({
   const team = await getTeam((await params).code);
   if (!team) notFound();
 
-  const basePath = `/teams/${team.code.toLowerCase()}`;
   const byPosition = (position: Position | null): Player[] =>
     team.players
       .filter((p) => p.position === position)
@@ -39,7 +38,7 @@ export default async function TeamRosterPage({
                 {players.length}
               </span>
             </h2>
-            <PlayerGrid players={players} from={basePath} />
+            <PlayerGrid players={players} />
           </section>
         );
       })}

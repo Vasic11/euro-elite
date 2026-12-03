@@ -34,6 +34,8 @@ export function TeamTabs({
             key={tab.href}
             href={tab.href}
             scroll={false}
+            // replace: switching tabs should not fill the Back button's history.
+            replace
             aria-current={active ? "page" : undefined}
             className={`relative shrink-0 px-4 py-3 font-display text-xl font-bold transition-colors ${
               active ? "text-ink" : "text-ink-muted hover:text-ink"

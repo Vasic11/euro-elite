@@ -30,6 +30,15 @@ of each section.
   Vercel showed "Stats didn't load" on dynamic renders; `?from=` moved to the
   client so pages stay static.
 - **Hosting:** Vercel Hobby + Neon Postgres (free tiers).
+- **Back = browser back (Dec 2026, `feat/clickable-rows`):** `?from=` with
+  "Back to round 5" labels was replaced by one `BackButton` ("Back"):
+  `router.back()` when the Navigation API says the previous entry in the tab
+  is ours, else the default list. Restores the exact place and scroll, and
+  links are canonical again. Team tabs switched to `replace` (like the game
+  tabs' `replaceState`), or Back would step through tabs. Rows became single
+  click targets; the short "last games" table on the profile was removed (the
+  full game log has the same data). Name suffixes ("III") fixed, cache keys
+  bumped (`season-db-v7`, `game-v3`).
 - **Game page (Dec 2026, `feat/game-page`):** `/games/[code]`, one route that
   picks its view by `gameState` (final / scheduled; live comes next). One
   cache entry per game (tag `"db"`, no expiry), measured at 10.0–10.5 KB for a

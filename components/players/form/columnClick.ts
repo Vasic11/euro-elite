@@ -1,6 +1,6 @@
-/** The game page, with `?from=` so its back link returns to the profile. */
-export function gameHref(gameCode: number, playerCode: string): string {
-  return `/games/${gameCode}?from=${encodeURIComponent(`/players/${playerCode}`)}`;
+/** The game page of a column. */
+export function gameHref(gameCode: number): string {
+  return `/games/${gameCode}`;
 }
 
 /**

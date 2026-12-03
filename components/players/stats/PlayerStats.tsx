@@ -6,7 +6,7 @@ import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { type PlayerGameLine, seasonRows, statRow } from "@/lib/stats/boxScore";
 
 import { SeasonStatsTable } from "./SeasonStatsTable";
-import { StatTable } from "./StatTable";
+import { STRETCHED_LINK, StatTable } from "./StatTable";
 
 /**
  * Season table (Averages / Totals). An async server component in <Suspense>,
@@ -58,36 +58,42 @@ export async function PlayerGameLog({ code }: { code: string }) {
           getKey={(g) => String(g.gameCode)}
           getRow={(g) => statRow([g.line], "totals")!}
           variant="games"
+          linkedRows
           lead={{
             header: "Round",
             cell: (g) => (
-              <Link
-                href={`/teams/${g.opponent.code.toLowerCase()}`}
-                className="group/opp flex items-center gap-2 font-semibold hover:text-accent-ink"
-              >
+              // Round and "vs"/"at" are plain text: a click there falls through
+              // to the row's game link. Only the opponent opens the club.
+              <span className="flex items-center gap-2 font-semibold">
                 <span className="w-6 font-display text-base text-ink-faint tabular-nums">
                   {g.round}
                 </span>
                 <span className="w-4 text-xs font-normal text-ink-faint">
                   {g.isHome ? "vs" : "at"}
                 </span>
-                {g.opponent.crestUrl && (
-                  <Image
-                    src={g.opponent.crestUrl}
-                    alt=""
-                    width={44}
-                    height={44}
-                    className="h-[22px] w-[22px] object-contain"
-                  />
-                )}
-                {/* TV code on a phone, so the sticky column leaves room for the stats */}
-                <abbr title={g.opponent.name} className="no-underline sm:hidden">
-                  {g.opponentTvCode}
-                </abbr>
-                <span className="hidden group-hover/opp:underline sm:inline">
-                  {g.opponent.shortName}
-                </span>
-              </Link>
+                <Link
+                  href={`/teams/${g.opponent.code.toLowerCase()}`}
+                  aria-label={`${g.opponent.name}: club page`}
+                  className="group/opp pointer-events-auto relative z-10 -my-1 flex items-center gap-2 rounded-sm py-1 pr-1 hover:text-accent-ink"
+                >
+                  {g.opponent.crestUrl && (
+                    <Image
+                      src={g.opponent.crestUrl}
+                      alt=""
+                      width={44}
+                      height={44}
+                      className="h-[22px] w-[22px] object-contain"
+                    />
+                  )}
+                  {/* TV code on a phone, so the sticky column leaves room for the stats */}
+                  <abbr title={g.opponent.name} className="no-underline sm:hidden">
+                    {g.opponentTvCode}
+                  </abbr>
+                  <span className="hidden group-hover/opp:underline sm:inline">
+                    {g.opponent.shortName}
+                  </span>
+                </Link>
+              </span>
             ),
           }}
           extra={[
@@ -95,9 +101,9 @@ export async function PlayerGameLog({ code }: { code: string }) {
               header: "Result",
               cell: (g) => (
                 <Link
-                  href={`/games/${g.gameCode}?from=${encodeURIComponent(`/players/${code}`)}`}
-                  aria-label={`${g.won ? "Won" : "Lost"} ${g.teamScore}–${g.opponentScore}: game details`}
-                  className="tabular-nums hover:text-accent-ink hover:underline"
+                  href={`/games/${g.gameCode}`}
+                  aria-label={`Round ${g.round}, ${g.won ? "won" : "lost"} ${g.teamScore}–${g.opponentScore} ${g.isHome ? "vs" : "at"} ${g.opponent.shortName}: game details`}
+                  className={`tabular-nums group-hover/row:text-accent-ink ${STRETCHED_LINK}`}
                 >
                   <span
                     className={`mr-1.5 inline-block w-5 rounded-sm text-center text-xs font-bold text-white ${

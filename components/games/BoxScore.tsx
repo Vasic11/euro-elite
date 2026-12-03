@@ -20,20 +20,17 @@ type Item = { kind: "player"; player: GamePlayerLine } | { kind: "team" };
 export function BoxScore({
   team,
   box,
-  gameCode,
   profiles,
 }: {
   team: TeamSummary;
   box: TeamBox;
-  gameCode: number;
   /** Codes of players who have a profile page. */
   profiles: Set<string>;
 }) {
-  const from = `?from=${encodeURIComponent(`/games/${gameCode}`)}`;
   const playerName = (p: GamePlayerLine, children: ReactNode) =>
     profiles.has(p.personCode) ? (
       <Link
-        href={`/players/${p.personCode}${from}`}
+        href={`/players/${p.personCode}`}
         className="font-semibold hover:text-accent-ink hover:underline"
       >
         {children}
@@ -135,7 +132,7 @@ export function BoxScore({
                 {p.dorsal != null && `#${p.dorsal} `}
                 {profiles.has(p.personCode) ? (
                   <Link
-                    href={`/players/${p.personCode}${from}`}
+                    href={`/players/${p.personCode}`}
                     className="hover:text-accent-ink hover:underline"
                   >
                     {p.name}

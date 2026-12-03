@@ -18,11 +18,14 @@ export function PlayerPanel({
   sizes,
   size = "card",
   priority = false,
+  decorative = false,
 }: {
   player: Player;
   sizes: string;
   size?: "card" | "hero";
   priority?: boolean;
+  /** Inside a link that already names the player (see `PlayerImage`). */
+  decorative?: boolean;
 }) {
   const hero = size === "hero";
 
@@ -82,6 +85,7 @@ export function PlayerPanel({
           src={player.imageUrl}
           name={player.name}
           sizes={sizes}
+          decorative={decorative}
           priority={priority}
           className="drop-shadow-[0_10px_18px_rgb(0_0_0/0.3)] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />

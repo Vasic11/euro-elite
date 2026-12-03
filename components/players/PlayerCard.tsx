@@ -8,27 +8,25 @@ import { MissedGameBadge } from "./MissedGameBadge";
 import { OutBadge } from "./OutBadge";
 import { PlayerPanel } from "./PlayerPanel";
 
-/** Link ka profilu; `from` je stranica sa koje se dolazi, da dugme za povratak vodi tamo. */
-export function playerHref(code: string, from?: string) {
-  return from ? `/players/${code}?from=${encodeURIComponent(from)}` : `/players/${code}`;
+/** Link ka profilu igrača. */
+export function playerHref(code: string) {
+  return `/players/${code}`;
 }
 
 /** Kartica igrača. Ceo blok je link ka profilu, pa radi i "otvori u novom tabu". */
 export function PlayerCard({
   player,
   priority = false,
-  from,
 }: {
   player: Player;
   priority?: boolean;
-  from?: string;
 }) {
   const { averages } = player;
   const { first, last } = splitName(player.name);
 
   return (
     <Link
-      href={playerHref(player.code, from)}
+      href={playerHref(player.code)}
       className="group flex h-full flex-col overflow-hidden rounded-lg bg-paper ring-1 ring-line transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_18px_36px_-18px_rgb(0_0_0/0.35)] hover:ring-accent focus-visible:-translate-y-1"
     >
       <div className="relative aspect-[4/3.4]">
@@ -36,6 +34,7 @@ export function PlayerCard({
           player={player}
           priority={priority}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          decorative
         />
         {averages && (
           <span className="absolute top-3 right-3 rounded bg-ink px-2 py-1 font-display text-sm leading-none font-semibold text-white">

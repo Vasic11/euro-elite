@@ -58,11 +58,8 @@ export function PirChart({
   slots,
   formGameCodes,
   seasonPir,
-  playerCode,
 }: {
   slots: RoundSlot[];
-  /** For the game links' `?from=`, so the game page leads back here. */
-  playerCode: string;
   formGameCodes: Set<number>;
   seasonPir: number;
 }) {
@@ -113,7 +110,7 @@ export function PirChart({
 
   const active = hovered != null ? slots[hovered] : null;
   const activeCode = active ? slotGameCode(active) : null;
-  const activeHref = activeCode != null ? gameHref(activeCode, playerCode) : null;
+  const activeHref = activeCode != null ? gameHref(activeCode) : null;
 
   return (
     <div ref={container} className="relative">
@@ -264,7 +261,7 @@ export function PirChart({
         {/* Hit targets: the whole column, wider than the bar. Game columns are links. */}
         {slots.map((slot, i) => {
           const code = slotGameCode(slot);
-          const href = code != null ? gameHref(code, playerCode) : null;
+          const href = code != null ? gameHref(code) : null;
           const target = (
             <rect
               x={x(i)}

@@ -22,7 +22,7 @@ export function SeasonLeaders({ players }: { players: Player[] }) {
               {leaders.map((p, i) => (
                 <li key={p.code}>
                   <Link
-                    href={playerHref(p.code, "/")}
+                    href={playerHref(p.code)}
                     className="group flex items-center gap-3 py-2.5"
                   >
                     <span

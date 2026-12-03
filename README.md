@@ -124,7 +124,7 @@ zapis keša (`lib/db/queries.ts`, tag `"db"`), pa ~430 stranica ne šalje svaka 
 upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
 (`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
-(`getGameFromDb`, ~10 KB, ključ `game-v2`: uz box score i dvorana,
+(`getGameFromDb`, ~10 KB, ključ `game-v3`: uz box score i dvorana,
 gledaoci, kapacitet i sudije za sekciju "Match information"). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
 sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
 staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
@@ -186,4 +186,4 @@ Grafikon po kolima (`lib/stats/formRounds.ts`, iz postojećeg sezonskog keša): 
 
 ## Kako se stranice prave
 
-Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača i 20 utakmica (`lib/data/previewSample.ts`), ostali profili i utakmice se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a `?from=` za dugme "Back to…" čita se u browseru (`ContextBackLink`).
+Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača i 20 utakmica (`lib/data/previewSample.ts`), ostali profili i utakmice se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a dugme "Back" (`BackButton`) odlučuje u browseru: ako je prethodna stranica u kartici naša, radi kao "nazad" (`router.back()`), inače vodi na podrazumevanu listu.

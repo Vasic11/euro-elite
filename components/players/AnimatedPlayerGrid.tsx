@@ -11,13 +11,7 @@ import { PlayerCard } from "./PlayerCard";
  * klize na nova mesta (layout animacija), nove se pojavljuju, a uklonjene nestaju.
  * framer-motion sam poštuje "reduce motion" ako je uključen u MotionConfig.
  */
-export function AnimatedPlayerGrid({
-  players,
-  from,
-}: {
-  players: Player[];
-  from?: string;
-}) {
+export function AnimatedPlayerGrid({ players }: { players: Player[] }) {
   return (
     <ul className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4 lg:gap-5">
       <AnimatePresence mode="popLayout" initial={false}>
@@ -35,7 +29,7 @@ export function AnimatedPlayerGrid({
               opacity: { duration: 0.2 },
             }}
           >
-            <PlayerCard player={player} priority={i < 4} from={from} />
+            <PlayerCard player={player} priority={i < 4} />
           </motion.li>
         ))}
       </AnimatePresence>
