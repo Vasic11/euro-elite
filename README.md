@@ -55,7 +55,7 @@ components/
                               GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u), Periods, TeamStats
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle), LeaderRows
   teams/TeamAccordion.tsx
-  ui/                         opšte komponente: Dropdown, StatTile
+  ui/                         opšte komponente: Dropdown, StatTile, CountUp
 
 lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
@@ -170,7 +170,9 @@ Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games
 
 ## Forma
 
-Prosek PIR-a u poslednjih N odigranih utakmica (podrazumevano 5) poredi se sa prosekom sezone. Igrač je **In form** ili **Cold** kad je razlika najmanje 15% proseka, a ne manje od 1.5 PIR. Utakmice na kojima nije ulazio u igru se ne računaju.
+Prosek PIR-a u poslednjih N odigranih utakmica (podrazumevano 5) poredi se sa prosekom sezone. Igrač je **In form** ili **Cold** kad je razlika najmanje 15% proseka, a ne manje od 1 PIR (poređenje na jednoj decimali, kao na ekranu). Utakmice na kojima nije ulazio u igru se ne računaju.
+
+Grafikon po kolima (`lib/stats/formRounds.ts`, iz postojećeg sezonskog keša): stubić za odigranu utakmicu (PIR 0 je tanka crta sa "0"), **DNP** kad je njegov klub igrao bez njega, **—** kad u tom kolu nije bio u klubu (stigao kasnije ili otišao). Istaknuti brojevi se jednom odbroje kad uđu u ekran (`components/ui/CountUp.tsx`); u HTML-u je uvek pravi broj.
 
 ## Odakle dolaze brojke
 

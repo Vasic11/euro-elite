@@ -20,19 +20,23 @@ export type FormSummary = {
 
 /**
  * Prag za "u formi" / "van forme": razlika od bar 15% proseka sezone,
- * a najmanje 1.5 PIR. Apsolutni minimum sprečava da igrač sa prosekom 2
- * bude "u formi" zbog jedne utakmice sa PIR 3.
+ * a najmanje 1 PIR. Mali apsolutni minimum sprečava da igrač sa prosekom 2
+ * bude "u formi" zbog jedne utakmice sa PIR 3, a ne guta pravi pad
+ * (prosek 4.1, forma 2.6 je pad).
  */
 const RELATIVE_THRESHOLD = 0.15;
-const MIN_ABSOLUTE_THRESHOLD = 1.5;
+const MIN_ABSOLUTE_THRESHOLD = 1;
+
+/** Na jednu decimalu, kao na ekranu, da labela i prikazani broj ne protivreče. */
+const toTenth = (n: number) => Math.round(n * 10) / 10;
 
 export function trendFor(delta: number, seasonPir: number): Trend {
-  const threshold = Math.max(
-    Math.abs(seasonPir) * RELATIVE_THRESHOLD,
-    MIN_ABSOLUTE_THRESHOLD,
+  const threshold = toTenth(
+    Math.max(Math.abs(seasonPir) * RELATIVE_THRESHOLD, MIN_ABSOLUTE_THRESHOLD),
   );
-  if (delta >= threshold) return "up";
-  if (delta <= -threshold) return "down";
+  const shown = toTenth(delta);
+  if (shown >= threshold) return "up";
+  if (shown <= -threshold) return "down";
   return "steady";
 }
 
