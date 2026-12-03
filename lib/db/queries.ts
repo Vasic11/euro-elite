@@ -18,6 +18,8 @@ import { teamSummary } from "@/lib/euroleague/mappers";
 import type { Position } from "@/lib/euroleague/types";
 import { latestGameByTeam, squadsFrom } from "@/lib/stats/aggregate";
 import type { PlayerGameLine } from "@/lib/stats/boxScore";
+import type { MonthLine } from "@/lib/stats/mvp";
+import { MVP_MONTHS } from "@/lib/stats/mvpMonths";
 import { regulationPoints } from "@/lib/stats/standings";
 import { rowToDetailedBoxLine } from "@/lib/sync/rows";
 
@@ -329,6 +331,56 @@ async function loadGame(gameCode: number): Promise<GameDetail | null> {
  * referees, v3: name suffixes like "III").
  */
 export const getGameFromDb = unstable_cache(loadGame, ["game-v3", SEASON_CODE], {
+  tags: [DB_CACHE_TAG],
+});
+
+/**
+ * `CASE round BETWEEN … THEN '2026-10' … END` from `MVP_MONTHS`. Inlined
+ * (sql.raw) rather than bound: the same expression is in SELECT and GROUP BY,
+ * and Postgres only matches them when they are textually identical, which
+ * fresh `$n` parameters would break. The values are our own constants,
+ * checked here anyway.
+ */
+function monthOfRound() {
+  const branches = MVP_MONTHS.map((m) => {
+    if (!/^\d{4}-\d{2}$/.test(m.key)) throw new Error(`Bad MVP month key ${m.key}`);
+    return `when "games"."${games.round.name}" between ${Number(m.firstRound)} and ${Number(m.lastRound)} then '${m.key}'`;
+  });
+  return sql.raw(`case ${branches.join(" ")} end`);
+}
+
+/**
+ * Per (player, club, MVP month): games on court, PIR and points, regular
+ * season only. ~one row per player per month (~2,000 at season end), so the
+ * entry stays small; logs its size like the game entry.
+ */
+async function loadMvp(): Promise<MonthLine[]> {
+  const month = monthOfRound();
+  const rows = await getDb()
+    .select({
+      personCode: stats.personCode,
+      clubCode: stats.clubCode,
+      month: sql<string>`${month}`,
+      games: sql<number>`(count(*))::int`,
+      pir: sql<number>`(sum(${stats.pir}))::int`,
+      points: sql<number>`(sum(${stats.points}))::int`,
+    })
+    .from(stats)
+    .innerJoin(
+      games,
+      and(eq(games.seasonCode, stats.seasonCode), eq(games.gameCode, stats.gameCode)),
+    )
+    .where(and(thisSeason, onCourt, eq(games.phase, "RS"), eq(games.played, true)))
+    .groupBy(stats.personCode, stats.clubCode, month);
+  // Rounds outside the map (none in the regular season) have no month.
+  const lines = rows.filter((r) => r.month !== null);
+  const kb = (JSON.stringify(JSON.stringify(lines)).length / 1024).toFixed(1);
+  console.info(`[cache-miss] mvp ${lines.length} rows ${kb} KB`);
+  return lines;
+}
+
+/** The MVP race lines as one small entry; refreshed with the season (tag "db"). */
+export const getMvpFromDb = unstable_cache(loadMvp, ["mvp-v1", SEASON_CODE], {
   tags: [DB_CACHE_TAG],
 });
 

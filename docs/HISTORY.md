@@ -164,6 +164,25 @@ of each section.
   Afterwards 6–8 snapshots (pre-game, Q1, half-time, quarter break, Q4, end
   before confirmation, confirmed end) go to `fixtures/live/`, which Prettier
   ignores and Git keeps byte-exact (`-text`). No DB, sync or Vercel changes.
+- **MVP race** (`feat/mvp-race`): home cards + `/mvp`, `/mvp/[month]`. The
+  league's month is a set of ROUNDS (October = 1–9 although 1–2 were in
+  September), so `lib/stats/mvpMonths.ts` is a hand-kept map; December on is
+  proposed from game dates and marked `confirmed: false` until announced.
+  We show rank + index, never odds (the league picks the monthly award, the
+  season MVP is a vote). Weights were chosen on real data (read-only SQL):
+  the first idea (60 % of games, PIR × (0.5 + 0.5 × team win share)) put the
+  real October winner Shorts 5th; 70 % of games and PIR × (0.8 + 0.2 × win
+  share) puts him 2nd (tie with Bryant broken by points) and Hifi 2nd in
+  November. Vezenkov is 1st in both months under every variant tried: the
+  league's pick has an editorial part no weight reproduces. Season: PIR ×
+  √(games share) × (1 − 0.015 × (table rank − 1)), ≥ 50 % of games. Data: ONE
+  query, lines per (player, club, month) with the month as an inlined `CASE`
+  (bound parameters would differ between SELECT and GROUP BY), entry `mvp-v1`
+  tag `"db"`: 565 rows / 59.5 KB after 14 rounds, ~230 KB expected at season
+  end. The season race sums the same lines, so playoff games never count.
+  All 7 month pages are prerendered, unstarted ones say "Starts with round N".
+  `PlayerAvatar` was extracted from `LeaderTable` so MVP rows request the same
+  image widths (`sizes="(min-width: 640px) 96px, 66px"`, crests `width={44}`).
 
 ## Known risks
 

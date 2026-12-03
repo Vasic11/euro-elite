@@ -42,12 +42,15 @@ app/                          rute (svaki folder = URL)
   teams/[code]/page.tsx       /teams/zal        roster po pozicijama
   teams/[code]/results|schedule|standings       ostali tabovi kao posebne stranice
   standings/page.tsx          /standings        tabela lige i naredno kolo
+  mvp/page.tsx                /mvp              MVP trka: tekući mesec, sezona, objašnjenje formule
+  mvp/[month]/page.tsx        /mvp/2026-10      jedan mesec (svi meseci iz mape su statični)
   template.tsx                                  animacija ulaska svake stranice
   loading.tsx, error.tsx, not-found.tsx
 
 components/
   layout/Navbar.tsx           navigacija (aktivni tab prema URL-u)
-  home/                       FeaturedPlayer, SeasonLeaders, ClubStrip
+  home/                       FeaturedPlayer, SeasonLeaders, ClubStrip, MvpRace (top 3 meseca i sezone)
+  mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
   games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore,
@@ -64,6 +67,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   rounds.ts                   kola i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
+  mvp.ts                      getMonthRace(), getSeasonRace(): MVP rang liste (MVP zapis + sezonski keš)
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora
   previewSample.ts            uzorak igrača i utakmica za preview build (testovi)
@@ -77,7 +81,8 @@ lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i 
   format.ts                   formatiranje imena, brojeva, godina
 
 lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača,
-                              teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats)
+                              teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats),
+                              mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
@@ -125,12 +130,14 @@ upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB)
 forma, game log i tabele statistike čitaju mali zapis po igraču
 (`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
 (`getGameFromDb`, ~10 KB, ključ `game-v3`: uz box score i dvorana,
-gledaoci, kapacitet i sudije za sekciju "Match information"). Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
+gledaoci, kapacitet i sudije za sekciju "Match information"). MVP trka čita jedan
+mali zapis (`getMvpFromDb`, ključ `mvp-v1`, ~60 KB posle 14 kola): zbirovi po
+igraču, klubu i MVP mesecu iz jednog SQL upita, samo regularni deo. Zapisi nemaju vremenski istek: osvežavaju se **samo** kad
 sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
 staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
 Vercel Runtime Cache (ograničen na Hobby planu), pa sync bez promena ne dira keš.
 Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games <code>` /
-`[cache-miss] game <code> <KB>`.
+`[cache-miss] game <code> <KB>` / `[cache-miss] mvp <rows> <KB>`.
 
 - **Šta se čuva:** klubovi, osobe (igrači i treneri), ugovori klub–osoba po
   sezoni (`roster_stints`, odatle istorija transfera), raspored i kompletan box
