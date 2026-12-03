@@ -93,7 +93,7 @@ whole season as ONE `unstable_cache` entry, tag `"db"`, with per-player/club
 totals summed in SQL instead of raw box lines, ~0.6 MB of Next's 2 MB limit;
 form, game log and stat tables read a small per-player entry,
 `getPlayerGamesFromDb`; the game page reads one ~10 KB entry per game,
-`getGameFromDb` (key `game-v2`: also arena capacity and referees from
+`getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (Overview, Box
 score, Team stats) are one static page, every panel rendered on the server and

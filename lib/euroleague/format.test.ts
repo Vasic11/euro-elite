@@ -23,6 +23,22 @@ describe("formatPersonName", () => {
     expect(formatPersonName("PUKL,SASA")).toBe("Sasa Pukl");
     expect(formatPersonName("HORDOV, TOMISLAV ")).toBe("Tomislav Hordov");
   });
+
+  it("ne kvari rimske sufikse", () => {
+    expect(formatPersonName("CLARK III, JIMMY")).toBe("Jimmy Clark III");
+    expect(formatPersonName("GRIFFIN II, ALAN")).toBe("Alan Griffin II");
+    expect(formatPersonName("SMITH IV, JOHN")).toBe("John Smith IV");
+  });
+
+  it("piše Jr. i Sr. sa tačkom, i kad je API izostavi", () => {
+    expect(formatPersonName("PAYNE JR., CAMERON")).toBe("Cameron Payne Jr.");
+    expect(formatPersonName("PAYNE JR, CAMERON")).toBe("Cameron Payne Jr.");
+    expect(formatPersonName("BROWN SR., DEE")).toBe("Dee Brown Sr.");
+  });
+
+  it("jednu reč prezimena nikad ne čita kao sufiks", () => {
+    expect(formatPersonName("IV, IVAN")).toBe("Ivan Iv");
+  });
 });
 
 describe("normalizeForSearch", () => {
