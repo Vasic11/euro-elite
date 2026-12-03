@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/teams", label: "Teams" },
   { href: "/games", label: "Games" },
   { href: "/standings", label: "Standings" },
+  { href: "/mvp", label: "MVP" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -39,10 +40,11 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                // Five items fit at 390px only with tighter padding and a smaller font below `sm`.
-                className={`relative flex items-center px-1.5 font-display text-base font-semibold transition-colors sm:px-3 sm:text-lg ${
-                  active ? "text-ink" : "text-ink-muted hover:text-ink"
-                }`}
+                // Below `sm`: tighter padding, smaller font, and no "Home" (the logo
+                // is the home link). All six measured 310.4px of 310px at 390px; five fit.
+                className={`relative items-center px-1.5 font-display text-base font-semibold transition-colors sm:flex sm:px-3 sm:text-lg ${
+                  item.href === "/" ? "hidden" : "flex"
+                } ${active ? "text-ink" : "text-ink-muted hover:text-ink"}`}
               >
                 {item.label}
                 {active && (

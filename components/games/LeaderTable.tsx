@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { PlayerImage } from "@/components/players/PlayerImage";
-import { clubColor } from "@/lib/euroleague/clubColors";
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { splitName } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
@@ -96,7 +95,11 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
 
   const body = (
     <>
-      <PlayerAvatar leader={leader} />
+      <PlayerAvatar
+        imageUrl={leader.imageUrl}
+        name={leader.name}
+        teamCode={leader.teamCode}
+      />
 
       {/* Phone: value over the last name; wider: name, then value next to the middle */}
       <div
@@ -133,30 +136,5 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
     </Link>
   ) : (
     <div className={boxClass}>{body}</div>
-  );
-}
-
-/**
- * Round photo on the club color, 44 px on a phone and 64 px on desktop. The
- * headshots are 3:4 portraits down to the chest, so the photo is enlarged from
- * its top edge to fill the circle with the face instead of the jersey. Without
- * a photo, the silhouette from `PlayerImage` (not enlarged).
- */
-function PlayerAvatar({ leader }: { leader: LeaderEntry }) {
-  return (
-    <span
-      className="relative size-11 shrink-0 overflow-hidden rounded-full sm:size-16"
-      style={{ backgroundColor: clubColor(leader.teamCode) }}
-    >
-      <PlayerImage
-        src={leader.imageUrl}
-        name={leader.name}
-        decorative
-        // The photo is drawn 1.5x the circle (66 / 96 px), so on a 2x screen
-        // the srcset picks 192 px (`imageSizes`), never the 750 px original.
-        sizes="(min-width: 640px) 96px, 66px"
-        className={leader.imageUrl ? "origin-top scale-150" : ""}
-      />
-    </span>
   );
 }

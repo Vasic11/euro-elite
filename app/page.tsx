@@ -3,25 +3,31 @@ import Link from "next/link";
 import { GameRow } from "@/components/games/GameRow";
 import { ClubStrip } from "@/components/home/ClubStrip";
 import { FeaturedPlayer } from "@/components/home/FeaturedPlayer";
+import { MvpRace } from "@/components/home/MvpRace";
 import { SeasonLeaders } from "@/components/home/SeasonLeaders";
 import { PlayerGrid } from "@/components/players/PlayerGrid";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { getPlayers, getTeams } from "@/lib/data/players";
 import { getLastRound } from "@/lib/data/gameDetail";
+import { getCurrentMonthRace, getNextMonth, getSeasonRace } from "@/lib/data/mvp";
 import { getNextRound, getStandings } from "@/lib/data/standings";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { rankMap } from "@/lib/stats/standings";
 
 /** Početna. Serverska komponenta: podaci se uzimaju na serveru, browser dobija gotov HTML. */
 export default async function HomePage() {
-  const [players, teams, standings, next, last] = await Promise.all([
-    getPlayers(),
-    getTeams(),
-    getStandings(),
-    getNextRound(),
-    getLastRound(),
-  ]);
+  const [players, teams, standings, next, last, monthRace, nextMonth, seasonRace] =
+    await Promise.all([
+      getPlayers(),
+      getTeams(),
+      getStandings(),
+      getNextRound(),
+      getLastRound(),
+      getCurrentMonthRace(),
+      getNextMonth(),
+      getSeasonRace(),
+    ]);
   const ranks = rankMap(standings);
   const [featured, ...rest] = players; // getPlayers je već sortiran po PIR-u
   const topPerformers = rest.slice(0, 8);
@@ -63,6 +69,19 @@ export default async function HomePage() {
 
       <section aria-label="Clubs">
         <ClubStrip teams={teams} />
+      </section>
+
+      <section className="space-y-5">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="font-display text-3xl font-extrabold uppercase">MVP race</h2>
+          <Link
+            href="/mvp"
+            className="text-sm font-semibold text-accent-ink hover:underline"
+          >
+            Full race
+          </Link>
+        </div>
+        <MvpRace month={monthRace} nextMonth={nextMonth} season={seasonRace} />
       </section>
 
       <section className="space-y-5">

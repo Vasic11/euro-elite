@@ -1,0 +1,146 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import type { MvpEntry } from "@/lib/data/mvp";
+import { formatStat, ordinal } from "@/lib/euroleague/format";
+
+type Kind = "month" | "season";
+
+/**
+ * A ranked MVP list. Each row is ONE link to the player (photo, name and
+ * numbers). The thin bar under the name is the index relative to #1: one
+ * series, one color, one axis, and the value is always printed beside it.
+ */
+export function MvpList({
+  entries,
+  kind,
+  limit,
+  detailed = false,
+}: {
+  entries: MvpEntry[];
+  kind: Kind;
+  limit: number;
+  /** /mvp shows every number; the home cards only the key ones. */
+  detailed?: boolean;
+}) {
+  const shown = entries.slice(0, limit);
+  const top = shown[0]?.index ?? 1;
+
+  return (
+    <ol className="divide-y divide-line">
+      {shown.map((entry) => (
+        <li key={entry.personCode}>
+          <Row entry={entry} kind={kind} top={top} detailed={detailed} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Row({
+  entry,
+  kind,
+  top,
+  detailed,
+}: {
+  entry: MvpEntry;
+  kind: Kind;
+  top: number;
+  detailed: boolean;
+}) {
+  const share = Math.max(0, Math.min(1, entry.index / top));
+  const body = (
+    <>
+      <span
+        className={`w-6 text-center font-display text-xl font-bold tabular-nums ${
+          entry.rank === 1 ? "text-accent-ink" : "text-ink-faint"
+        }`}
+      >
+        {entry.rank}
+      </span>
+      <PlayerAvatar
+        imageUrl={entry.imageUrl}
+        name={entry.name}
+        teamCode={entry.team.code}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-display text-lg leading-tight font-bold transition-colors group-hover:text-accent-ink sm:text-xl">
+            {entry.name}
+          </span>
+          {entry.leagueWinner && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">
+              League MVP
+            </span>
+          )}
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-muted">
+          {/* Detailed: the club on its own line, so the numbers never break mid-row */}
+          <span
+            className={`flex min-w-0 items-center gap-1.5 ${detailed ? "basis-full" : ""}`}
+          >
+            {entry.team.crestUrl && (
+              <Image
+                src={entry.team.crestUrl}
+                alt=""
+                width={44}
+                height={44}
+                className="h-[18px] w-[18px] object-contain"
+              />
+            )}
+            <span className="truncate">{entry.team.shortName}</span>
+          </span>
+          {stats(entry, kind, detailed).map((s) => (
+            <span key={s.label} className="whitespace-nowrap">
+              <span className="font-semibold text-ink tabular-nums">{s.value}</span>{" "}
+              {s.label}
+            </span>
+          ))}
+        </span>
+        <span aria-hidden className="mt-2 block h-1 rounded-full bg-canvas">
+          <span
+            className="block h-full rounded-full bg-accent"
+            style={{ width: `${(share * 100).toFixed(1)}%` }}
+          />
+        </span>
+      </span>
+      <span className="text-right">
+        <span className="block font-display text-2xl leading-none font-extrabold tabular-nums sm:text-3xl">
+          {entry.index.toFixed(1)}
+        </span>
+        <span className="text-xs text-ink-faint">index</span>
+      </span>
+    </>
+  );
+
+  const className = "flex items-center gap-3 py-3 sm:gap-4";
+  return entry.href ? (
+    <Link
+      href={entry.href}
+      className={`group -mx-2 rounded-lg px-2 transition-colors outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+}
+
+function stats(entry: MvpEntry, kind: Kind, detailed: boolean) {
+  const pir = { value: formatStat(entry.avgPir), label: "PIR" };
+  const points = { value: formatStat(entry.avgPoints), label: "PTS" };
+  const games = { value: `${entry.games}/${entry.teamGames}`, label: "games" };
+  if (kind === "month") {
+    const record = {
+      value: `${entry.teamWins}-${entry.teamGames - entry.teamWins}`,
+      label: "team",
+    };
+    return detailed ? [pir, points, games, record] : [pir, record];
+  }
+  const rank = {
+    value: entry.teamRank ? ordinal(entry.teamRank) : "—",
+    label: "in table",
+  };
+  return detailed ? [pir, points, games, rank] : [pir, rank];
+}
