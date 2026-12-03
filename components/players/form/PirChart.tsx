@@ -1,9 +1,13 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
-import type { RoundSlot } from "@/lib/stats/formRounds";
+import { slotGameCode, type RoundSlot } from "@/lib/stats/formRounds";
+
+import { columnClick, gameHref } from "./columnClick";
 
 const WIDTH = 640;
 const HEIGHT = 220;
@@ -54,14 +58,33 @@ export function PirChart({
   slots,
   formGameCodes,
   seasonPir,
+  playerCode,
 }: {
   slots: RoundSlot[];
+  /** For the game links' `?from=`, so the game page leads back here. */
+  playerCode: string;
   formGameCodes: Set<number>;
   seasonPir: number;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const [keyboard, setKeyboard] = useState(false);
+  /** Touch: the tooltip stays open (with its "Open game" link) until a tap elsewhere. */
+  const [pinned, setPinned] = useState(false);
+  /** Pointer of the click in progress; null for keyboard (Enter). */
+  const pointer = useRef<string | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!pinned) return;
+    const close = (e: PointerEvent) => {
+      if (container.current?.contains(e.target as Node)) return;
+      setPinned(false);
+      setHovered(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [pinned]);
 
   if (slots.length === 0) return null;
 
@@ -89,13 +112,15 @@ export function PirChart({
     slots.length > MOBILE_ALL_LABELS_UP_TO && i % 2 === 1 && i !== slots.length - 1;
 
   const active = hovered != null ? slots[hovered] : null;
+  const activeCode = active ? slotGameCode(active) : null;
+  const activeHref = activeCode != null ? gameHref(activeCode, playerCode) : null;
 
   return (
-    <div className="relative">
+    <div ref={container} className="relative">
       <motion.svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="w-full font-display tabular-nums"
-        role="img"
+        role="group"
         aria-label="PIR by round"
         initial={reduceMotion ? false : "hidden"}
         whileInView="shown"
@@ -124,7 +149,7 @@ export function PirChart({
           </g>
         ))}
 
-        {/* Hovered/focused column: a light band behind the bar. */}
+        {/* Hovered/focused column: a light band behind the bar (focus ring is the global :focus-visible). */}
         {hovered != null && (
           <rect
             x={x(hovered) + 1}
@@ -133,8 +158,6 @@ export function PirChart({
             height={plotH}
             rx={2}
             fill="var(--color-canvas)"
-            stroke={keyboard ? "var(--color-accent)" : "none"}
-            strokeWidth={1.5}
           />
         )}
 
@@ -238,37 +261,86 @@ export function PirChart({
           strokeOpacity={0.55}
         />
 
-        {/* Invisible hit targets: the whole column, wider than the bar. */}
-        {slots.map((slot, i) => (
-          <rect
-            key={slot.round}
-            x={x(i)}
-            y={PAD.top}
-            width={band}
-            height={HEIGHT - PAD.top}
-            fill="transparent"
-            tabIndex={0}
-            aria-label={slotLabel(slot)}
-            onPointerEnter={() => {
-              setKeyboard(false);
+        {/* Hit targets: the whole column, wider than the bar. Game columns are links. */}
+        {slots.map((slot, i) => {
+          const code = slotGameCode(slot);
+          const href = code != null ? gameHref(code, playerCode) : null;
+          const target = (
+            <rect
+              x={x(i)}
+              y={PAD.top}
+              width={band}
+              height={HEIGHT - PAD.top}
+              fill="transparent"
+            />
+          );
+          const handlers = {
+            onPointerDown: (e: React.PointerEvent) => {
+              pointer.current = e.pointerType;
+            },
+            onKeyDown: () => {
+              pointer.current = null;
+            },
+            onPointerEnter: (e: React.PointerEvent) => {
+              if (e.pointerType !== "mouse") return;
+              setPinned(false);
               setHovered(i);
-            }}
-            onPointerLeave={() => setHovered(null)}
-            onFocus={(e) => {
-              setKeyboard(e.currentTarget.matches(":focus-visible"));
+              if (href) router.prefetch(href);
+            },
+            onPointerLeave: (e: React.PointerEvent) => {
+              if (e.pointerType === "mouse" && !pinned) setHovered(null);
+            },
+            onFocus: (e: React.FocusEvent<Element>) => {
+              const visible = e.currentTarget.matches(":focus-visible");
               setHovered(i);
-            }}
-            onBlur={() => setHovered(null)}
-            className="outline-none"
-          />
-        ))}
+              if (visible && href) router.prefetch(href);
+            },
+            // A pinned (touch) tooltip stays open so its link can be tapped.
+            onBlur: () => {
+              if (!pinned) setHovered(null);
+            },
+            onClick: (e: React.MouseEvent) => {
+              const action = columnClick({
+                linked: href != null,
+                pointerType: pointer.current,
+                modified:
+                  e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0,
+              });
+              pointer.current = null;
+              if (action === "browser") return;
+              e.preventDefault();
+              if (action === "tooltip") {
+                setPinned(true);
+                setHovered(i);
+                if (href) router.prefetch(href);
+              } else if (action === "navigate" && href) {
+                router.push(href);
+              }
+            },
+          };
+          return href ? (
+            <a
+              key={slot.round}
+              href={href}
+              aria-label={`${slotLabel(slot)}. Open game`}
+              className="cursor-pointer"
+              {...handlers}
+            >
+              {target}
+            </a>
+          ) : (
+            <g key={slot.round} tabIndex={0} aria-label={slotLabel(slot)} {...handlers}>
+              {target}
+            </g>
+          );
+        })}
       </motion.svg>
 
       {active && hovered != null && (
         <div
           role="presentation"
           // Above the plot, never over the bars; kept inside the card at the edges.
-          className="pointer-events-none absolute bottom-[calc(100%+4px)] z-10 w-44 -translate-x-1/2 rounded-md bg-ink px-3 py-2.5 text-xs text-white shadow-lg"
+          className={`absolute bottom-[calc(100%+4px)] ${pinned ? "pointer-events-auto" : "pointer-events-none"} z-10 w-44 -translate-x-1/2 rounded-md bg-ink px-3 py-2.5 text-xs text-white shadow-lg`}
           style={{
             left: `${Math.min(82, Math.max(18, ((x(hovered) + band / 2) / WIDTH) * 100))}%`,
           }}
@@ -298,6 +370,15 @@ export function PirChart({
             <div className="mt-1 font-semibold">Did not play</div>
           ) : (
             <div className="mt-1 font-semibold">Not with the club</div>
+          )}
+          {pinned && activeHref && (
+            <Link
+              href={activeHref}
+              prefetch={false}
+              className="mt-2 flex h-9 items-center justify-center rounded bg-white/10 font-semibold text-white hover:bg-white/20"
+            >
+              Open game →
+            </Link>
           )}
         </div>
       )}

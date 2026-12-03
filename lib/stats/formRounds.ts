@@ -11,7 +11,7 @@ import type { ScheduledGame } from "./aggregate";
  */
 export type RoundSlot =
   | { round: number; kind: "played"; game: GameLogEntry }
-  | { round: number; kind: "dnp"; club: TeamSummary }
+  | { round: number; kind: "dnp"; club: TeamSummary; gameCode: number }
   | { round: number; kind: "away" };
 
 export type Stint = Pick<
@@ -44,13 +44,14 @@ export function roundSlots(
   const played = new Map(log.map((g) => [g.round, g]));
 
   // Rounds in which one of his clubs played while he was with it.
-  const withClub = new Map<number, TeamSummary>();
+  const withClub = new Map<number, { club: TeamSummary; gameCode: number }>();
   for (const game of schedule) {
     if (!game.played) continue;
     const at = Date.parse(game.date);
     for (const side of [game.home, game.away]) {
       const stint = own.find((s) => s.club.code === side.code && covers(s, at));
-      if (stint && !withClub.has(game.round)) withClub.set(game.round, side);
+      if (stint && !withClub.has(game.round))
+        withClub.set(game.round, { club: side, gameCode: game.gameCode });
     }
   }
 
@@ -60,6 +61,16 @@ export function roundSlots(
     const game = played.get(round);
     if (game) return { round, kind: "played", game };
     const club = withClub.get(round);
-    return club ? { round, kind: "dnp", club } : { round, kind: "away" };
+    return club ? { round, kind: "dnp", ...club } : { round, kind: "away" };
   });
+}
+
+/**
+ * The game a chart column opens: the one he played, or his club's game he
+ * missed. Null when he was not with the club (that column is not a link).
+ */
+export function slotGameCode(slot: RoundSlot): number | null {
+  if (slot.kind === "played") return slot.game.gameCode;
+  if (slot.kind === "dnp") return slot.gameCode;
+  return null;
 }

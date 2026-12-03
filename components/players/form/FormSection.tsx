@@ -137,7 +137,12 @@ export function FormSection({
       </dl>
 
       <div>
-        <PirChart slots={slots} formGameCodes={formGameCodes} seasonPir={seasonPir} />
+        <PirChart
+          slots={slots}
+          formGameCodes={formGameCodes}
+          seasonPir={seasonPir}
+          playerCode={playerCode}
+        />
         <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-muted">
           <span className="flex items-center gap-2">
             <span className="h-3 w-1.5 rounded-[1px] bg-accent" aria-hidden /> Last{" "}

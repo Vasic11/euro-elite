@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameLogEntry, TeamSummary } from "@/lib/euroleague/types";
 
 import type { ScheduledGame } from "./aggregate";
-import { roundSlots, type Stint } from "./formRounds";
+import { roundSlots, slotGameCode, type Stint } from "./formRounds";
 
 const team = (code: string): TeamSummary => ({
   code,
@@ -124,6 +124,22 @@ describe("roundSlots", () => {
       future,
     );
     expect(slots).toHaveLength(5);
+  });
+
+  it("links played and DNP columns to their game, never an away column", () => {
+    const slots = roundSlots(
+      [entry(4, 10)],
+      [stint(PAR, { startDate: ms(3) + 1 })],
+      schedule,
+    );
+    // round 4 played (log gameCode 4), round 5 his club's game without him
+    expect(slots.map(slotGameCode)).toEqual([
+      null,
+      null,
+      null,
+      4,
+      game(5, PAR, OLY).gameCode,
+    ]);
   });
 
   it("is empty without games or stints", () => {
