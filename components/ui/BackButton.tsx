@@ -2,7 +2,10 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
+
+import { canGoBackInApp, currentNavigationIndex } from "@/lib/navigation/back";
 
 import { BackArrow, BackLink } from "./BackLink";
 
@@ -10,11 +13,20 @@ import { BackArrow, BackLink } from "./BackLink";
 const NAVBAR_PX = 64;
 
 /**
- * Obično BackLink dugme, plus mala lepljiva kopija ispod navbara koja se pojavi
- * tek kad original ode iznad ekrana. Kopija je `fixed`, pa se sadržaj ne pomera,
- * a sa prefers-reduced-motion samo izbledi (bez klizanja).
+ * The one Back button (team, player and game pages).
+ *
+ * It is a real link to the default list (`fallback`: All teams, Players,
+ * Games), so it works without JavaScript and middle-click opens the list. On a
+ * plain click, if the previous page in this tab is ours, it acts like the
+ * browser's back instead (`router.back()`), which returns the user exactly
+ * where they were, with the same scroll.
+ *
+ * Plus a small sticky copy under the navbar that appears once the original
+ * scrolls off the top; `fixed`, so the content never shifts, and with
+ * prefers-reduced-motion it only fades.
  */
-export function StickyBackLink({ href, label }: { href: string; label: string }) {
+export function BackButton({ fallback }: { fallback: string }) {
+  const router = useRouter();
   const anchor = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -34,12 +46,28 @@ export function StickyBackLink({ href, label }: { href: string; label: string })
     return () => observer.disconnect();
   }, []);
 
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    // Leave new-tab / new-window clicks to the browser: they open the list.
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    if (!canGoBackInApp(currentNavigationIndex(window))) return; // the Link opens the list
+    event.preventDefault();
+    router.back();
+  }
+
   const offset = reduceMotion ? 0 : -6;
 
   return (
     <>
       <div ref={anchor} className="w-fit">
-        <BackLink href={href} label={label} />
+        <BackLink href={fallback} label="Back" onClick={onClick} />
       </div>
 
       <AnimatePresence>
@@ -54,13 +82,14 @@ export function StickyBackLink({ href, label }: { href: string; label: string })
           >
             <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-8">
               <Link
-                href={href}
-                className="group pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-paper/90 pr-4 pl-1.5 font-display text-base font-bold shadow-[0_4px_14px_-6px_rgb(0_0_0/0.25)] ring-1 ring-line backdrop-blur-md transition-colors hover:bg-ink hover:text-white hover:ring-ink"
+                href={fallback}
+                onClick={onClick}
+                className="group pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-paper/90 pr-4 pl-1.5 font-display text-base font-bold shadow-[0_4px_14px_-6px_rgb(0_0_0/0.25)] ring-1 ring-line backdrop-blur-md transition-colors outline-none hover:bg-ink hover:text-white hover:ring-ink focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-ink transition-transform duration-300 group-hover:-translate-x-0.5">
                   <BackArrow className="h-3.5 w-3.5" />
                 </span>
-                {label}
+                Back
               </Link>
             </div>
           </motion.div>

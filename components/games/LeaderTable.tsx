@@ -87,13 +87,15 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
       <span className="hidden sm:inline">{leader.name}</span>
     </>
   );
-  const nameClass =
-    "order-2 max-w-full min-w-0 truncate text-sm font-semibold sm:order-none sm:flex-1 sm:text-base";
+  const nameClass = `order-2 max-w-full min-w-0 truncate text-sm font-semibold sm:order-none sm:flex-1 sm:text-base ${
+    leader.href
+      ? "transition-colors group-hover:text-accent-ink group-hover:underline"
+      : ""
+  }`;
+  const boxClass = `flex min-w-0 items-center gap-2 sm:gap-3 ${right ? "flex-row-reverse text-right" : ""}`;
 
-  return (
-    <div
-      className={`flex min-w-0 items-center gap-2 sm:gap-3 ${right ? "flex-row-reverse text-right" : ""}`}
-    >
+  const body = (
+    <>
       <PlayerAvatar leader={leader} />
 
       {/* Phone: value over the last name; wider: name, then value next to the middle */}
@@ -102,16 +104,7 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
           right ? "items-end sm:flex-row-reverse" : "items-start"
         }`}
       >
-        {leader.href ? (
-          <Link
-            href={leader.href}
-            className={`${nameClass} hover:text-accent-ink hover:underline`}
-          >
-            {name}
-          </Link>
-        ) : (
-          <span className={nameClass}>{name}</span>
-        )}
+        <span className={nameClass}>{name}</span>
         <span
           className={`order-1 flex shrink-0 flex-col leading-none sm:order-none ${right ? "items-end sm:items-start" : "items-start sm:items-end"}`}
         >
@@ -127,7 +120,19 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
           )}
         </span>
       </div>
-    </div>
+    </>
+  );
+
+  // Photo, name and value are ONE link to the profile (hover/focus on the whole block).
+  return leader.href ? (
+    <Link
+      href={leader.href}
+      className={`group -m-1.5 rounded-lg p-1.5 transition-colors hover:bg-canvas ${boxClass}`}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={boxClass}>{body}</div>
   );
 }
 
@@ -146,6 +151,7 @@ function PlayerAvatar({ leader }: { leader: LeaderEntry }) {
       <PlayerImage
         src={leader.imageUrl}
         name={leader.name}
+        decorative
         // The photo is drawn 1.5x the circle (66 / 96 px), so on a 2x screen
         // the srcset picks 192 px (`imageSizes`), never the 750 px original.
         sizes="(min-width: 640px) 96px, 66px"

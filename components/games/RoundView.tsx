@@ -75,7 +75,6 @@ export async function RoundView({
         games={data.games}
         empty="No games in this round."
         ranks={rankMap(standings)}
-        from={`/games/round/${data.round}`}
       />
     </div>
   );

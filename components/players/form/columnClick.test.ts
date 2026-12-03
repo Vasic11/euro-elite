@@ -44,7 +44,7 @@ describe("columnClick", () => {
 });
 
 describe("gameHref", () => {
-  it("leads back to the profile", () => {
-    expect(gameHref(123, "013403")).toBe("/games/123?from=%2Fplayers%2F013403");
+  it("is the game page", () => {
+    expect(gameHref(123)).toBe("/games/123");
   });
 });

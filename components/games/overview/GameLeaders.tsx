@@ -19,7 +19,6 @@ export function GameLeaders({
 }) {
   const rows = gameLeaderRows(game.players);
   if (rows.every((r) => !r.home && !r.away)) return null;
-  const from = `?from=${encodeURIComponent(`/games/${game.gameCode}`)}`;
 
   const entry = (leader: GameLeader | null, teamCode: string): LeaderEntry | null => {
     if (!leader) return null;
@@ -27,7 +26,7 @@ export function GameLeaders({
     return {
       personCode,
       name,
-      href: headshots.has(personCode) ? `/players/${personCode}${from}` : null,
+      href: headshots.has(personCode) ? `/players/${personCode}` : null,
       imageUrl: headshots.get(personCode) ?? null,
       teamCode,
       text: leader.text,

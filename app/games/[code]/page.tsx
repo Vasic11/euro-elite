@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-
 import { BoxScore } from "@/components/games/BoxScore";
 import { GameHeader } from "@/components/games/GameHeader";
 import { GameTabs } from "@/components/games/GameTabs";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
 import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
 import { TeamStats } from "@/components/games/TeamStats";
-import { BackLink } from "@/components/ui/BackLink";
-import { ContextBackLink } from "@/components/ui/ContextBackLink";
+import { BackButton } from "@/components/ui/BackButton";
 import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
-import { getPlayers, getTeams } from "@/lib/data/players";
+import { getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/previewSample";
 import { getStandings } from "@/lib/data/standings";
 import type { GameDetail } from "@/lib/data/types";
@@ -20,8 +17,6 @@ import { gameState, teamBox } from "@/lib/stats/game";
 import { rankMap } from "@/lib/stats/standings";
 
 type Props = { params: Promise<{ code: string }> };
-
-const HOME = { href: "/", label: "Home" };
 
 /**
  * Every played game is rendered ahead, at build time; unplayed ones (and games
@@ -65,17 +60,12 @@ export default async function GamePage({ params }: Props) {
   const game = await getGame(code);
   if (!game) notFound();
 
-  const [teams, standings] = await Promise.all([getTeams(), getStandings()]);
-  const teamNames = Object.fromEntries(
-    teams.map((t) => [t.code.toLowerCase(), t.shortName]),
-  );
+  const standings = await getStandings();
   const state = gameState(game);
 
   return (
     <div className="space-y-6">
-      <Suspense fallback={<BackLink href={HOME.href} label={HOME.label} />}>
-        <ContextBackLink teamNames={teamNames} fallback={HOME} />
-      </Suspense>
+      <BackButton fallback="/games" />
 
       <GameHeader game={game} state={state} ranks={rankMap(standings)} />
 
@@ -114,7 +104,6 @@ async function FinalGameCenter({ game }: { game: GameDetail }) {
               key={side.team.code}
               team={side.team}
               box={teamBox(game.players, i === 0)}
-              gameCode={game.gameCode}
               profiles={profiles}
             />
           )),

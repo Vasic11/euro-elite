@@ -39,10 +39,16 @@ body {
   color: black;
 }
 
-/* Vidljiv fokus za navigaciju tastaturom, svuda isti. */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/*
+ * Vidljiv fokus za navigaciju tastaturom, svuda isti. U `@layer base`, da ga
+ * komponenta sa sopstvenim prstenom (npr. ceo red kao link) može da zameni
+ * sa `outline-none`; van sloja bi uvek pobedio Tailwind klase.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /*

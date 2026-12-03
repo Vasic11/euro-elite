@@ -25,7 +25,6 @@ export function PreviewOverview({
   game: GameDetail;
   preview: GamePreview;
 }) {
-  const from = `?from=${encodeURIComponent(`/games/${game.gameCode}`)}`;
   const home = game.home.team;
   const away = game.away.team;
   // Players in the preview are current players: every one has a profile.
@@ -34,7 +33,7 @@ export function PreviewOverview({
       ? {
           personCode: leader.player.code,
           name: leader.player.name,
-          href: `/players/${leader.player.code}${from}`,
+          href: `/players/${leader.player.code}`,
           imageUrl: leader.player.imageUrl,
           teamCode: leader.player.team.code,
           text: formatStat(leader.value),
@@ -125,8 +124,8 @@ export function PreviewOverview({
         {absent && (
           <Card title="Missing players">
             <div className="space-y-6">
-              <Absent team={home} side={preview.home} from={from} />
-              <Absent team={away} side={preview.away} from={from} />
+              <Absent team={home} side={preview.home} />
+              <Absent team={away} side={preview.away} />
             </div>
           </Card>
         )}
@@ -203,15 +202,7 @@ function FormLine({ team, side }: { team: TeamSummary; side: PreviewSide }) {
   );
 }
 
-function Absent({
-  team,
-  side,
-  from,
-}: {
-  team: TeamSummary;
-  side: PreviewSide;
-  from: string;
-}) {
+function Absent({ team, side }: { team: TeamSummary; side: PreviewSide }) {
   return (
     <div className="space-y-2">
       <h3 className="font-display text-lg font-bold uppercase">{team.shortName}</h3>
@@ -222,7 +213,7 @@ function Absent({
           {side.absent.map((p) => (
             <li key={p.code} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Link
-                href={`/players/${p.code}${from}`}
+                href={`/players/${p.code}`}
                 className="font-semibold hover:text-accent-ink hover:underline"
               >
                 {p.name}

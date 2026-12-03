@@ -8,6 +8,8 @@ import { splitName } from "@/lib/euroleague/format";
  * mnogo praznog prostora na dnu. Zato sliku popunjavamo od vrha (object-cover,
  * object-top): igrač uvek dodiruje dno ploče, a višak se odseca ispod kadra.
  * Ako slike nema, prikazujemo zamensku (`PlayerSilhouette`).
+ * `decorative`: slika je u linku pored imena, pa je čitač ekrana preskače
+ * (inače bi ime pročitao dvaput).
  */
 export function PlayerImage({
   src,
@@ -15,19 +17,23 @@ export function PlayerImage({
   sizes,
   className = "",
   priority = false,
+  decorative = false,
 }: {
   src: string | null;
   name: string;
   sizes: string;
   className?: string;
   priority?: boolean;
+  decorative?: boolean;
 }) {
-  if (!src) return <PlayerSilhouette name={name} className={className} />;
+  if (!src) {
+    return <PlayerSilhouette name={name} className={className} decorative={decorative} />;
+  }
 
   return (
     <Image
       src={src}
-      alt={name}
+      alt={decorative ? "" : name}
       fill
       sizes={sizes}
       priority={priority}
@@ -42,14 +48,23 @@ export function PlayerImage({
  * (`PlayerPanel`). Veličine su u `cqw` (širina ploče), pa izgleda isto na
  * kartici i na velikoj ploči profila.
  */
-function PlayerSilhouette({ name, className }: { name: string; className: string }) {
+function PlayerSilhouette({
+  name,
+  className,
+  decorative,
+}: {
+  name: string;
+  className: string;
+  decorative: boolean;
+}) {
   const { first, last } = splitName(name);
   const initials = `${first.at(0) ?? ""}${last.at(0) ?? ""}`.toUpperCase();
 
   return (
     <div
-      role="img"
-      aria-label={name}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : name}
+      aria-hidden={decorative || undefined}
       className={`@container absolute inset-0 ${className}`}
     >
       <svg

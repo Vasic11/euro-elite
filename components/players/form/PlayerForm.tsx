@@ -37,9 +37,7 @@ export async function PlayerForm({
   }
 
   if (games.length === 0) return null;
-  return (
-    <FormSection games={games} slots={slots} seasonPir={seasonPir} playerCode={code} />
-  );
+  return <FormSection games={games} slots={slots} seasonPir={seasonPir} />;
 }
 
 export function PlayerFormSkeleton() {

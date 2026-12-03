@@ -18,8 +18,15 @@ paths:
   `prefers-reduced-motion`.
 - Filters are dropdowns/segmented controls, and they **wrap** on mobile
   (a dropdown inside `overflow-x` gets clipped).
-- Back buttons return to where the user came from (`?from=` read on the
-  client in `ContextBackLink`, so pages stay static).
+- One Back button, `BackButton` (label "Back"): a real link to the default
+  list (All teams, Players, Games); on click, if the previous page in this tab
+  is ours (Navigation API `currentEntry.index > 0`), `router.back()` instead,
+  so the user returns to the same place and scroll. No `?from=` in links (old
+  shared ones still work, the param is ignored). Tabs use `replace`, so they
+  never fill the back history.
+- A row that is one thing is one link: game rows are a single `<Link>`; game
+  log rows use a stretched link (`STRETCHED_LINK`, `linkedRows`) with the club
+  link above it. Player photo + name are always one link (photo `decorative`).
 
 ## Tokens (app/globals.css)
 

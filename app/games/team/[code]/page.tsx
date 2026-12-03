@@ -49,7 +49,6 @@ export default async function TeamGamesPage({ params }: Props) {
   const played = games.filter((g) => g.played);
   const upcoming = games.filter((g) => !g.played);
   const ranks = rankMap(standings);
-  const from = `/games/team/${code}`;
 
   return (
     <div className="space-y-6">
@@ -85,13 +84,7 @@ export default async function TeamGamesPage({ params }: Props) {
       {upcoming.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-2xl font-extrabold uppercase">Upcoming</h2>
-          <GameList
-            games={upcoming}
-            highlight={team.code}
-            empty=""
-            ranks={ranks}
-            from={from}
-          />
+          <GameList games={upcoming} highlight={team.code} empty="" ranks={ranks} />
         </section>
       )}
 
@@ -103,7 +96,6 @@ export default async function TeamGamesPage({ params }: Props) {
             highlight={team.code}
             empty=""
             ranks={ranks}
-            from={from}
           />
         </section>
       )}

@@ -110,7 +110,7 @@ export default async function HomePage() {
             All players
           </Link>
         </div>
-        <PlayerGrid players={topPerformers} from="/" />
+        <PlayerGrid players={topPerformers} />
       </section>
     </div>
   );
@@ -136,7 +136,7 @@ function RoundSection({
       </div>
       <ul className="space-y-2">
         {games.map((g) => (
-          <GameRow key={g.gameCode} game={g} ranks={ranks} from="/" />
+          <GameRow key={g.gameCode} game={g} ranks={ranks} />
         ))}
       </ul>
     </section>

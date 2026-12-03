@@ -174,10 +174,17 @@ function segmentsOf(columns: Column[]): Segment[] {
   return segments;
 }
 
+/**
+ * A link whose `::after` covers its whole `<tr>` (see `linkedRows`), with the
+ * keyboard focus ring drawn on that overlay.
+ */
+export const STRETCHED_LINK =
+  "outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-accent focus-visible:after:ring-inset";
+
 /** A non-stat column before the stats (e.g. the result in the game log). */
 export type ExtraColumn<T> = { header: string; cell: (item: T) => ReactNode };
 
-const STICKY = `${STICKY_CELL} bg-paper group-hover/row:bg-canvas`;
+const STICKY = `${STICKY_CELL} bg-paper group-hover/row:bg-canvas group-focus-within/row:bg-canvas`;
 const NUM = NUM_CELL;
 const PIR = "bg-accent-soft font-display text-base font-bold";
 
@@ -196,6 +203,7 @@ export function StatTable<T>({
   variant,
   emphasize,
   blank,
+  linkedRows = false,
 }: {
   caption: string;
   items: T[];
@@ -209,6 +217,13 @@ export function StatTable<T>({
   emphasize?: (item: T) => boolean;
   /** Cells shown as "—" because the number means nothing there (a team's +/-). */
   blank?: (item: T, columnKey: string) => boolean;
+  /**
+   * Every row is one link: an `extra` cell holds a link whose `::after`
+   * (`STRETCHED_LINK`) covers the row. The sticky first cell lets clicks
+   * through to it (`pointer-events-none`); a link inside that cell opts back
+   * in with `pointer-events-auto` and sits above the overlay.
+   */
+  linkedRows?: boolean;
 }) {
   const columns = COLUMNS.filter((c) => variant === "season" || !c.seasonOnly);
   const segments = segmentsOf(columns);
@@ -313,13 +328,15 @@ export function StatTable<T>({
             return (
               <tr
                 key={getKey(item)}
-                className={`group/row hover:bg-canvas ${strong ? "font-semibold" : ""}`}
+                className={`group/row focus-within:bg-canvas hover:bg-canvas ${
+                  linkedRows ? "relative" : ""
+                } ${strong ? "font-semibold" : ""}`}
               >
                 <th
                   scope="row"
                   className={`${STICKY} border-b border-line px-3 py-2 text-left font-normal ${
-                    strong ? "font-semibold" : ""
-                  }`}
+                    linkedRows ? "pointer-events-none" : ""
+                  } ${strong ? "font-semibold" : ""}`}
                 >
                   {lead.cell(item)}
                 </th>

@@ -154,7 +154,7 @@ export function PlayerExplorer({ players }: { players: Player[] }) {
       {visible.length > 0 ? (
         <>
           <MotionConfig reducedMotion="user">
-            <AnimatedPlayerGrid players={shown} from="/players" />
+            <AnimatedPlayerGrid players={shown} />
           </MotionConfig>
           {visible.length > shown.length && (
             <button

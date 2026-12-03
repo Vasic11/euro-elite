@@ -7,13 +7,39 @@ import type { Position } from "./types";
  */
 export function formatPersonName(raw: string): string {
   const [last, first] = raw.split(",").map((part) => part.trim());
-  const full = first ? `${first} ${last}` : last;
-  return full
+  const surname = withSuffix(titleCase(last));
+  return first ? `${titleCase(first)} ${surname}` : surname;
+}
+
+function titleCase(text: string): string {
+  return text
     .toLowerCase()
     .replace(
       /(^|[\s\-'’.])(\p{L})/gu,
       (_, sep: string, ch: string) => sep + ch.toUpperCase(),
     );
+}
+
+/** Generational suffixes, after title case ("Iii" → "III", "Jr" → "Jr."). */
+const SUFFIXES: Record<string, string> = {
+  Ii: "II",
+  Iii: "III",
+  Iv: "IV",
+  Jr: "Jr.",
+  "Jr.": "Jr.",
+  Sr: "Sr.",
+  "Sr.": "Sr.",
+};
+
+/**
+ * "Clark Iii" → "Clark III". Only the last word of a surname with at least
+ * two words, so a one-word surname is never read as a suffix.
+ */
+function withSuffix(surname: string): string {
+  const words = surname.split(/\s+/);
+  const suffix = SUFFIXES[words.at(-1) ?? ""];
+  if (words.length < 2 || !suffix) return surname;
+  return [...words.slice(0, -1), suffix].join(" ");
 }
 
 /** Prosek sa jednom decimalom: 12.3456 -> "12.3". */

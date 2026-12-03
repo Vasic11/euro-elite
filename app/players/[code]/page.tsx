@@ -16,10 +16,9 @@ import {
   StatsSkeleton,
 } from "@/components/players/stats/PlayerStats";
 import { StatTile } from "@/components/ui/StatTile";
-import { BackLink } from "@/components/ui/BackLink";
-import { ContextBackLink } from "@/components/ui/ContextBackLink";
+import { BackButton } from "@/components/ui/BackButton";
 import { ageFrom, formatStat, POSITION_LABEL, splitName } from "@/lib/euroleague/format";
-import { getPlayer, getPlayerCareer, getPlayers, getTeams } from "@/lib/data/players";
+import { getPlayer, getPlayerCareer, getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, previewSample } from "@/lib/data/previewSample";
 
 type Props = { params: Promise<{ code: string }> };
@@ -49,14 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Profil igrača: /players/[code]. */
 export default async function PlayerPage({ params }: Props) {
   const { code } = await params;
-  const [player, teams, career] = await Promise.all([
-    getPlayer(code),
-    getTeams(),
-    getPlayerCareer(code),
-  ]);
-  const teamNames = Object.fromEntries(
-    teams.map((t) => [t.code.toLowerCase(), t.shortName]),
-  );
+  const [player, career] = await Promise.all([getPlayer(code), getPlayerCareer(code)]);
   if (!player) notFound(); // prikazuje app/not-found.tsx
 
   const { averages } = player;
@@ -73,10 +65,7 @@ export default async function PlayerPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Suspense je obavezan oko komponente koja čita useSearchParams na statičnoj stranici */}
-      <Suspense fallback={<BackLink href="/players" label="All players" />}>
-        <ContextBackLink teamNames={teamNames} />
-      </Suspense>
+      <BackButton fallback="/players" />
 
       <section className="grid overflow-hidden rounded-lg bg-paper ring-1 ring-line md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="relative aspect-square md:aspect-auto md:min-h-[460px]">
