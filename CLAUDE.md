@@ -19,6 +19,8 @@ learn through the work.
   `git stash list`, current branch). Never `git stash drop`, `reset --hard`,
   `push --force` or rewrite history without asking first.
 - He can paste screenshots (Alt+V on Windows) — use them for UI feedback.
+- `gh` is not installed (don't run it): after a push, give the link
+  `https://github.com/Vasic11/euro-elite/compare/main...<branch>`.
 
 ## Workflow rules
 

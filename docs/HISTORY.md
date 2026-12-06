@@ -157,13 +157,28 @@ of each section.
   per game) plus `index.jsonl` (HTTP status, size, cache headers or error).
   Endpoints: `live.euroleague.net/api/{Header,Boxscore,PlayByPlay,Points}`
   (live data is not on `api-live` v3) plus our `v2 games/{code}` and
-  `v3 .../stats`. End = PBP `"EG"` or v2 `played`; Header `Live` can be false
-  at half-time, so it is only logged. After the end it polls every 5 min until
+  `v3 .../stats`. End = PBP `"EG"` or v2 `played`; Header `Live` was expected
+  to be false at half-time (it was not, see below), so it is only logged. After the end it polls every 5 min until
   `played`, then one more cycle (max 60 min after the end, 4 h overall).
   Recorded: game 144, ULK–RED, 2026-12-03 17:45 UTC (backup 145, MAD–BAR).
   Afterwards 6–8 snapshots (pre-game, Q1, half-time, quarter break, Q4, end
   before confirmation, confirmed end) go to `fixtures/live/`, which Prettier
   ignores and Git keeps byte-exact (`-text`). No DB, sync or Vercel changes.
+  `chore/live-fixtures-144`: 11 cycles of game 144 (156 recorded) × 6
+  endpoints copied byte for byte to `fixtures/live/144/` (~1.5 MB), table in
+  its `README.md`. What the recording showed:
+  - Header `Live` is true ~7 min before tip-off, with `Quarter` "" and no
+    clock (`RemainingPartialTime` null).
+  - `Quarter` is `"1"`..`"4"` (a string), "" in breaks and after the end.
+  - Start of a quarter: `Quarter` is set but the clock is "" for ~1 min.
+  - `Live` stays true at half-time.
+  - Quarter break, half-time and the end look the same in Header (`Live`
+    true, `Quarter` "", `"00:00"`).
+  - PBP `"EG"` arrives ~5 min after the buzzer; v2 `played` true and Header
+    `Live` false ~10 min after it.
+  - The clock can stand still for minutes (timeout, review: `07:38` for 3
+    min), and the score can jump several baskets between two responses
+    (`max-age=60`).
 - **MVP race** (`feat/mvp-race`): home cards + `/mvp`, `/mvp/[month]`. The
   league's month is a set of ROUNDS (October = 1–9 although 1–2 were in
   September), so `lib/stats/mvpMonths.ts` is a hand-kept map; December on is
