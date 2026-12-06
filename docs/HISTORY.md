@@ -216,6 +216,15 @@ of each section.
   the season entry; the game itself never counts, so the record means the
   same before and after it. Only this season's games link (older ones have no
   page). The card replaced "Meetings this season" in the Form card.
+  Then, at the owner's request: meeting rows look like schedule rows
+  (`ScoreBoxes` and `ClubCrest` extracted from `GameRow`, crest always at
+  width 64 so the CDN reuses cached images), and the full H2H moved to its
+  own tab, `#h2h`, before (Preview · Head to head) and after the game (fourth
+  tab); Overview / Preview keep a one-row summary that opens it via
+  `GameTabLink` (replaceState like a tab click, scrolls the tab bar under the
+  navbar and sticky Back with `scroll-mt-28`, focuses the tab). Under `sm`
+  tabs are tighter and H2H is labelled "H2H": 4 tabs measure 317 of 358 px
+  at 390 px.
 
 ## Known risks
 

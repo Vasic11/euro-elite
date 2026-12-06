@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoxScore } from "@/components/games/BoxScore";
 import { GameHeader } from "@/components/games/GameHeader";
-import { GameTabs } from "@/components/games/GameTabs";
+import { type GameTab, GameTabs } from "@/components/games/GameTabs";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
+import { HeadToHead } from "@/components/games/overview/HeadToHead";
 import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
 import { TeamStats } from "@/components/games/TeamStats";
 import { BackButton } from "@/components/ui/BackButton";
@@ -15,7 +16,7 @@ import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/preview
 import { getStandings } from "@/lib/data/standings";
 import type { GameDetail } from "@/lib/data/types";
 import { gameState, teamBox } from "@/lib/stats/game";
-import type { HeadToHead } from "@/lib/stats/h2h";
+import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 import { rankMap } from "@/lib/stats/standings";
 
 type Props = { params: Promise<{ code: string }> };
@@ -53,9 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Game center: /games/[code]. A played game has tabs (Overview, Box score,
- * Team stats, the active one in the URL hash); a scheduled one only the
- * overview, comparing the clubs from the season cache. Live will be a third
- * state.
+ * Team stats, Head to head), a scheduled one Preview and Head to head; the
+ * active tab is in the URL hash (#h2h). Live will be a third state.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -74,17 +74,43 @@ export default async function GamePage({ params }: Props) {
       {state === "final" ? (
         <FinalGameCenter game={game} h2h={h2h} />
       ) : (
-        <PreviewOverview game={game} preview={await getGamePreview(game)} h2h={h2h} />
+        <GameTabs
+          label="Game sections"
+          tabs={[
+            {
+              id: "preview",
+              label: "Preview",
+              panel: (
+                <PreviewOverview
+                  game={game}
+                  preview={await getGamePreview(game)}
+                  h2h={h2h}
+                />
+              ),
+            },
+            h2hTab(game, h2h),
+          ]}
+        />
       )}
     </div>
   );
 }
 
+/** The Head to head tab, the same before and after the game. */
+function h2hTab(game: GameDetail, h2h: HeadToHeadData): GameTab {
+  return {
+    id: "h2h",
+    label: "Head to head",
+    shortLabel: "H2H",
+    panel: <HeadToHead game={game} h2h={h2h} />,
+  };
+}
+
 /**
- * The tabs of a played game. All three panels render here, on the server,
+ * The tabs of a played game. All four panels render here, on the server,
  * into the same static page; `GameTabs` only picks which one is visible.
  */
-async function FinalGameCenter({ game, h2h }: { game: GameDetail; h2h: HeadToHead }) {
+async function FinalGameCenter({ game, h2h }: { game: GameDetail; h2h: HeadToHeadData }) {
   // Same cached season data as every other page: no query of its own.
   const players = await getPlayers();
   const profiles = new Set(players.map((p) => p.code));
@@ -111,6 +137,7 @@ async function FinalGameCenter({ game, h2h }: { game: GameDetail; h2h: HeadToHea
           )),
         },
         { id: "team-stats", label: "Team stats", panel: <TeamStats game={game} /> },
+        h2hTab(game, h2h),
       ]}
     />
   );

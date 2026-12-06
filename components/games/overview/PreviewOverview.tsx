@@ -11,14 +11,15 @@ import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 
 import { ClubsHeader } from "../ClubsHeader";
 import { type LeaderEntry, LeaderTable } from "../LeaderTable";
-import { HeadToHead } from "./HeadToHead";
+import { HeadToHeadSummary } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
 
 /**
  * Overview pred utakmicu: kako timovi stoje u sezoni (sa rangom u ligi),
- * njihovi lideri, forma, ko nedostaje i međusobni dueli (istorija + ova
- * sezona). Sve iz keša: sezonski (`getGamePreview`) i istorija (`getHeadToHead`).
+ * njihovi lideri, forma, ko nedostaje, red-sažetak međusobnih duela (vodi na
+ * tab Head to head). Sve iz keša: sezonski (`getGamePreview`) i istorija
+ * (`getHeadToHead`).
  */
 export function PreviewOverview({
   game,
@@ -106,7 +107,7 @@ export function PreviewOverview({
         )}
       </div>
 
-      <HeadToHead game={game} h2h={h2h} />
+      <HeadToHeadSummary game={game} h2h={h2h} />
 
       <MatchInfo game={game} />
     </>

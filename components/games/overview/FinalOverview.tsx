@@ -3,14 +3,14 @@ import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 
 import { Periods } from "../Periods";
 import { GameLeaders } from "./GameLeaders";
-import { HeadToHead } from "./HeadToHead";
+import { HeadToHeadSummary } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
 
 /**
  * Overview of a played game: points by period, then each side's leader in
- * every box score stat, with photos and links to the players, the clubs'
- * other meetings (head to head), then the match information (arena,
+ * every box score stat, with photos and links to the players, a one-row
+ * head-to-head summary (opens its tab), then the match information (arena,
  * attendance, referees).
  */
 export function FinalOverview({
@@ -29,7 +29,7 @@ export function FinalOverview({
         <Periods game={game} />
       </Card>
       <GameLeaders game={game} headshots={headshots} />
-      <HeadToHead game={game} h2h={h2h} />
+      <HeadToHeadSummary game={game} h2h={h2h} />
       <MatchInfo game={game} />
     </>
   );

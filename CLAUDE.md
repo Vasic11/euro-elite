@@ -99,9 +99,11 @@ form, game log and stat tables read a small per-player entry,
 `getPlayerGamesFromDb`; the game page reads one ~10 KB entry per game,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
-made-up URL never writes a cache entry; the game center tabs (Overview, Box
-score, Team stats) are one static page, every panel rendered on the server and
-`GameTabs` only toggling which is visible (active tab in the URL hash); the
+made-up URL never writes a cache entry; the game center tabs (played:
+Overview, Box score, Team stats, Head to head; scheduled: Preview, Head to
+head) are one static page, every panel rendered on the server and
+`GameTabs` only toggling which is visible (active tab in the URL hash, e.g.
+`#h2h`; `GameTabLink` opens a tab from inside a panel); the
 pre-game overview (`getGamePreview`) is computed from the season entry only; the games index `/games`,
 `/games/round/[n]`, `/games/team/[code]` reads only the season entry, with
 `dynamicParams` on so rounds added later render, params checked against the
