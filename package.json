@@ -14,9 +14,13 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "node scripts/prod-db.mjs node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "drizzle-kit studio",
+    "db:studio:prod": "node scripts/prod-db.mjs node_modules/drizzle-kit/bin.cjs studio",
     "db:last-sync": "node --env-file=.env.local scripts/last-sync.mjs",
+    "db:last-sync:prod": "node scripts/prod-db.mjs scripts/last-sync.mjs",
     "db:backfill-history": "node --env-file=.env.local scripts/backfill-history.mjs",
+    "db:backfill-history:prod": "node scripts/prod-db.mjs scripts/backfill-history.mjs",
     "live:record": "node scripts/record-live.mjs"
   },
   "dependencies": {

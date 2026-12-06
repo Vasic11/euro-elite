@@ -25,6 +25,34 @@ npm run dev
 | `npm run db:studio`           | Drizzle Studio: pregled tabela u browseru                                                                        |
 | `npm run db:last-sync`        | poslednjih 5 sync-ova iz `sync_runs` (status, starost, izmenjeni redovi, keš)                                    |
 | `npm run db:backfill-history` | rezultati prošlih sezona (E2000 →) u `history_games`, za H2H; `-- E2025` samo jedna sezona, `--dry-run` bez baze |
+| `npm run db:*:prod`           | `db:migrate:prod`, `db:studio:prod`, `db:last-sync:prod`, `db:backfill-history:prod`: isto, ali na PROD bazi     |
+
+### Dve baze: dev i prod
+
+Postoje dva odvojena Neon projekta, svaki sa svojim env fajlom (oba su u
+`.gitignore`, vrednosti upisuje vlasnik):
+
+- **`.env.local` = DEV** (projekat `euro-elite-dev`). Koriste ga `npm run dev`,
+  testovi i sve `db:*` skripte po podrazumevanom.
+- **`.env.production.local` = PROD**. Čitaju ga samo `:prod` skripte, preko
+  `scripts/prod-db.mjs`: one prvo ispišu crveni natpis `PROD DATABASE` i ime
+  hosta (samo `ep-…`, bez lozinke), pa čekaju 5 s da može da se prekine sa
+  Ctrl+C. `:prod` skripte pokreće samo vlasnik, nikad Claude
+  (zabranjeno u `.claude/settings.json`).
+- **Vercel:** Production env promenljive pokazuju na prod bazu, Preview na dev
+  bazu, pa preview PR-a nikad ne dira produkciju.
+
+**Tok migracija:**
+
+1. promena u `lib/db/schema.ts`, pa `npm run db:generate`
+2. `npm run db:migrate` (DEV)
+3. push → Vercel Preview čita dev bazu
+4. pre merge-a vlasnik pokreće `npm run db:migrate:prod`
+5. merge → deploy
+
+Između koraka 4 i 5 prod baza ima novu šemu, a radi još stari kod, pa migracija
+mora da bude kompatibilna unazad (dodavanje kolona i tabela, ne brisanje ni
+preimenovanje u istom PR-u).
 
 ## Struktura
 
@@ -172,8 +200,21 @@ Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games
   `CLUB_ALIASES` (`lib/stats/h2h.ts`): `ULK` do 2005-06 je Ülkerspor, ne
   Fenerbahçe. Na kraju sezone: `npm run db:backfill-history -- E2026`, pa
   promena `EUROLEAGUE_SEASON` (novi ključ keša).
-- **Ručno pokretanje (lokalno):** `npm run dev`, pa
-  `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sync`.
+- **Ručno pokretanje (lokalno, DEV baza):** sync na `localhost:3000` piše u bazu
+  iz `.env.local`, dakle u dev. U PowerShell-u, jedna komanda po liniji:
+
+  ```powershell
+  npm run dev
+  # u drugom terminalu (CRON_SECRET iz .env.local):
+  curl.exe -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sync
+  npm run db:last-sync
+  ```
+
+  `curl.exe`, ne `curl`: u Windows PowerShell 5 `curl` je alias za
+  `Invoke-WebRequest` i ne razume `-H`. Prazna dev baza se puni redom:
+  `npm run db:migrate`, sync iznad, pa `npm run db:backfill-history`. Vercel
+  Schedules rade samo na produkciji, pa se dev baza osvežava samo ručno;
+  `/api/health` na Preview-u zato može da vrati 503 (poslednji sync stariji od 36 h).
 
 ## Rad sa Claude Code
 

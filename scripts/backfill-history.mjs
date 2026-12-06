@@ -6,7 +6,9 @@
 // default E2026, as in lib/euroleague/config.ts). Idempotent: rows are upserted
 // and only real changes are written, so a second run reports 0 changed.
 // --dry-run fetches and validates without touching the database.
-// Reads DATABASE_URL_POOLED from .env.local (node --env-file) and never prints it.
+// Reads DATABASE_URL_POOLED from .env.local (dev, node --env-file) or, for
+// db:backfill-history:prod, from .env.production.local (scripts/prod-db.mjs),
+// and never prints it.
 import { parseArgs } from "node:util";
 
 import { neon } from "@neondatabase/serverless";
@@ -46,7 +48,7 @@ if (!checked.ok) {
 
 const url = process.env.DATABASE_URL_POOLED;
 if (!dryRun && !url) {
-  console.error("DATABASE_URL_POOLED is not set (is it in .env.local?)");
+  console.error("DATABASE_URL_POOLED is not set (is it in the env file?)");
   process.exit(1);
 }
 const sql = dryRun ? null : neon(url);

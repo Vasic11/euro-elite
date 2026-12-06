@@ -1,11 +1,12 @@
 // npm run db:last-sync: the latest rows of `sync_runs`, to check the sync from
-// the terminal. Reads DATABASE_URL_POOLED from .env.local (node --env-file) and
-// never prints it.
+// the terminal. Reads DATABASE_URL_POOLED from .env.local (dev, node
+// --env-file) or, for db:last-sync:prod, from .env.production.local
+// (scripts/prod-db.mjs), and never prints it.
 import { neon } from "@neondatabase/serverless";
 
 const url = process.env.DATABASE_URL_POOLED;
 if (!url) {
-  console.error("DATABASE_URL_POOLED is not set (is it in .env.local?)");
+  console.error("DATABASE_URL_POOLED is not set (is it in the env file?)");
   process.exit(1);
 }
 

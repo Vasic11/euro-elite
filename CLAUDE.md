@@ -34,12 +34,22 @@ learn through the work.
 - Commits: Conventional Commits (`feat(players): …`). On this project keep the
   Claude `Co-Authored-By` trailer. On *other* projects ask how to sign first.
 - Small, reviewable PRs. Update `README.md` when structure or data flow changes.
+- Schema changes: `npm run db:generate` → `npm run db:migrate` (DEV) → push →
+  the Vercel Preview reads the dev DB → before merge the **owner** runs
+  `npm run db:migrate:prod` → merge. Migrations must stay backward compatible
+  (prod schema is ahead of prod code until the merge deploys).
 
 ## Security rules
 
-- Secrets live only in `.env.local` (gitignored) and Vercel env settings.
-  Never print, read aloud, commit or paste `DATABASE_URL` or any token.
-  `.env.example` lists variable names only.
+- Two databases (separate Neon projects): `.env.local` = **DEV**
+  (`euro-elite-dev`; `npm run dev`, tests, every script by default),
+  `.env.production.local` = **PROD**, used only via the `:prod` scripts.
+- **Claude never runs `:prod` scripts** (or `scripts/prod-db.mjs`); the owner
+  does. They are denied in `.claude/settings.json`.
+- Secrets live only in `.env.local` / `.env.production.local` (gitignored) and
+  Vercel env settings. Claude never reads or edits any `.env*` file; the owner
+  fills in values. Never print, read aloud, commit or paste `DATABASE_URL` or
+  any token. `.env.example` lists variable names only.
 - Validate every external response with Zod (`lib/euroleague/schemas.ts`).
 - Code that touches the API or DB is `import "server-only"`.
 
@@ -51,7 +61,9 @@ learn through the work.
 | `npm run build` | production build (prerenders ~430 pages, hits the real API) |
 | `npm run lint` / `typecheck` / `test` / `format:check` | CI checks |
 | `npm run format` | fix formatting |
-| `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations (direct `DATABASE_URL`) and table browser |
+| `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations (direct `DATABASE_URL`) and table browser, DEV DB |
+| `npm run db:last-sync` / `db:backfill-history` | last syncs / past seasons for H2H, DEV DB |
+| `npm run db:migrate:prod` / `db:studio:prod` / `db:last-sync:prod` / `db:backfill-history:prod` | same on PROD via `scripts/prod-db.mjs` (banner + 5 s wait); **owner only** |
 
 ## Stack (versions matter — Next 16 differs from training data)
 
@@ -76,7 +88,8 @@ lib/db/         Drizzle schema (7 tables), getDb(), queries.ts (season read), he
                 history.ts (H2H of past seasons, tag "history")
 lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync)
 scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs
-                (`npm run db:backfill-history`, pure part history-rows.mjs)
+                (`npm run db:backfill-history`, pure part history-rows.mjs),
+                prod-db.mjs (`:prod` wrapper, pure part db-target.mjs)
 drizzle/        generated SQL migrations, committed
 .github/        ci.yml (checks on every push), health.yml (daily /api/health),
                 sync.yml (manual "Run workflow" → /api/cron/sync),
@@ -135,7 +148,8 @@ reason behind something is unclear.
 ## Roadmap (agreed order)
 
 1. **Database** (Neon Postgres, Frankfurt, already created; `DATABASE_URL` and
-   `DATABASE_URL_POOLED` in `.env.local`) with Drizzle: clubs, players,
+   `DATABASE_URL_POOLED` in `.env.production.local` for prod, in `.env.local`
+   for the separate dev project `euro-elite-dev`) with Drizzle: clubs, players,
    player-club history (transfers), schedule, full box score per player per
    game. Nightly sync (Vercel Cron) from the API; site reads from DB; health
    check keeps working. Branch `feat/database`.
