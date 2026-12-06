@@ -7,6 +7,8 @@ import { formatDayMonth } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { type HeadToHead as H2H, type Meeting, phaseLabel } from "@/lib/stats/h2h";
 
+import { ClubCrest } from "../ClubCrest";
+import { ScoreBoxes } from "../ScoreBoxes";
 import { Card } from "./parts";
 
 /** The first season the history has (the API has no games before it). */
@@ -23,7 +25,9 @@ export function HeadToHead({ game, h2h }: { game: GameDetail; h2h: H2H }) {
     [game.home.team.code, game.home.team],
     [game.away.team.code, game.away.team],
   ]);
-  const name = (code: string) => teams.get(code)?.shortName ?? code;
+  // Every meeting is between these two clubs; the fallback is only a guard.
+  const team = (code: string): TeamSummary =>
+    teams.get(code) ?? { code, name: code, shortName: code, crestUrl: null };
   const upcoming = game.played ? [] : h2h.upcoming;
 
   return (
@@ -38,7 +42,7 @@ export function HeadToHead({ game, h2h }: { game: GameDetail; h2h: H2H }) {
           <ul className="space-y-1 border-t border-line pt-4">
             {h2h.recent.map((m) => (
               <li key={`${m.season}-${m.gameCode}`}>
-                <MeetingRow meeting={m} name={name} />
+                <MeetingRow meeting={m} team={team} />
               </li>
             ))}
           </ul>
@@ -122,42 +126,62 @@ function Record({ h2h, home, away }: { h2h: H2H; home: TeamSummary; away: TeamSu
 }
 
 /**
- * One meeting. Score first in the markup (and on top on mobile), the season,
- * phase and date beside it on wider screens. A link only for this season.
+ * One meeting, the result shown as in the schedule (`GameRow`): crest and
+ * name on both sides (home left), the score in two boxes. Season, phase and
+ * date small, in the same row on desktop and under the result below `lg`.
+ * Club codes instead of names on phones, so no row scrolls sideways. A link
+ * (with hover) only for this season's games.
  */
 function MeetingRow({
   meeting: m,
-  name,
+  team,
 }: {
   meeting: Meeting;
-  name: (code: string) => string;
+  team: (code: string) => TeamSummary;
 }) {
-  const homeWon = m.homeScore > m.awayScore;
+  const home = team(m.home);
+  const away = team(m.away);
   const content = (
     <>
-      <span className="font-display text-lg font-bold">
-        <span className={homeWon ? "text-ink" : "text-ink-muted"}>{name(m.home)}</span>{" "}
-        <span className="tabular-nums">
-          <span className={homeWon ? "text-ink" : "text-ink-muted"}>{m.homeScore}</span>
-          <span className="text-ink-faint">–</span>
-          <span className={homeWon ? "text-ink-muted" : "text-ink"}>{m.awayScore}</span>
-        </span>{" "}
-        <span className={homeWon ? "text-ink-muted" : "text-ink"}>{name(m.away)}</span>
-      </span>
-      <span className="text-sm text-ink-muted">
+      <MeetingClub team={home} align="right" />
+      <ScoreBoxes home={m.homeScore} away={m.awayScore} />
+      <MeetingClub team={away} align="left" />
+      <span className="col-span-3 text-center text-xs text-ink-muted lg:col-span-1 lg:text-right">
         {seasonLabel(m.season)} · {phaseLabel(m.phase, m.stage)} ·{" "}
         {formatDayMonth(m.date)}
       </span>
     </>
   );
+  // Fixed last column on desktop, so the score boxes line up row under row.
   const layout =
-    "flex min-h-11 flex-col justify-center gap-0.5 rounded px-2 py-1.5 sm:flex-row-reverse sm:items-baseline sm:justify-between sm:gap-4";
+    "grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2 lg:grid-cols-[1fr_auto_1fr_17rem] lg:gap-x-4";
 
   return m.thisSeason ? (
-    <Link href={`/games/${m.gameCode}`} className={`${layout} hover:bg-canvas`}>
+    <Link
+      href={`/games/${m.gameCode}`}
+      aria-label={`${home.name} ${m.homeScore}, ${away.name} ${m.awayScore}: game details`}
+      className={`${layout} outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent`}
+    >
       {content}
     </Link>
   ) : (
     <div className={layout}>{content}</div>
+  );
+}
+
+/** Crest and name, toward the score: the code on phones, the short name from `sm`. */
+function MeetingClub({ team, align }: { team: TeamSummary; align: "left" | "right" }) {
+  return (
+    <span
+      className={`flex min-w-0 items-center gap-2 font-medium ${
+        align === "right" ? "flex-row-reverse text-right" : "text-left"
+      }`}
+    >
+      <ClubCrest team={team} />
+      <span className="truncate">
+        <span className="sm:hidden">{team.code}</span>
+        <span className="hidden sm:inline">{team.shortName}</span>
+      </span>
+    </span>
   );
 }

@@ -1,9 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { formatGameDate } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
+
+import { ClubCrest } from "./ClubCrest";
+import { ScoreBoxes } from "./ScoreBoxes";
 
 /**
  * Jedna utakmica: datum i kolo, domaćin, rezultat (ili "vs"), gost.
@@ -22,8 +24,6 @@ export function GameRow({
   /** Mesto na tabeli po kodu tima; ako je prosleđeno, prikazuje se "(6)" pored imena. */
   ranks?: Map<string, number>;
 }) {
-  const homeWon = game.played && game.homeScore > game.awayScore;
-  const awayWon = game.played && game.awayScore > game.homeScore;
   const label = game.played
     ? `${game.home.name} ${game.homeScore}, ${game.away.name} ${game.awayScore}: game details`
     : `${game.home.name} vs ${game.away.name}: game details`;
@@ -50,10 +50,7 @@ export function GameRow({
         />
 
         {game.played ? (
-          <span className="flex overflow-hidden rounded-md ring-1 ring-line">
-            <Score value={game.homeScore} won={homeWon} />
-            <Score value={game.awayScore} won={awayWon} />
-          </span>
+          <ScoreBoxes home={game.homeScore} away={game.awayScore} />
         ) : (
           <span className="block w-[5.5rem] text-center font-display text-lg font-bold text-ink-faint transition-colors group-hover:text-accent-ink">
             vs
@@ -68,18 +65,6 @@ export function GameRow({
         />
       </Link>
     </li>
-  );
-}
-
-function Score({ value, won }: { value: number; won: boolean }) {
-  return (
-    <span
-      className={`w-11 py-1.5 text-center font-display text-xl font-bold sm:w-14 sm:text-2xl ${
-        won ? "bg-accent text-ink" : "bg-paper text-ink-muted"
-      }`}
-    >
-      {value}
-    </span>
   );
 }
 
@@ -103,15 +88,7 @@ function TeamCell({
           : "sm:flex-row sm:text-left"
       }`}
     >
-      {team.crestUrl && (
-        <Image
-          src={team.crestUrl}
-          alt=""
-          width={64}
-          height={64}
-          className="h-8 w-8 shrink-0 object-contain"
-        />
-      )}
+      <ClubCrest team={team} />
       <span className={`min-w-0 leading-tight ${bold ? "font-bold" : "font-medium"}`}>
         {/* Puno ime na širem ekranu, kratko na telefonu */}
         <span className="hidden sm:inline">{team.name}</span>
