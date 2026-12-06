@@ -14,11 +14,13 @@ export const SEASON_CODE = process.env.EUROLEAGUE_SEASON ?? "E2026";
 /** Koliko sekundi Next.js keš drži odgovor pre nego što ga osveži (1h). */
 export const DEFAULT_REVALIDATE_SECONDS = 60 * 60;
 
-/** "E2026" -> "2026-27", za prikaz na sajtu. */
-export const SEASON_LABEL = (() => {
-  const year = Number(SEASON_CODE.slice(1));
-  return Number.isNaN(year) ? SEASON_CODE : `${year}-${String(year + 1).slice(2)}`;
-})();
+/** "E2026" -> "2026-27", "E1999" -> "1999-00", za prikaz na sajtu. */
+export function seasonLabel(code: string): string {
+  const year = Number(code.slice(1));
+  return Number.isNaN(year) ? code : `${year}-${String(year + 1).slice(2)}`;
+}
+
+export const SEASON_LABEL = seasonLabel(SEASON_CODE);
 
 /** Vremenska zona za prikaz datuma utakmica (server radi u UTC-u). */
 export const DISPLAY_TIME_ZONE = "Europe/Belgrade";

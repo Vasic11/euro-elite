@@ -178,6 +178,35 @@ export const playerGameStats = pgTable(
   ],
 );
 
+/**
+ * Results of past seasons (E2000 up to the season before SEASON_CODE), for the
+ * head-to-head record on the game page. Filled once by
+ * `npm run db:backfill-history`, never by the sync. Club codes stay exactly as
+ * the API sends them and have no foreign key: most old clubs are not in
+ * `clubs`. A code that once meant another club is told apart in
+ * `canonicalClub` (lib/stats/h2h.ts), not here. Only played games.
+ */
+export const historyGames = pgTable(
+  "history_games",
+  {
+    seasonCode: text("season_code").notNull(),
+    gameCode: integer("game_code").notNull(),
+    /** "RS", "TS" (Top 16), "PI" (play-in), "PO", "FF". */
+    phase: text("phase").notNull(),
+    /** Final Four only: "final" | "semifinal" | "third"; null otherwise. */
+    stage: text("stage"),
+    round: smallint("round").notNull(),
+    utcDate: timestamptz("utc_date").notNull(),
+    homeClubCode: text("home_club_code").notNull(),
+    awayClubCode: text("away_club_code").notNull(),
+    /** Final score, overtime included. */
+    homeScore: smallint("home_score").notNull(),
+    awayScore: smallint("away_score").notNull(),
+    updatedAt,
+  },
+  (t) => [primaryKey({ columns: [t.seasonCode, t.gameCode] })],
+);
+
 /** One row per sync run; /api/health will check the latest successful one. */
 export const syncRuns = pgTable("sync_runs", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -199,3 +228,4 @@ export type PersonRow = typeof people.$inferInsert;
 export type RosterStintRow = typeof rosterStints.$inferInsert;
 export type GameRow = typeof games.$inferInsert;
 export type PlayerGameStatsRow = typeof playerGameStats.$inferInsert;
+export type HistoryGameRow = typeof historyGames.$inferInsert;

@@ -4,7 +4,6 @@ import type { Player } from "@/lib/euroleague/types";
 import {
   type RecentResult,
   recentResults,
-  seasonMeetings,
   type TeamLeader,
   teamLeaders,
 } from "@/lib/stats/gameCenter";
@@ -17,7 +16,7 @@ import {
 
 import { getPlayers } from "./players";
 import { getSeason } from "./season";
-import type { GameDetail, ScheduledGame } from "./types";
+import type { GameDetail } from "./types";
 
 /** One stat of the season comparison: both clubs' value and league rank. */
 export type PreviewStat = TeamStatDef & {
@@ -37,8 +36,6 @@ export type GamePreview = {
   stats: PreviewStat[];
   home: PreviewSide;
   away: PreviewSide;
-  /** Other games between the two clubs this season. */
-  meetings: ScheduledGame[];
 };
 
 /**
@@ -80,6 +77,5 @@ export async function getGamePreview(game: GameDetail): Promise<GamePreview> {
     stats,
     home: side(homeCode),
     away: side(awayCode),
-    meetings: seasonMeetings(homeCode, awayCode, season.schedule, game.gameCode),
   };
 }
