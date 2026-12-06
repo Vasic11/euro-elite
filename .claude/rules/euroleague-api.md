@@ -26,17 +26,30 @@ Live data is not on `api-live` v3 (`/playbyplay`, `/points`, `/header` → 404).
 It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
 `cache-control: public, max-age=60`. Raw recordings: `npm run live:record`.
 
-| Name         | Size    | State fields                                                                                                                                                            |
-| ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Header`     | ~1 KB   | `Live`, `Quarter` ("" after the end), `RemainingPartialTime` "mm:ss", `GameTime`, `ScoreA/B` (**strings**), `ScoreQuarter1..4A/B`, `ScoreExtraTimeA/B`, fouls, timeouts |
-| `Boxscore`   | ~14 KB  | `Live`, `ByQuarter`, `Stats[].PlayersStats[]` (`Minutes` "mm:ss", `IsPlaying`, `Plusminus`, `Player_ID` "P015244 " padded)                                              |
-| `PlayByPlay` | ~150 KB | `Live`, `ActualQuarter`, `FirstQuarter…ForthQuarter`, `ExtraTime`; `PLAYTYPE` "BP" begin period, "EG" end game; `MARKERTIME`, `POINTS_A/B`                              |
-| `Points`     | ~58 KB  | `Rows[]` shots: `ID_ACTION` ("2FGA"), `COORD_X/Y`, `ZONE`, `CONSOLE` clock, `UTC` "yyyyMMddHHmmss"                                                                      |
+| Name         | Size    | State fields                                                                                                                                                                  |
+| ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Header`     | ~1 KB   | `Live`, `Quarter` ("1".."4", "" in breaks), `RemainingPartialTime` "mm:ss", `GameTime`, `ScoreA/B` (**strings**), `ScoreQuarter1..4A/B`, `ScoreExtraTimeA/B`, fouls, timeouts |
+| `Boxscore`   | ~14 KB  | `Live`, `ByQuarter`, `Stats[].PlayersStats[]` (`Minutes` "mm:ss", `IsPlaying`, `Plusminus`, `Player_ID` "P015244 " padded)                                                    |
+| `PlayByPlay` | ~150 KB | `Live`, `ActualQuarter`, `FirstQuarter…ForthQuarter`, `ExtraTime`; `PLAYTYPE` "BP" begin period, "EG" end game; `MARKERTIME`, `POINTS_A/B`                                    |
+| `Points`     | ~58 KB  | `Rows[]` shots: `ID_ACTION` ("2FGA"), `COORD_X/Y`, `ZONE`, `CONSOLE` clock, `UTC` "yyyyMMddHHmmss"                                                                            |
 
 - Before tip-off they answer **200 with an empty body**: never `JSON.parse`
   without checking.
 - Codes are space-padded (`"MAD       "`): trim.
-- `Live` can be false at half-time; the end is PBP `"EG"` or v2 `played`.
+- The end is PBP `"EG"` or v2 `played`, never Header alone.
+- Recorded game 144 (`fixtures/live/144/`, table in its README):
+  - Header `Live` is true ~7 min before tip-off, with `Quarter` "" and
+    `RemainingPartialTime` null.
+  - `Quarter` is `"1"`..`"4"` (string), "" in breaks and after the end.
+  - Start of a quarter: `Quarter` set, clock "" for ~1 min.
+  - `Live` stays true at half-time.
+  - Quarter break, half-time and the end look the same in Header (`Live`
+    true, `Quarter` "", `"00:00"`): use PBP (`ActualQuarter`, `"EP"`,
+    `"EG"`) or v2 to tell them apart.
+  - `"EG"` arrives ~5 min after the buzzer; v2 `played` true and `Live`
+    false ~10 min after it.
+  - The clock can stand still for minutes (timeout, review), and the score
+    can jump several baskets between two responses (`max-age=60`).
 - v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
   date, not the result).
 
