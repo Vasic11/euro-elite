@@ -225,6 +225,21 @@ of each section.
   navbar and sticky Back with `scroll-mt-28`, focuses the tab). Under `sm`
   tabs are tighter and H2H is labelled "H2H": 4 tabs measure 317 of 358 px
   at 390 px.
+- **Separate dev database (Dec 2026, `chore/dev-database`):** until then
+  `.env.local` pointed at production, so `npm run dev`, local syncs,
+  migrations and backfills all wrote to the live DB. Now a second Neon
+  **project** (`euro-elite-dev`) is the default in `.env.local`, and prod
+  lives in `.env.production.local`, reached only through the `:prod` scripts
+  (`scripts/prod-db.mjs`: loads that file over the environment, sets
+  `DB_TARGET=prod` so `drizzle.config.ts` skips `.env.local`, prints a
+  `PROD DATABASE` banner with only the `ep-…` host label, waits 5 s). Why a
+  project and not a Neon branch: on the Free plan compute hours and network
+  transfer are counted **per project**, and all branches of a project share
+  that one pool, so dev syncs, backfills and Studio sessions on a branch
+  would spend production's budget. A separate project has its own. Vercel
+  Preview points at dev, so a PR preview never touches prod. Claude never
+  runs `:prod` scripts (denied in `.claude/settings.json`); the owner runs
+  `npm run db:migrate:prod` before merging a schema change.
 
 ## Known risks
 
@@ -233,6 +248,10 @@ of each section.
 - Pages no longer expire on a timer. If a sync ever writes data without
   being counted as a change, pages stay stale until the next real change;
   `npm run db:last-sync` shows `changed`/`cache` for each run.
+- Merging a schema change without `npm run db:migrate:prod` first deploys
+  code that expects columns prod does not have. Migrations must be backward
+  compatible, since prod runs the old code on the new schema until the
+  deploy. The dev DB also drifts from prod data (no scheduled sync there).
 - Solved: the season cache entry outgrowing Next's 2 MB limit
   (`perf/season-cache`, see Decisions). Re-measure if something large is
   added to `SeasonData`; anything per game belongs in the per-player entry.
