@@ -1,22 +1,27 @@
 import type { GameDetail } from "@/lib/data/types";
+import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 
 import { Periods } from "../Periods";
 import { GameLeaders } from "./GameLeaders";
+import { HeadToHead } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
 
 /**
  * Overview of a played game: points by period, then each side's leader in
- * every box score stat, with photos and links to the players, then the
- * match information (arena, attendance, referees).
+ * every box score stat, with photos and links to the players, the clubs'
+ * other meetings (head to head), then the match information (arena,
+ * attendance, referees).
  */
 export function FinalOverview({
   game,
   headshots,
+  h2h,
 }: {
   game: GameDetail;
   /** Current players' photos by code; a code in the map also has a profile page. */
   headshots: Map<string, string | null>;
+  h2h: HeadToHeadData;
 }) {
   return (
     <>
@@ -24,6 +29,7 @@ export function FinalOverview({
         <Periods game={game} />
       </Card>
       <GameLeaders game={game} headshots={headshots} />
+      <HeadToHead game={game} h2h={h2h} />
       <MatchInfo game={game} />
     </>
   );

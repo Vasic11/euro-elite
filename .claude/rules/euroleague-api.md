@@ -20,6 +20,25 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 | `/v2/competitions/E/seasons/{s}/games`                  | `{ data }`        | **newest first**; `local`/`road` with `club` and `score`, `played`, `utcDate`, `round`, `gameCode`; `venue.capacity`; `referee1..4` (`{ name }` or null, null until published; names like `"PUKL,SASA"` or with trailing spaces, use `formatPersonName`)                           |
 | `/v3/competitions/E/seasons/{s}/games/{gameCode}/stats` | box score         | `local.players` / `road.players`; `player.person.code`; `timePlayed` in **seconds**; `valuation` = PIR; `fieldGoalsMade2/Attempted2`, `fieldGoalsMade3/Attempted3`, `freeThrowsMade/Attempted`, `totalRebounds`, `assistances`, `steals`, `blocksFavour`, `turnovers`, `startFive` |
 
+## Past seasons (`history_games`, `npm run db:backfill-history`)
+
+- `/v2/.../seasons/{s}/games` has games from **E2000** (2000-01); E1996–E1999
+  return `data: []`. 160–400 games, 380 KB–1 MB per season.
+- Always send `Accept: application/json` (XML otherwise) and check the
+  `content-type` anyway: the CDN (`max-age=7200`) once served XML. Many
+  season-sized calls in a row → Cloudflare **429** (error 1015) with
+  `Retry-After` for the whole IP: pause between calls.
+- `winner` is the **season's champion**, not the game's winner: compute it
+  from the scores.
+- Phases: `RS`, `TS` (Top 16, 2001–2015), `PI` (play-in, 2023 →), `PO`, `FF`.
+  The FF game is only in `group.rawName`, untidy: "CHAMPIONSHIP GAME \t",
+  "3RD PLACE GAME" / "THIRD PLACE GAME", "Semifinal A" (`finalFourStage`).
+- Unplayed past games: E2019 (stopped season, 0-0) and E2021 (cancelled);
+  forfeits are recorded as results (E2003 TEL 20-0 PAM).
+- Club code = club across seasons (names follow sponsors; never use `tvCode`:
+  Panathinaikos' is "PAO", PAOK's code). One exception: `ULK` until E2005 is
+  Ülkerspor, Fenerbahçe after → `CLUB_ALIASES` in `lib/stats/h2h.ts`.
+
 ## Live endpoints (not used by the app yet)
 
 Live data is not on `api-live` v3 (`/playbyplay`, `/points`, `/header` → 404).

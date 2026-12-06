@@ -72,9 +72,11 @@ components/     UI by feature (players/, teams/, games/, standings/, home/, ui/)
 lib/data/       what pages import: players, games, standings; assemble.ts (pure, tested)
 lib/euroleague/ everything that knows the EuroLeague API (fetch, schemas); used by sync + health
 lib/stats/      pure functions (aggregation, form, standings, leaders) + tests
-lib/db/         Drizzle schema (6 tables), getDb(), queries.ts (season read), health.ts
+lib/db/         Drizzle schema (7 tables), getDb(), queries.ts (season read), health.ts,
+                history.ts (H2H of past seasons, tag "history")
 lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync)
-scripts/        last-sync.mjs (`npm run db:last-sync`)
+scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs
+                (`npm run db:backfill-history`, pure part history-rows.mjs)
 drizzle/        generated SQL migrations, committed
 .github/        ci.yml (checks on every push), health.yml (daily /api/health),
                 sync.yml (manual "Run workflow" → /api/cron/sync),
@@ -112,6 +114,16 @@ prerender a 20-player and 20-game sample (`lib/data/previewSample.ts`). Images u
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
 Vercel Image Optimization.
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
+
+Head-to-head history: past seasons (E2000 → last season) are in
+`history_games`, filled only by `npm run db:backfill-history` (the sync never
+touches it). `getHistoryFromDb` (`lib/db/history.ts`, key `h2h-history-v1` +
+season, ~214 KB) caches per-pair summaries of this season's clubs under its
+**own tag `"history"`**, so `revalidateTag("db")` never drops it;
+`getHeadToHead` (`lib/data/h2h.ts`) adds this season from the season entry,
+never counting the game itself. Club identity is the code, except
+`CLUB_ALIASES` in `lib/stats/h2h.ts` (`ULK` until E2005 = Ülkerspor). Season
+rollover: backfill the finished season, then change `EUROLEAGUE_SEASON`.
 
 Details for the API live in `.claude/rules/euroleague-api.md`; UI and design
 rules in `.claude/rules/ui.md` (both load automatically for matching files).

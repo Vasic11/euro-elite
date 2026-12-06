@@ -16,6 +16,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:last-sync": "node --env-file=.env.local scripts/last-sync.mjs",
+    "db:backfill-history": "node --env-file=.env.local scripts/backfill-history.mjs",
     "live:record": "node scripts/record-live.mjs"
   },
   "dependencies": {

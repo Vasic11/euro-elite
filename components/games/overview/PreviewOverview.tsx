@@ -4,26 +4,30 @@ import { MissedGameBadge } from "@/components/players/MissedGameBadge";
 import { OutBadge } from "@/components/players/OutBadge";
 import type { GamePreview, PreviewSide, PreviewStat } from "@/lib/data/gameCenter";
 import type { GameDetail } from "@/lib/data/types";
-import { formatDayMonth, formatStat, ordinal } from "@/lib/euroleague/format";
+import { formatStat, ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { better, LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
+import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 
 import { ClubsHeader } from "../ClubsHeader";
 import { type LeaderEntry, LeaderTable } from "../LeaderTable";
+import { HeadToHead } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
 
 /**
  * Overview pred utakmicu: kako timovi stoje u sezoni (sa rangom u ligi),
- * njihovi lideri, forma, međusobni dueli ove sezone i ko nedostaje.
- * Sve iz sezonskog keša (`getGamePreview`).
+ * njihovi lideri, forma, ko nedostaje i međusobni dueli (istorija + ova
+ * sezona). Sve iz keša: sezonski (`getGamePreview`) i istorija (`getHeadToHead`).
  */
 export function PreviewOverview({
   game,
   preview,
+  h2h,
 }: {
   game: GameDetail;
   preview: GamePreview;
+  h2h: HeadToHeadData;
 }) {
   const home = game.home.team;
   const away = game.away.team;
@@ -90,35 +94,6 @@ export function PreviewOverview({
             <FormLine team={home} side={preview.home} />
             <FormLine team={away} side={preview.away} />
           </div>
-
-          {preview.meetings.length > 0 && (
-            <div className="space-y-2 border-t border-line pt-4">
-              <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                Meetings this season
-              </h3>
-              <ul className="space-y-1">
-                {preview.meetings.map((g) => (
-                  <li key={g.gameCode}>
-                    <Link
-                      href={`/games/${g.gameCode}`}
-                      className="flex items-baseline justify-between gap-3 rounded px-2 py-1.5 hover:bg-canvas"
-                    >
-                      <span className="text-sm text-ink-muted">
-                        {formatDayMonth(g.date)}
-                      </span>
-                      <span className="font-display text-lg font-bold">
-                        {g.home.shortName}{" "}
-                        <span className="tabular-nums">
-                          {g.played ? `${g.homeScore}–${g.awayScore}` : "vs"}
-                        </span>{" "}
-                        {g.away.shortName}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </Card>
 
         {absent && (
@@ -130,6 +105,8 @@ export function PreviewOverview({
           </Card>
         )}
       </div>
+
+      <HeadToHead game={game} h2h={h2h} />
 
       <MatchInfo game={game} />
     </>

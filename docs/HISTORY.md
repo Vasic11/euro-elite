@@ -198,6 +198,24 @@ of each section.
   All 7 month pages are prerendered, unstarted ones say "Starts with round N".
   `PlayerAvatar` was extracted from `LeaderTable` so MVP rows request the same
   image widths (`sizes="(min-width: 640px) 96px, 66px"`, crests `width={44}`).
+- **Head-to-head history (`feat/h2h-history`, Dec 2026).** The game page
+  shows the clubs' all-time EuroLeague record (since 2000-01, the API's first
+  season) and last 10 meetings, before and after the game. Past results live
+  in a separate table `history_games`, not in `games`: `games` has FKs to
+  `clubs` (most old clubs aren't there), columns old seasons don't need, and
+  a dozen season filters in sync and queries; a separate table can't leak
+  into either. Filled once by `npm run db:backfill-history` (one call per
+  season, upsert with `IS DISTINCT FROM`, a second run changes 0 rows; 26
+  seasons, 6 603 games). Club identity = club code: listing every code's
+  names per season found no club under two codes, and one code shared by two
+  clubs: `ULK` was Ülkerspor until 2005-06 (dissolved), Fenerbahçe after.
+  `CLUB_ALIASES` + `canonicalClub(code, season)` split it, so 48 Ülkerspor
+  games don't count for Fenerbahçe. Cached as ONE entry of per-pair summaries
+  (not the ~3 000 games): 214 KB, 177 pairs, own tag `"history"` so the
+  sync's `revalidateTag("db")` never throws it away. This season comes from
+  the season entry; the game itself never counts, so the record means the
+  same before and after it. Only this season's games link (older ones have no
+  page). The card replaced "Meetings this season" in the Form card.
 
 ## Known risks
 
@@ -240,5 +258,10 @@ of each section.
   readings against the official table of every round showed head-to-head is
   used only once the tied clubs have played all their mutual games; partial
   head-to-head matched 4 of 52 rounds. Check rules against real data.
+- The API is behind Cloudflare: ~100 season-sized calls within minutes got
+  429 (error 1015, `Retry-After` ~270 s) for the whole IP. Its CDN also once
+  served XML for an `Accept: application/json` request. Scripts pause between
+  calls, check `content-type` and honor `Retry-After`.
+- The v2 games `winner` field is the season's champion, not the game's winner.
 - `core.autocrlf=true` + Prettier (LF) makes untouched files show as modified;
   `git add -A` normalizes them away, then check `git diff --cached --stat`.

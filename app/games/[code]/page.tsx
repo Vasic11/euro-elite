@@ -9,11 +9,13 @@ import { TeamStats } from "@/components/games/TeamStats";
 import { BackButton } from "@/components/ui/BackButton";
 import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
+import { getHeadToHead } from "@/lib/data/h2h";
 import { getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/previewSample";
 import { getStandings } from "@/lib/data/standings";
 import type { GameDetail } from "@/lib/data/types";
 import { gameState, teamBox } from "@/lib/stats/game";
+import type { HeadToHead } from "@/lib/stats/h2h";
 import { rankMap } from "@/lib/stats/standings";
 
 type Props = { params: Promise<{ code: string }> };
@@ -60,7 +62,7 @@ export default async function GamePage({ params }: Props) {
   const game = await getGame(code);
   if (!game) notFound();
 
-  const standings = await getStandings();
+  const [standings, h2h] = await Promise.all([getStandings(), getHeadToHead(game)]);
   const state = gameState(game);
 
   return (
@@ -70,9 +72,9 @@ export default async function GamePage({ params }: Props) {
       <GameHeader game={game} state={state} ranks={rankMap(standings)} />
 
       {state === "final" ? (
-        <FinalGameCenter game={game} />
+        <FinalGameCenter game={game} h2h={h2h} />
       ) : (
-        <PreviewOverview game={game} preview={await getGamePreview(game)} />
+        <PreviewOverview game={game} preview={await getGamePreview(game)} h2h={h2h} />
       )}
     </div>
   );
@@ -82,7 +84,7 @@ export default async function GamePage({ params }: Props) {
  * The tabs of a played game. All three panels render here, on the server,
  * into the same static page; `GameTabs` only picks which one is visible.
  */
-async function FinalGameCenter({ game }: { game: GameDetail }) {
+async function FinalGameCenter({ game, h2h }: { game: GameDetail; h2h: HeadToHead }) {
   // Same cached season data as every other page: no query of its own.
   const players = await getPlayers();
   const profiles = new Set(players.map((p) => p.code));
@@ -94,7 +96,7 @@ async function FinalGameCenter({ game }: { game: GameDetail }) {
         {
           id: "overview",
           label: "Overview",
-          panel: <FinalOverview game={game} headshots={headshots} />,
+          panel: <FinalOverview game={game} headshots={headshots} h2h={h2h} />,
         },
         {
           id: "box-score",

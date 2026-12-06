@@ -12,18 +12,19 @@ cp .env.example .env.local   # opciono: izbor sezone
 npm run dev
 ```
 
-| Skripta                | Šta radi                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`          | razvojni server                                                               |
-| `npm run build`        | produkcijski build                                                            |
-| `npm run lint`         | ESLint                                                                        |
-| `npm run typecheck`    | TypeScript provera                                                            |
-| `npm run format`       | Prettier formatiranje                                                         |
-| `npm test`             | Vitest testovi                                                                |
-| `npm run db:generate`  | nova SQL migracija iz `lib/db/schema.ts`                                      |
-| `npm run db:migrate`   | primeni migracije na bazu (direktni `DATABASE_URL`)                           |
-| `npm run db:studio`    | Drizzle Studio: pregled tabela u browseru                                     |
-| `npm run db:last-sync` | poslednjih 5 sync-ova iz `sync_runs` (status, starost, izmenjeni redovi, keš) |
+| Skripta                       | Šta radi                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                 | razvojni server                                                                                                  |
+| `npm run build`               | produkcijski build                                                                                               |
+| `npm run lint`                | ESLint                                                                                                           |
+| `npm run typecheck`           | TypeScript provera                                                                                               |
+| `npm run format`              | Prettier formatiranje                                                                                            |
+| `npm test`                    | Vitest testovi                                                                                                   |
+| `npm run db:generate`         | nova SQL migracija iz `lib/db/schema.ts`                                                                         |
+| `npm run db:migrate`          | primeni migracije na bazu (direktni `DATABASE_URL`)                                                              |
+| `npm run db:studio`           | Drizzle Studio: pregled tabela u browseru                                                                        |
+| `npm run db:last-sync`        | poslednjih 5 sync-ova iz `sync_runs` (status, starost, izmenjeni redovi, keš)                                    |
+| `npm run db:backfill-history` | rezultati prošlih sezona (E2000 →) u `history_games`, za H2H; `-- E2025` samo jedna sezona, `--dry-run` bez baze |
 
 ## Struktura
 
@@ -86,10 +87,11 @@ lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele ig
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
-  schema.ts                   tabele: clubs, people, roster_stints, games, player_game_stats, sync_runs
+  schema.ts                   tabele: clubs, people, roster_stints, games, player_game_stats, sync_runs, history_games
   client.ts                   getDb() preko Neon HTTP drajvera (pooled konekcija)
   queries.ts                  cela sezona kao jedan keširan zapis + sve utakmice jednog igrača (zapis po igraču), tag "db"
   health.ts                   provera: poslednji ok sync mlađi od 36 h
+  history.ts                  H2H istorija prošlih sezona kao jedan keširan zapis, tag "history"
 lib/sync/                     sync API -> baza
   rows.ts                     čisto mapiranje API -> red baze i pravila šta se sinhronizuje (testovi)
   run.ts                      runSync(): klubovi, rosteri, raspored, box score-ovi
@@ -97,6 +99,7 @@ lib/sync/                     sync API -> baza
 lib/images/cdnLoader.ts       next/image loader: CDN (imgproxy) menja veličinu, ne Vercel (testovi)
 app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel Schedules (i ručni workflow)
 scripts/last-sync.mjs         npm run db:last-sync
+scripts/backfill-history.mjs  npm run db:backfill-history (čist deo: history-rows.mjs, testovi)
 drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git)
 ```
 
@@ -158,6 +161,17 @@ Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games
   samo kad je `rows_changed > 0` (`cache_invalidated`). Svako pokretanje je
   zapisano u `sync_runs`.
   Pokretanje dva puta zaredom ne pravi duplikate.
+- **Istorija (H2H):** rezultati prošlih sezona su u posebnoj tabeli
+  `history_games` (bez FK na `clubs`, stari klubovi tamo ne postoje). Puni je
+  samo `npm run db:backfill-history`, jedan API poziv po sezoni, idempotentno;
+  sync je ne dira. Stranica utakmice čita jedan zapis keša (`lib/db/history.ts`,
+  ključ `h2h-history-v1` + sezona, ~214 KB: 177 parova današnjih klubova,
+  bilans i poslednjih 10) sa **posebnim tagom `"history"`**, pa ga
+  `revalidateTag("db")` posle sync-a ne briše. Ova sezona se dodaje iz
+  sezonskog zapisa. Šifra kluba je identitet kroz sezone, osim izuzetaka u
+  `CLUB_ALIASES` (`lib/stats/h2h.ts`): `ULK` do 2005-06 je Ülkerspor, ne
+  Fenerbahçe. Na kraju sezone: `npm run db:backfill-history -- E2026`, pa
+  promena `EUROLEAGUE_SEASON` (novi ključ keša).
 - **Ručno pokretanje (lokalno):** `npm run dev`, pa
   `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sync`.
 
