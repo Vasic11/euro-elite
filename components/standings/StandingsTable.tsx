@@ -128,7 +128,9 @@ export function StandingsTable({
 
   return (
     <div className="overflow-hidden rounded-lg bg-paper ring-1 ring-line">
-      <div className="overflow-x-auto overscroll-x-contain">
+      {/* relative: keeps the absolutely positioned sr-only text inside the scroller,
+          otherwise it escapes and widens the page */}
+      <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <caption className="sr-only">
             Regular season standings. Places 1-6 go to the playoffs, 7-10 to the play-in.

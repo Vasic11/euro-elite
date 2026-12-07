@@ -42,17 +42,20 @@ export default async function HomePage() {
     }));
 
   return (
-    <div className="space-y-10 lg:space-y-12">
-      <header>
-        <h1 className="font-display text-5xl leading-none font-extrabold uppercase sm:text-6xl">
+    <div className="space-y-6 lg:space-y-10">
+      {/* Compact: on a phone the round is visible without scrolling */}
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="font-display text-4xl leading-none font-extrabold uppercase">
           EuroLeague
         </h1>
-        <p className="mt-1 font-display text-xl font-semibold text-ink-muted">
+        <p className="font-display text-xl font-semibold text-ink-muted">
           Season {SEASON_LABEL}
         </p>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-3 lg:gap-8">
+      {/* grid-cols-1 = minmax(0, 1fr): without it the implicit column is sized
+          by its widest child and can grow past a phone screen */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
         {roundPanels.length > 0 && (
           <section aria-label="Games of the round" className="min-w-0">
             <PanelSwitch label="Round" panels={roundPanels} />

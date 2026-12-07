@@ -86,7 +86,7 @@ export function StatsMenu({
       <div
         id={listId}
         hidden={!open}
-        className="absolute top-full left-0 mt-1 w-64 rounded-lg bg-paper p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.35)] ring-1 ring-line"
+        className="absolute top-full left-0 z-50 mt-1 w-64 rounded-lg border border-line bg-paper p-1.5 shadow-[0_16px_36px_-6px_rgb(0_0_0/0.28),0_2px_6px_rgb(0_0_0/0.08)]"
       >
         <ul>
           {STATS_LINKS.map((link) => {

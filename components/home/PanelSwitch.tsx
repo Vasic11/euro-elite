@@ -33,8 +33,9 @@ export function PanelSwitch({
   if (!active) return null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div className="space-y-3">
+      {/* Wraps to two lines on a narrow screen instead of cutting the link */}
+      <div className="flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {panels.length > 1 ? (
           <Segmented
             label={label}
@@ -48,7 +49,7 @@ export function PanelSwitch({
         {active.link && (
           <Link
             href={active.link.href}
-            className="text-sm font-semibold text-accent-ink underline-offset-4 hover:underline"
+            className="text-sm font-semibold whitespace-nowrap text-accent-ink underline-offset-4 hover:underline"
           >
             {active.link.label}
           </Link>

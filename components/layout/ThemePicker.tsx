@@ -24,7 +24,8 @@ export function ThemePicker() {
     () => null,
   );
 
-  if (!choice) return <div className="h-10 w-60 rounded-full bg-canvas" aria-hidden />;
+  if (!choice)
+    return <div className="h-10 w-56 max-w-full rounded-full bg-canvas" aria-hidden />;
   return (
     <Segmented label="Theme" value={choice} options={OPTIONS} onChange={chooseTheme} />
   );

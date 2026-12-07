@@ -6,24 +6,25 @@ import type { TeamSummary } from "@/lib/euroleague/types";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
 
 /**
- * The games of one round as a list of compact cards (never a sideways strip).
- * Each card is ONE link to its game: two lines, home on top, crest, club code
- * and score; the winner in bold, the loser muted. A game not yet played shows
- * its tip-off time (Belgrade, like everywhere on the site).
+ * The games of one round in ONE card, a thin line between games (never a
+ * sideways strip). Each game is one link: home on top, away under it, crest,
+ * club name (the short name the standings use, cut with "…" when too long)
+ * and score; the winner bold, the loser muted. The score and the tip-off
+ * time never shrink, so they always stay visible on the right.
  */
 export function RoundGames({ games }: { games: ScheduledGame[] }) {
   return (
-    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+    <ul className="divide-y divide-line overflow-hidden rounded-lg bg-paper ring-1 ring-line">
       {games.map((game) => (
         <li key={game.gameCode}>
-          <GameCard game={game} />
+          <GameLink game={game} />
         </li>
       ))}
     </ul>
   );
 }
 
-function GameCard({ game }: { game: ScheduledGame }) {
+function GameLink({ game }: { game: ScheduledGame }) {
   const { played, homeScore, awayScore } = game;
   const label = played
     ? `${game.home.name} ${homeScore}, ${game.away.name} ${awayScore}: game details`
@@ -33,9 +34,9 @@ function GameCard({ game }: { game: ScheduledGame }) {
     <Link
       href={`/games/${game.gameCode}`}
       aria-label={label}
-      className="group flex items-center gap-4 rounded-lg bg-paper px-4 py-2.5 ring-1 ring-line transition-[box-shadow] duration-200 outline-none hover:ring-ink/25 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+      className="group flex items-center gap-3 px-4 py-2.5 transition-colors outline-none hover:bg-canvas focus-visible:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
     >
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1">
         <Side
           team={game.home}
           score={played ? homeScore : null}
@@ -48,7 +49,7 @@ function GameCard({ game }: { game: ScheduledGame }) {
         />
       </div>
       {!played && (
-        <span className="shrink-0 text-right text-sm leading-tight text-ink-muted">
+        <span className="shrink-0 text-right text-sm leading-tight whitespace-nowrap text-ink-muted">
           <TipOff iso={game.date} />
         </span>
       )}
@@ -65,25 +66,24 @@ function Side({
   score: number | null;
   result: "won" | "lost" | null;
 }) {
-  const tone = result === "lost" ? "text-ink-muted" : "text-ink";
+  const weight = result === "won" ? "font-extrabold" : "font-semibold";
   return (
-    <div className={`flex items-center gap-2.5 ${tone}`}>
-      <span className="flex size-6 shrink-0 items-center justify-center [&_img]:size-6">
+    <div
+      className={`flex h-7 min-w-0 items-center gap-2.5 ${
+        result === "lost" ? "text-ink-muted" : "text-ink"
+      }`}
+    >
+      <span className="flex size-5 shrink-0 items-center justify-center [&_img]:size-5">
         <ClubCrest team={team} />
       </span>
       <span
-        title={team.name}
-        className={`flex-1 truncate font-display text-lg leading-tight ${
-          result === "won" ? "font-extrabold" : "font-semibold"
-        }`}
+        className={`min-w-0 flex-1 truncate font-display text-lg leading-tight ${weight}`}
       >
-        {team.code}
+        {team.shortName}
       </span>
       {score != null && (
         <span
-          className={`font-display text-xl leading-tight tabular-nums ${
-            result === "won" ? "font-extrabold" : "font-semibold"
-          }`}
+          className={`shrink-0 font-display text-xl leading-tight tabular-nums ${weight}`}
         >
           {score}
         </span>
@@ -92,7 +92,7 @@ function Side({
   );
 }
 
-/** "Thu 11 Dec, 20:30" split into the day on top and the time under it. */
+/** "Thu 11 Dec, 20:30": the day on top, the time under it. */
 function TipOff({ iso }: { iso: string }) {
   const [day, time] = formatGameDate(iso).split(", ");
   return (
