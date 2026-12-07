@@ -213,6 +213,14 @@ export function nextRound(games: ScheduledGame[]): ScheduledGame[] {
     .toSorted((a, b) => a.date.localeCompare(b.date));
 }
 
+/**
+ * The last `count` results, oldest first, so the newest is on the right when
+ * shown left to right. `lastTen` is already oldest first.
+ */
+export function recentForm(lastTen: Result[], count = 5): Result[] {
+  return lastTen.slice(-count);
+}
+
 /** Mesto na tabeli po kodu tima (1 = prvo mesto), za prikaz "(6)" pored imena. */
 export function rankMap(rows: StandingRow[]): Map<string, number> {
   return new Map(rows.map((row, i) => [row.team.code, i + 1]));

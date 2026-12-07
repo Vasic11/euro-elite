@@ -3,14 +3,24 @@ import Link from "next/link";
 
 import { formatStat } from "@/lib/euroleague/format";
 import type { Player } from "@/lib/euroleague/types";
-import { LEADER_CATEGORIES, leadersFor } from "@/lib/stats/leaders";
+import { LEADER_CATEGORIES, type LeaderCategory, leadersFor } from "@/lib/stats/leaders";
 import { playerHref } from "@/components/players/PlayerCard";
 
 /** Top 3 u svakoj kategoriji. Rang je stvarni redosled, pa ima smisla da bude numerisan. */
-export function SeasonLeaders({ players }: { players: Player[] }) {
+export function SeasonLeaders({
+  players,
+  categories,
+}: {
+  players: Player[];
+  /** Which categories to show, in this order; all of them by default. */
+  categories?: LeaderCategory["key"][];
+}) {
+  const shown = categories
+    ? categories.flatMap((key) => LEADER_CATEGORIES.filter((c) => c.key === key))
+    : LEADER_CATEGORIES;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {LEADER_CATEGORIES.map((category) => {
+      {shown.map((category) => {
         const leaders = leadersFor(players, category.key);
         return (
           <section

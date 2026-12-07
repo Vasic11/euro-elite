@@ -5,6 +5,7 @@ import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
 import {
   formatRecord,
   formatWinPct,
+  recentForm,
   type Result,
   type StandingRow,
 } from "@/lib/stats/standings";
@@ -88,12 +89,27 @@ const FULL: Column[] = [
     cell: (r) => lastTen(r.lastTen),
   },
 ];
-const COMPACT: Column[] = [W, L, DIFF];
+/** "7-3" in one column, for the compact table. */
+const RECORD: Column = {
+  header: "W-L",
+  title: "Wins and losses",
+  cell: (r) => formatRecord(r),
+  className: "font-display text-base font-bold",
+};
+
+/** Last five results as small W/L marks, the newest on the right. */
+const FORM: Column = {
+  header: "Last 5",
+  title: "Last five games, newest on the right",
+  cell: (r) => <FormMarks results={recentForm(r.lastTen)} />,
+};
+
+const COMPACT: Column[] = [RECORD, FORM];
 
 /**
  * League table. The club column stays put on a phone while the numbers scroll
  * sideways. A solid line under 6th marks the playoff places, a dashed one under
- * 10th the play-in. `compact` (home page) keeps only W, L and +/-,
+ * 10th the play-in. `compact` (home page) keeps only W-L and the last five,
  * `highlight` marks one club.
  */
 export function StandingsTable({
@@ -257,5 +273,27 @@ function ZoneLegend() {
         Play-in (7-10)
       </span>
     </p>
+  );
+}
+
+function FormMarks({ results }: { results: Result[] }) {
+  if (results.length === 0) return <span className="text-ink-faint">–</span>;
+  return (
+    <span className="inline-flex gap-0.5 align-middle">
+      {results.map((r, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={`flex size-[18px] items-center justify-center rounded-sm font-display text-xs leading-none font-bold ${
+            r === "W" ? "bg-win/15 text-win" : "bg-loss/15 text-loss"
+          }`}
+        >
+          {r}
+        </span>
+      ))}
+      <span className="sr-only">
+        {`${results.map((r) => (r === "W" ? "win" : "loss")).join(", ")} (newest last)`}
+      </span>
+    </span>
   );
 }
