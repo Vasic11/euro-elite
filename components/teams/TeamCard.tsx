@@ -50,7 +50,7 @@ export function TeamCard({ team }: { team: Team }) {
           </div>
         </dl>
         {missing > 0 && (
-          <p className="-mt-1 text-sm font-semibold text-[#c62828]">
+          <p className="-mt-1 text-sm font-semibold text-loss">
             {missing} {missing === 1 ? "player" : "players"} missed the last game
           </p>
         )}

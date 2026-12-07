@@ -20,7 +20,7 @@ export default function Error({
       </p>
       <button
         onClick={() => unstable_retry()}
-        className="mt-6 inline-flex h-12 items-center rounded-md bg-accent px-6 font-display text-lg font-bold text-ink hover:bg-[#ff8128]"
+        className="mt-6 inline-flex h-12 items-center rounded-md bg-accent px-6 font-display text-lg font-bold text-on-accent hover:bg-accent-hover"
       >
         Try again
       </button>

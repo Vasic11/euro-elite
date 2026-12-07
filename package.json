@@ -24,8 +24,6 @@
     "live:record": "node scripts/record-live.mjs"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.3.0",
-    "@fontsource/barlow-condensed": "^5.3.0",
     "@neondatabase/serverless": "^1.2.1",
     "drizzle-orm": "^0.45.4",
     "framer-motion": "^12.40.0",

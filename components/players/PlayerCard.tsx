@@ -37,7 +37,7 @@ export function PlayerCard({
           decorative
         />
         {averages && (
-          <span className="absolute top-3 right-3 rounded bg-ink px-2 py-1 font-display text-sm leading-none font-semibold text-white">
+          <span className="absolute top-3 right-3 rounded bg-ink px-2 py-1 font-display text-sm leading-none font-semibold text-paper">
             PIR{" "}
             <span className="text-lg font-bold text-accent">
               {formatStat(averages.pir)}

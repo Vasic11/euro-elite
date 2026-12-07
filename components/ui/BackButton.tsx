@@ -84,9 +84,9 @@ export function BackButton({ fallback }: { fallback: string }) {
               <Link
                 href={fallback}
                 onClick={onClick}
-                className="group pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-paper/90 pr-4 pl-1.5 font-display text-base font-bold shadow-[0_4px_14px_-6px_rgb(0_0_0/0.25)] ring-1 ring-line backdrop-blur-md transition-colors outline-none hover:bg-ink hover:text-white hover:ring-ink focus-visible:ring-2 focus-visible:ring-accent"
+                className="group pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-paper/90 pr-4 pl-1.5 font-display text-base font-bold shadow-[0_4px_14px_-6px_rgb(0_0_0/0.25)] ring-1 ring-line backdrop-blur-md transition-colors outline-none hover:bg-ink hover:text-paper hover:ring-ink focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-ink transition-transform duration-300 group-hover:-translate-x-0.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-on-accent transition-transform duration-300 group-hover:-translate-x-0.5">
                   <BackArrow className="h-3.5 w-3.5" />
                 </span>
                 Back

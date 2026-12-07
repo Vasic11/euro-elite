@@ -240,6 +240,16 @@ of each section.
   Preview points at dev, so a PR preview never touches prod. Claude never
   runs `:prod` scripts (denied in `.claude/settings.json`); the owner runs
   `npm run db:migrate:prod` before merging a schema change.
+- **Redesign step 1: theme foundation (Dec 2026, `feat/redesign-foundation`):**
+  light and dark tokens in `globals.css` (raw variables per theme, mapped to
+  the existing Tailwind names with `@theme inline`, so components kept their
+  classes). "System" is pure CSS (`prefers-color-scheme`, works without JS);
+  a choice is `data-theme` on `<html>`, set by an inline `<head>` script
+  before the first paint (no flash) with `suppressHydrationWarning` on
+  `<html>`. Fonts moved from `@fontsource` CSS to `next/font/local` with
+  separate latin / latin-ext calls joined by `unicode-range`; the latin calls
+  have `adjustFontFallback: false`, because next/font's Arial fallback inside
+  the variable would otherwise sit before latin-ext and catch š/č/đ.
 
 ## Known risks
 
