@@ -129,7 +129,7 @@ function RoundArrow({
     <Link
       href={`/games/round/${round}`}
       aria-label={`${label} (${round})`}
-      className={`${base} bg-paper text-ink transition-colors outline-none hover:bg-accent hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent`}
+      className={`${base} bg-paper text-ink transition-colors outline-none hover:bg-accent hover:text-on-accent hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent`}
     >
       {icon}
     </Link>

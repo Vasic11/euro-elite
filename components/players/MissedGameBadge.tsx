@@ -6,7 +6,7 @@ export function MissedGameBadge({ className = "" }: { className?: string }) {
   return (
     <span
       title="Not in the squad for his team's last game"
-      className={`inline-flex items-center gap-1 rounded bg-[#c62828] px-2 py-0.5 font-display text-sm font-bold text-white ${className}`}
+      className={`inline-flex items-center gap-1 rounded bg-loss px-2 py-0.5 font-display text-sm font-bold text-white ${className}`}
     >
       <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden>
         <path

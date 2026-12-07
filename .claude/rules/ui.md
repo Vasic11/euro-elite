@@ -9,7 +9,9 @@ paths:
 ## Direction (agreed with the owner)
 
 - Should feel like EuroLeague: **white and orange**, light surfaces, modern
-  but not heavy. Dark, gloomy themes were rejected as "boring".
+  but not heavy. A dark theme exists since the redesign (Dec 2026): it follows
+  the system by default, and the navbar toggle (system / light / dark) stores
+  the choice in `localStorage` (`theme`). Every color must work in both.
 - Player cards are never empty: club color background, crest, corner lines,
   jersey outline, photo with `object-cover object-top` (never crop the head).
 - Results: a loss is a clear red **L**, a win a clear **W**.
@@ -31,12 +33,19 @@ paths:
 ## Tokens (app/globals.css)
 
 Use tokens, never raw hex in components: `canvas`, `paper`, `panel`, `line`,
-`ink`, `ink-muted`, `ink-faint`, `accent` (#f56e0f, for surfaces and lines),
-`accent-ink` (#c2560a, for orange **text** on white — AA contrast),
-`accent-soft`. Fonts: `font-display` = Barlow Condensed (headings, names,
-numbers), `font-sans` = Barlow (body), loaded from `@fontsource`, no Google
-Fonts requests. Club colors come from `lib/euroleague/clubColors.ts`
-(ASVEL is graphite `#3d434c`, not green).
+`ink`, `ink-muted`, `ink-faint`, `accent` (EuroLeague #ff8a3d, for surfaces
+and lines), `accent-ink` (orange **text**: #c4530f on light, AA contrast),
+`accent-hover`, `on-accent` (text on an orange surface, never `text-ink`),
+`accent-soft`, `win`, `loss`; prepared but unused: `eurocup`,
+`rating-low/mid/good/top`. Each token is a raw variable (`--bg`, `--card`,
+`--text`...) switched per theme in `globals.css` and mapped with
+`@theme inline`; components never need `dark:`. An inverted surface is
+`bg-ink text-paper` (not `text-white`: in dark `ink` is light).
+Fonts: `font-display` = Barlow Condensed (headings, names, numbers),
+`font-sans` = Barlow (body), self-hosted with `next/font/local`
+(`app/fonts.ts`, woff2 in `app/fonts/`), latin + latin-ext subsets, only the
+weights in use; no Google Fonts requests. Club colors come from
+`lib/euroleague/clubColors.ts` (ASVEL is graphite `#3d434c`, not green).
 
 ## Components
 

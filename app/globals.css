@@ -1,30 +1,113 @@
 @import "tailwindcss";
 
 /*
- * Dizajn tokeni: sve boje i fontovi aplikacije na jednom mestu.
- * Tailwind od svake --color-* promenljive pravi klase (bg-paper, text-ink-muted, border-line...),
- * a od --font-* klase font-display i font-sans.
+ * Dizajn tokeni, u dva sloja.
+ *
+ * 1. Sirove promenljive (--bg, --card, --text...) na :root. Menjaju se po temi:
+ *    svetla je podrazumevana, tamna dolazi iz sistema (prefers-color-scheme) ili
+ *    iz izbora korisnika (data-theme na <html>, postavlja ga skript u layout.tsx
+ *    pre prvog iscrtavanja).
+ * 2. `@theme inline` ih povezuje sa Tailwind imenima (bg-paper, text-ink-muted,
+ *    border-line...). `inline` znači da klasa koristi var(--card) direktno, pa se
+ *    boja menja čim se promeni tema, bez ijedne `dark:` klase u komponentama.
  */
-@theme {
-  --color-canvas: #f2f2f0; /* pozadina stranice */
-  --color-paper: #ffffff; /* kartice */
-  --color-panel: #e9e9e6; /* foto-ploča iza igrača */
-  --color-line: #e2e2de; /* ivice i razdelnici */
-  --color-ink: #000000; /* glavni tekst */
-  --color-ink-muted: #5b5f66; /* sporedni tekst (7:1 na beloj) */
-  --color-ink-faint: #8a8e95; /* najmanje bitan tekst */
-  --color-accent: #f56e0f; /* narandžasta: površine, trake, linije */
-  --color-accent-ink: #c2560a; /* narandžasta za tekst na beloj (AA kontrast) */
-  --color-accent-soft: #fdeadb; /* svetla narandžasta za pozadine */
-  --color-win: #1a7f37; /* pobeda, plus, napredak na tabeli */
-  --color-loss: #c62828; /* poraz, minus, pad na tabeli */
+@theme inline {
+  --color-canvas: var(--bg); /* pozadina stranice */
+  --color-paper: var(--card); /* kartice */
+  --color-panel: var(--panel); /* foto-ploča iza igrača */
+  --color-line: var(--border); /* ivice i razdelnici */
+  --color-ink: var(--text); /* glavni tekst */
+  --color-ink-muted: var(--muted); /* sporedni tekst */
+  --color-ink-faint: var(--faint); /* najmanje bitan tekst */
+  --color-accent: var(--accent); /* akcent takmičenja: površine, trake, linije */
+  --color-accent-ink: var(--accent-text); /* akcent kao boja teksta (AA kontrast) */
+  --color-accent-soft: var(--accent-soft); /* blaga akcent pozadina */
+  --color-accent-hover: var(--accent-hover); /* akcent dugme pod mišem */
+  --color-on-accent: var(--on-accent); /* tekst na akcent površini */
+  --color-win: var(--win); /* pobeda, plus, napredak na tabeli */
+  --color-loss: var(--loss); /* poraz, minus, pad na tabeli */
+  --color-eurocup: var(--accent-eurocup);
+  --color-rating-low: var(--rating-low);
+  --color-rating-mid: var(--rating-mid);
+  --color-rating-good: var(--rating-good);
+  --color-rating-top: var(--rating-top);
 
-  --font-sans: "Barlow", system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  /* Fontovi iz app/fonts.ts: latin, pa latin-ext (š, č, ć, đ), pa fallback. */
+  --font-sans: var(--font-barlow-latin), var(--font-barlow-ext), system-ui, sans-serif;
+  --font-display:
+    var(--font-condensed-latin), var(--font-condensed-ext), var(--font-barlow-latin),
+    var(--font-barlow-ext), system-ui, sans-serif;
 }
 
+/* Isto u obe teme. */
+:root {
+  --accent-euroleague: #ff8a3d;
+  --accent-eurocup: #4d8dff; /* pripremljeno za EuroCup, još se ne koristi */
+  --accent: var(--accent-euroleague);
+  --on-accent: #14161a;
+
+  /* Boje ocene igrača (za kasnije): <6, 6–6.9, 7–7.9, 8+ */
+  --rating-low: #d93036;
+  --rating-mid: #f5a524;
+  --rating-good: #1f8a55;
+  --rating-top: #2f6fe0;
+}
+
+/* Svetla tema (podrazumevana). */
 :root {
   color-scheme: light;
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --panel: #e8e9ec;
+  --border: #e5e7eb;
+  --text: #14161a;
+  --muted: #5b6270;
+  --faint: #8a8e95;
+  --accent-text: #c4530f;
+  --accent-soft: #ffeadb;
+  --accent-hover: #ff9d5c;
+  --win: #1a7f37;
+  --loss: #c62828;
+}
+
+/*
+ * Tamna tema. Blok je napisan dva puta jer CSS ne može jednim selektorom da kaže
+ * "sistem je taman i korisnik nije izabrao svetlu" ILI "korisnik je izabrao tamnu".
+ * Prvi pokriva "prati sistem" (radi i bez JavaScript-a), drugi ručni izbor.
+ * Menjaš li boju, menjaj je u oba bloka.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --card: #181b22;
+    --panel: #20242c;
+    --border: #22262f;
+    --text: #f2f3f5;
+    --muted: #9aa0ab;
+    --faint: #6f7580;
+    --accent-text: #ff8a3d;
+    --accent-soft: #3a2416;
+    --accent-hover: #ffa264;
+    --win: #3fb950;
+    --loss: #f0544f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --card: #181b22;
+  --panel: #20242c;
+  --border: #22262f;
+  --text: #f2f3f5;
+  --muted: #9aa0ab;
+  --faint: #6f7580;
+  --accent-text: #ff8a3d;
+  --accent-soft: #3a2416;
+  --accent-hover: #ffa264;
+  --win: #3fb950;
+  --loss: #f0544f;
 }
 
 body {
@@ -36,7 +119,7 @@ body {
 
 ::selection {
   background-color: var(--color-accent);
-  color: black;
+  color: var(--color-on-accent);
 }
 
 /*

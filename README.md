@@ -139,7 +139,7 @@ drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git
 - Komponente koriste tipove iz `types.ts`, nikad oblik API-ja direktno.
 - Boje i fontovi dolaze iz tokena u `globals.css` (`bg-paper`, `text-accent-ink`, `font-display`...), a ne iz hex vrednosti.
 - Narandžasta `accent` je za površine i linije; za narandžasti tekst na beloj koristi se `accent-ink` (AA kontrast).
-- Fontovi: Barlow Condensed za naslove, imena i brojeve, Barlow za tekst (npm `@fontsource`, bez Google Fonts poziva).
+- Fontovi: Barlow Condensed za naslove, imena i brojeve, Barlow za tekst (`next/font/local`, woff2 u `app/fonts/`, latin + latin-ext, bez Google Fonts poziva). Svetla i tamna tema: tokeni u `app/globals.css`, prekidač u navbaru.
 
 ## Izvor podataka
 

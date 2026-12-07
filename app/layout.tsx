@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
 
 import { Navbar } from "@/components/layout/Navbar";
+import { THEME_SCRIPT } from "@/components/layout/theme";
 
-// Fontovi su u projektu (npm @fontsource), pa ne zavise od Google Fonts-a pri build-u.
-import "@fontsource/barlow/400.css";
-import "@fontsource/barlow/500.css";
-import "@fontsource/barlow/600.css";
-import "@fontsource/barlow/700.css";
-import "@fontsource/barlow-condensed/500.css";
-import "@fontsource/barlow-condensed/600.css";
-import "@fontsource/barlow-condensed/700.css";
-import "@fontsource/barlow-condensed/800.css";
-
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +15,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React
+    // hydrates, so the attribute differs from the server HTML on purpose.
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <head>
+        {/* Runs while the browser parses <head>, before the first paint: no theme flash. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <Navbar />
         <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-24 sm:px-8 sm:pt-12">

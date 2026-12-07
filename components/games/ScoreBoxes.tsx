@@ -16,7 +16,7 @@ function ScoreBox({ value, won }: { value: number; won: boolean }) {
   return (
     <span
       className={`w-11 py-1.5 text-center font-display text-xl font-bold tabular-nums sm:w-14 sm:text-2xl ${
-        won ? "bg-accent text-ink" : "bg-paper text-ink-muted"
+        won ? "bg-accent text-on-accent" : "bg-paper text-ink-muted"
       }`}
     >
       {value}

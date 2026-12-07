@@ -15,7 +15,7 @@ export function OutBadge({
   return (
     <span
       title={`Not in his team's squad since ${formatGameDate(since)} (${OUT_MIN_GAMES}+ games in a row)`}
-      className={`inline-flex items-center gap-1 rounded bg-ink px-2 py-0.5 font-display text-sm font-bold text-white ${className}`}
+      className={`inline-flex items-center gap-1 rounded bg-ink px-2 py-0.5 font-display text-sm font-bold text-paper ${className}`}
     >
       <svg viewBox="0 0 12 12" className="h-3 w-3 text-accent" aria-hidden>
         <circle

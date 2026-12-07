@@ -337,28 +337,28 @@ export function PirChart({
         <div
           role="presentation"
           // Above the plot, never over the bars; kept inside the card at the edges.
-          className={`absolute bottom-[calc(100%+4px)] ${pinned ? "pointer-events-auto" : "pointer-events-none"} z-10 w-44 -translate-x-1/2 rounded-md bg-ink px-3 py-2.5 text-xs text-white shadow-lg`}
+          className={`absolute bottom-[calc(100%+4px)] ${pinned ? "pointer-events-auto" : "pointer-events-none"} z-10 w-44 -translate-x-1/2 rounded-md bg-ink px-3 py-2.5 text-xs text-paper shadow-lg`}
           style={{
             left: `${Math.min(82, Math.max(18, ((x(hovered) + band / 2) / WIDTH) * 100))}%`,
           }}
         >
-          <div className="text-[11px] text-white/60">Round {active.round}</div>
+          <div className="text-[11px] text-paper/60">Round {active.round}</div>
           {active.kind === "played" ? (
             <>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="font-display text-2xl leading-none font-bold tabular-nums">
                   {active.game.pir}
                 </span>
-                <span className="text-white/60">PIR</span>
+                <span className="text-paper/60">PIR</span>
               </div>
               <div className="mt-1.5 font-semibold">
                 {active.game.isHome ? "vs" : "at"} {active.game.opponent.shortName}{" "}
-                <span className="font-normal text-white/70">
+                <span className="font-normal text-paper/70">
                   {active.game.won ? "W" : "L"} {active.game.teamScore}–
                   {active.game.opponentScore}
                 </span>
               </div>
-              <div className="text-white/70 tabular-nums">
+              <div className="text-paper/70 tabular-nums">
                 {active.game.points} pts · {active.game.rebounds} reb ·{" "}
                 {active.game.assists} ast
               </div>
@@ -372,7 +372,7 @@ export function PirChart({
             <Link
               href={activeHref}
               prefetch={false}
-              className="mt-2 flex h-9 items-center justify-center rounded bg-white/10 font-semibold text-white hover:bg-white/20"
+              className="mt-2 flex h-9 items-center justify-center rounded bg-paper/10 font-semibold text-paper hover:bg-paper/20"
             >
               Open game →
             </Link>

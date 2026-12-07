@@ -51,7 +51,7 @@ export default async function HomePage() {
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
               href="/players"
-              className="inline-flex h-12 items-center rounded-md bg-accent px-6 font-display text-lg font-bold text-ink transition-colors hover:bg-[#ff8128]"
+              className="inline-flex h-12 items-center rounded-md bg-accent px-6 font-display text-lg font-bold text-on-accent transition-colors hover:bg-accent-hover"
             >
               Browse players
             </Link>

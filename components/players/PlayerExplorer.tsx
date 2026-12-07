@@ -160,7 +160,7 @@ export function PlayerExplorer({ players }: { players: Player[] }) {
             <button
               type="button"
               onClick={() => setPaging({ key: filterKey, limit: limit + PAGE_SIZE })}
-              className="mx-auto flex h-12 items-center gap-2 rounded-full bg-paper px-6 font-display text-lg font-bold ring-1 ring-line transition-colors hover:bg-ink hover:text-white hover:ring-ink"
+              className="mx-auto flex h-12 items-center gap-2 rounded-full bg-paper px-6 font-display text-lg font-bold ring-1 ring-line transition-colors hover:bg-ink hover:text-paper hover:ring-ink"
             >
               Show more
               <span className="font-semibold text-ink-faint">
