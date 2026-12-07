@@ -21,6 +21,15 @@ export const THEME_COLORS = { light: "#f3f4f6", dark: "#0f1115" } as const;
  */
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
+/**
+ * Inline script for <head>: remembers whether the last input was a pointer
+ * (mouse, touch, pen) or the keyboard, as `data-input="pointer"` on <html>.
+ * globals.css hides the focus ring after a pointer, so a tapped or clicked
+ * button never keeps an orange ring, whatever a browser's own :focus-visible
+ * heuristic decides; any key brings the ring back.
+ */
+export const INPUT_MODALITY_SCRIPT = `(function(){var d=document.documentElement;addEventListener("pointerdown",function(){d.setAttribute("data-input","pointer")},true);addEventListener("keydown",function(e){if(!e.metaKey&&!e.ctrlKey&&!e.altKey)d.removeAttribute("data-input")},true)})()`;
+
 export function readThemeChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);

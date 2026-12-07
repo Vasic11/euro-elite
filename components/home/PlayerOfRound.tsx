@@ -31,9 +31,7 @@ export function PlayerOfRound({ star }: { star: RoundStar }) {
             {last}
           </p>
           <p className="mt-2 flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
-            <span className="flex size-5 shrink-0 items-center justify-center [&_img]:size-5">
-              <ClubCrest team={star.team} />
-            </span>
+            <ClubCrest team={star.team} className="size-5" width={40} />
             <span className="truncate">
               {star.team.shortName} {star.won ? "beat" : "lost to"}{" "}
               {star.opponent.shortName}

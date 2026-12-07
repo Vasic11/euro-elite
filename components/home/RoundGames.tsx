@@ -73,9 +73,7 @@ function Side({
         result === "lost" ? "text-ink-muted" : "text-ink"
       }`}
     >
-      <span className="flex size-5 shrink-0 items-center justify-center [&_img]:size-5">
-        <ClubCrest team={team} />
-      </span>
+      <ClubCrest team={team} className="size-5" width={40} />
       <span
         className={`min-w-0 flex-1 truncate font-display text-lg leading-tight ${weight}`}
       >

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
 import {
   formatRecord,
@@ -191,15 +191,7 @@ export function StandingsTable({
                           isHighlighted ? "font-bold" : "font-semibold"
                         }`}
                       >
-                        {row.team.crestUrl && (
-                          <Image
-                            src={row.team.crestUrl}
-                            alt=""
-                            width={48}
-                            height={48}
-                            className="h-6 w-6 object-contain"
-                          />
-                        )}
+                        <ClubCrest team={row.team} width={48} className="h-6 w-6" />
                         {/* Full name on a wide screen, short in the compact table and on a phone */}
                         {compact ? (
                           row.team.shortName
@@ -281,13 +273,14 @@ function ZoneLegend() {
 function FormMarks({ results }: { results: Result[] }) {
   if (results.length === 0) return <span className="text-ink-faint">–</span>;
   return (
-    <span className="inline-flex gap-0.5 align-middle">
+    <span className="inline-flex gap-[3px] align-middle">
       {results.map((r, i) => (
         <span
           key={i}
           aria-hidden
-          className={`flex size-[18px] items-center justify-center rounded-sm font-display text-xs leading-none font-bold ${
-            r === "W" ? "bg-win/15 text-win" : "bg-loss/15 text-loss"
+          // Solid marks, white letter: form-win / form-loss keep 4.5:1 in both themes.
+          className={`flex size-5 items-center justify-center rounded-[4px] font-display text-[13px] leading-none font-bold text-white ${
+            r === "W" ? "bg-form-win" : "bg-form-loss"
           }`}
         >
           {r}

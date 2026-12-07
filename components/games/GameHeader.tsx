@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import type { GameDetail, GameSide } from "@/lib/data/types";
 import { clubColor } from "@/lib/euroleague/clubColors";
 import { formatGameDate, ordinal } from "@/lib/euroleague/format";
@@ -110,16 +110,12 @@ function Club({ side, rank }: { side: GameSide; rank?: number }) {
       href={`/teams/${team.code.toLowerCase()}`}
       className="group flex min-w-0 flex-col items-center gap-2 text-center"
     >
-      {team.crestUrl && (
-        <Image
-          src={team.crestUrl}
-          alt=""
-          width={160}
-          height={160}
-          priority
-          className="h-14 w-14 object-contain transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none sm:h-24 sm:w-24"
-        />
-      )}
+      <ClubCrest
+        team={team}
+        width={160}
+        priority
+        className="h-14 w-14 transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none sm:h-24 sm:w-24"
+      />
       <span className="font-display text-lg leading-tight font-bold uppercase group-hover:text-accent-ink sm:text-2xl">
         <span className="hidden sm:inline">{team.name}</span>
         <span className="sm:hidden">{team.shortName}</span>

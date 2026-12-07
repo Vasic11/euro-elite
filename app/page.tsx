@@ -83,7 +83,7 @@ export default async function HomePage() {
       </div>
 
       <HomeSection title="Season leaders" link={{ href: "/players", label: "All stats" }}>
-        <SeasonLeaders players={players} categories={["points", "rebounds", "assists"]} />
+        <SeasonLeaders players={players} />
       </HomeSection>
     </div>
   );

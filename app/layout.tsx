@@ -3,7 +3,11 @@ import type { Metadata, Viewport } from "next";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { THEME_COLORS, THEME_SCRIPT } from "@/components/layout/theme";
+import {
+  INPUT_MODALITY_SCRIPT,
+  THEME_COLORS,
+  THEME_SCRIPT,
+} from "@/components/layout/theme";
 
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -29,12 +33,14 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React
-    // hydrates, so the attribute differs from the server HTML on purpose.
+    // suppressHydrationWarning: THEME_SCRIPT sets data-theme (and the input script
+    // data-input) on <html> before React hydrates, so the attributes differ from
+    // the server HTML on purpose.
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
         {/* Runs while the browser parses <head>, before the first paint: no theme flash. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INPUT_MODALITY_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
         <SiteHeader />
