@@ -2,32 +2,38 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type PointerEvent, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { SectionIcon } from "./icons";
 import { SECTIONS, activeSection } from "./nav";
 
-/** Pixels the finger must travel before a press becomes a drag. */
-const DRAG_THRESHOLD = 6;
-/** Duration of the settle transition (duration-[350ms] below). */
-const SETTLE_MS = 350;
+/** Horizontal travel (px) before a press becomes a drag; less is a tap. */
+const DRAG_THRESHOLD = 8;
+/** After a drag, the click the browser may still send is ignored this long. */
+const SWALLOW_CLICK_MS = 400;
+/** A target that never became the URL (failed navigation) is dropped after this. */
+const OPTIMISTIC_TIMEOUT_MS = 5000;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+type Press = { id: number; startX: number; startY: number; dragging: boolean };
 
 /**
  * The phone's tab bar (below `md`), fixed to the bottom above the home
  * indicator (safe-area inset). The layout pads the page by the same height.
  *
- * The pill behind the active item is ONE element, one column wide (20 %).
- * At rest it sits at `translateX(index × 100 %)` (a percentage of its own
- * width, so one column per step) and moves on a springy curve that overshoots
- * a little. Only `transform` changes: nothing is laid out again.
+ * The pill is ONE element, one column wide (20 %). Two layers, each with
+ * its own transition: the outer one only moves (`translateX(index × 100 %)`,
+ * a springy curve), the inner one only scales (a short press, a lift while
+ * dragging). Only `transform` changes: nothing is laid out again.
  *
- * Touch feedback: a press shrinks the pill (0.96). Dragging anywhere on the
- * bar lifts it (1.06) and centres it under the finger with no transition,
- * lighting up the tab under it; on release it settles on the nearest tab and
- * only then navigates. A plain tap stays an ordinary link click. With reduced
- * motion every change is instant.
+ * - Tap: an ordinary link click. The pill moves to the tapped tab at once
+ *   (optimistic index); the URL catches up when the page arrives.
+ * - Drag (more than 8 px sideways): the pill lifts and follows the finger,
+ *   lighting the tab under it; on release it settles on the nearest tab and
+ *   the bar navigates with `router.push`. The click that may follow is
+ *   swallowed, so a drag never navigates twice.
+ * - Release, cancel, lost capture and a new URL all reset the gesture.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -35,17 +41,39 @@ export function BottomNav() {
   const active = activeSection(pathname);
 
   const bar = useRef<HTMLDivElement>(null);
-  const press = useRef<{ id: number; startX: number; dragging: boolean } | null>(null);
-  const swallowClick = useRef(false);
+  const press = useRef<Press | null>(null);
+  const swallowUntil = useRef(0);
   const [pressed, setPressed] = useState(false);
   /** While dragging: left edge of the pill in px and the tab under it. */
   const [drag, setDrag] = useState<{ x: number; index: number } | null>(null);
-  /** Tab the pill settled on after a drag, until that navigation lands. */
-  const [settled, setSettled] = useState<{ index: number; from: string } | null>(null);
+  /** Tab chosen by a tap or a drag, until its URL arrives. */
+  const [optimistic, setOptimistic] = useState<{ index: number; from: string } | null>(
+    null,
+  );
 
-  // Once the URL changes the pending target is the active tab anyway.
-  const target = settled && settled.from === pathname ? settled.index : active;
-  const dragging = drag != null;
+  // A new URL ends any gesture state (adjusted during render, no effect).
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOptimistic(null);
+    setDrag(null);
+    setPressed(false);
+  }
+
+  // If the URL never changes (navigation failed) or the user goes back
+  // before it lands, the pill follows the URL again.
+  useEffect(() => {
+    if (!optimistic) return;
+    const drop = () => setOptimistic(null);
+    const timer = setTimeout(drop, OPTIMISTIC_TIMEOUT_MS);
+    window.addEventListener("popstate", drop);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("popstate", drop);
+    };
+  }, [optimistic]);
+
+  const target = optimistic?.from === pathname ? optimistic.index : active;
 
   function geometry() {
     const rect = bar.current!.getBoundingClientRect();
@@ -62,9 +90,24 @@ export function BottomNav() {
     return clamp(Math.round(pillLeft / geometry().column), 0, SECTIONS.length - 1);
   }
 
+  function reset() {
+    press.current = null;
+    setPressed(false);
+    setDrag(null);
+  }
+
+  function choose(index: number) {
+    if (index !== target) setOptimistic({ index, from: pathname });
+  }
+
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    press.current = { id: e.pointerId, startX: e.clientX, dragging: false };
+    press.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+    };
     setPressed(true);
   }
 
@@ -72,11 +115,18 @@ export function BottomNav() {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
     if (!p.dragging) {
-      if (Math.abs(e.clientX - p.startX) < DRAG_THRESHOLD) return;
+      const dx = Math.abs(e.clientX - p.startX);
+      const dy = Math.abs(e.clientY - p.startY);
+      // A finger always wobbles a little: that is still a tap.
+      if (dx <= DRAG_THRESHOLD || dx < dy) return;
       p.dragging = true;
-      // From now on the bar gets the pointer, so releasing over a link is
-      // not a click on that link (the click goes to the bar, if anywhere).
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        // From now on the bar gets the pointer, so releasing over a link
+        // is not a click on that link.
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // The pointer is already gone: the next up/cancel resets.
+      }
     }
     const x = pillLeftAt(e.clientX);
     setDrag({ x, index: indexAt(x) });
@@ -85,35 +135,34 @@ export function BottomNav() {
   function onPointerUp(e: PointerEvent<HTMLDivElement>) {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
-    press.current = null;
-    setPressed(false);
-    if (!p.dragging) return; // a tap: the link handles it
+    const wasDrag = p.dragging;
+    const index = wasDrag ? indexAt(pillLeftAt(e.clientX)) : null;
+    reset();
+    if (index == null) return; // a tap: the link's own click navigates
 
-    swallowClick.current = true;
-    setTimeout(() => (swallowClick.current = false), 0);
-    const index = indexAt(pillLeftAt(e.clientX));
-    setDrag(null);
-    if (index === active) return; // springs back to the active tab
-
-    setSettled({ index, from: pathname });
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const go = () => router.push(SECTIONS[index].href);
-    if (reduce) go();
-    else setTimeout(go, SETTLE_MS);
+    swallowUntil.current = performance.now() + SWALLOW_CLICK_MS;
+    if (index !== target) {
+      choose(index);
+      router.push(SECTIONS[index].href);
+    }
   }
 
-  function onPointerCancel() {
-    press.current = null;
-    setPressed(false);
-    setDrag(null);
-    setSettled(null);
+  function onClickCapture(e: MouseEvent<HTMLDivElement>) {
+    if (performance.now() < swallowUntil.current) {
+      e.preventDefault(); // Link checks this and does not navigate
+      e.stopPropagation();
+    }
+  }
+
+  function onLinkClick(e: MouseEvent<HTMLAnchorElement>, index: number) {
+    // New tab or window: this page stays, so does the pill.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    choose(index);
   }
 
   const lit = drag ? drag.index : target;
-  const scale = dragging ? 1.06 : pressed ? 0.96 : 1;
-  const transform = drag
-    ? `translateX(${drag.x}px) scale(${scale})`
-    : `translateX(${(target ?? 0) * 100}%) scale(${scale})`;
+  const move = drag ? `translateX(${drag.x}px)` : `translateX(${(target ?? 0) * 100}%)`;
+  const scale = drag ? 1.06 : pressed ? 0.96 : 1;
 
   return (
     <nav
@@ -127,25 +176,24 @@ export function BottomNav() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onClickCapture={(e) => {
-          if (swallowClick.current) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-        }}
+        onPointerCancel={reset}
+        onLostPointerCapture={reset}
+        onClickCapture={onClickCapture}
         className="relative mx-auto grid h-16 max-w-md touch-none grid-cols-5 select-none [-webkit-touch-callout:none]"
       >
         <span
           aria-hidden
           className={`pointer-events-none absolute inset-y-0 left-0 w-1/5 p-1.5 motion-reduce:transition-none ${
-            dragging
+            drag
               ? "transition-none"
               : "transition-transform duration-[350ms] ease-[cubic-bezier(.3,1.3,.5,1)]"
-          } ${target == null && !dragging ? "opacity-0" : "opacity-100"}`}
-          style={{ transform }}
+          } ${target == null && !drag ? "opacity-0" : "opacity-100"}`}
+          style={{ transform: move }}
         >
-          <span className="block h-full w-full rounded-xl bg-accent-soft" />
+          <span
+            className="block h-full w-full rounded-xl bg-accent-soft transition-transform duration-150 ease-out motion-reduce:transition-none"
+            style={{ transform: `scale(${scale})` }}
+          />
         </span>
 
         {SECTIONS.map((section, i) => (
@@ -154,6 +202,7 @@ export function BottomNav() {
             href={section.href}
             aria-current={active === i ? "page" : undefined}
             draggable={false}
+            onClick={(e) => onLinkClick(e, i)}
             className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors duration-150 outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset ${
               lit === i ? "text-ink" : "text-ink-muted"
             }`}

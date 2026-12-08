@@ -28,7 +28,8 @@
   --color-loss: var(--loss); /* poraz, minus, pad na tabeli */
   --color-form-win: var(--form-win); /* puna oznaka W (belo slovo na njoj) */
   --color-form-loss: var(--form-loss); /* puna oznaka L (belo slovo na njoj) */
-  --color-crest-bg: var(--crest-bg); /* kružna podloga iza grba */
+  --color-crest-bg: var(--crest-bg); /* podloga iza tamnog grba (CREST_ON_DARK) */
+  --color-crest-ring: var(--crest-ring); /* njena ivica */
   --color-eurocup: var(--accent-eurocup);
   --color-rating-low: var(--rating-low);
   --color-rating-mid: var(--rating-mid);
@@ -79,6 +80,7 @@
   --win: #1a7f37;
   --loss: #c62828;
   --crest-bg: transparent;
+  --crest-ring: transparent;
 }
 
 /*
@@ -102,8 +104,9 @@
     --accent-hover: #ffa264;
     --win: #3fb950;
     --loss: #f0544f;
-    /* Tamni grbovi (ASVEL) i tamni natpisi (Barça, Armani) bi nestali na tamnoj kartici; slabija podloga (10-35 %) ASVEL i dalje ne pokazuje. */
-    --crest-bg: rgb(255 255 255 / 0.85);
+    /* Samo za tamne grbove (CREST_ON_DARK): diskretna podloga i ivica. */
+    --crest-bg: rgb(255 255 255 / 0.18);
+    --crest-ring: rgb(255 255 255 / 0.28);
   }
 }
 
@@ -121,8 +124,9 @@
   --accent-hover: #ffa264;
   --win: #3fb950;
   --loss: #f0544f;
-  /* Tamni grbovi (ASVEL) i tamni natpisi (Barça, Armani) bi nestali na tamnoj kartici; slabija podloga (10-35 %) ASVEL i dalje ne pokazuje. */
-  --crest-bg: rgb(255 255 255 / 0.85);
+  /* Samo za tamne grbove (CREST_ON_DARK): diskretna podloga i ivica. */
+  --crest-bg: rgb(255 255 255 / 0.18);
+  --crest-ring: rgb(255 255 255 / 0.28);
 }
 
 body {

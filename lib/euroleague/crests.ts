@@ -16,3 +16,21 @@ export const CREST_SCALE: Record<string, number> = {
 export function crestScale(code: string): number {
   return CREST_SCALE[code] ?? 1;
 }
+
+/**
+ * Crests whose main mark is dark and disappears on the dark theme's cards.
+ * Only these get a faint round plate there (`crest-bg`, `crest-ring`); a
+ * plate behind every crest made them all look like badges. Dark sponsor
+ * wordmarks (Barça, Armani, Kosner) are not a reason: the mark itself stays
+ * visible and a faint plate would not make black text readable anyway.
+ */
+export const CREST_ON_DARK = new Set([
+  "ASV", // graphite mark, invisible without a plate
+  "VIR", // black disc around the white V
+  "BES", // black shield
+  "PRS", // black outer ring
+]);
+
+export function needsDarkPlate(code: string): boolean {
+  return CREST_ON_DARK.has(code);
+}

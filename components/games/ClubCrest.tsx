@@ -1,10 +1,10 @@
 import Image from "next/image";
 
-import { crestScale } from "@/lib/euroleague/crests";
+import { crestScale, needsDarkPlate } from "@/lib/euroleague/crests";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 /** Plate diameter relative to the crest box. */
-const PLATE = 1.24;
+const PLATE = 1.12;
 
 /**
  * A club's crest, the one component every crest on a theme surface goes
@@ -12,8 +12,8 @@ const PLATE = 1.24;
  * game rows); `width` is what the CDN is asked for (2x the size: 64 for
  * 32 px), so lists ask for the same, already cached images.
  *
- * - Behind it a round plate (`crest-bg`): transparent in the light theme, a
- *   faint light disc in the dark one, so dark crests (ASVEL) stay visible.
+ * - Dark crests (`CREST_ON_DARK`: ASVEL, Virtus, ...) get a faint round
+ *   plate in the dark theme only; every other crest has none.
  * - Some crest images have a lot of empty space: `crestScale` enlarges those
  *   with a transform, inside the same box, so the layout never moves.
  *
@@ -48,12 +48,15 @@ export function ClubCrest({
     <span
       className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
     >
-      {/* The plate grows with an enlarged crest, so the crest never spills off it */}
-      <span
-        aria-hidden
-        className="absolute inset-0 rounded-full bg-crest-bg"
-        style={{ transform: `scale(${(PLATE * scale).toFixed(3)})` }}
-      />
+      {/* Dark crests only, dark theme only (transparent in the light one); the
+          plate grows with an enlarged crest so the crest never spills off it */}
+      {needsDarkPlate(team.code) && (
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-full bg-crest-bg ring-1 ring-crest-ring"
+          style={{ transform: `scale(${(PLATE * scale).toFixed(3)})` }}
+        />
+      )}
       <Image
         src={team.crestUrl}
         alt={alt ?? (labelled ? `${team.name} crest` : "")}
