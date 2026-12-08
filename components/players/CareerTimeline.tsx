@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { type CareerStint, formatStintDate } from "@/lib/stats/career";
 
 /** "12 Aug 2026 – 16 Nov 2026", or "Since 16 Nov 2026" for the current club. */
@@ -45,13 +45,7 @@ export function CareerTimeline({ career }: { career: CareerStint[] }) {
               }`}
             >
               {stint.club.crestUrl ? (
-                <Image
-                  src={stint.club.crestUrl}
-                  alt=""
-                  width={72}
-                  height={72}
-                  className="h-9 w-9 object-contain"
-                />
+                <ClubCrest team={stint.club} width={72} className="h-9 w-9" />
               ) : (
                 <span className="font-display font-bold">{stint.club.code}</span>
               )}

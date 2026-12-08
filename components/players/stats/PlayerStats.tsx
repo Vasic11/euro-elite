@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { getPlayerGames } from "@/lib/data/games";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { type PlayerGameLine, seasonRows, statRow } from "@/lib/stats/boxScore";
@@ -76,15 +76,7 @@ export async function PlayerGameLog({ code }: { code: string }) {
                   aria-label={`${g.opponent.name}: club page`}
                   className="group/opp pointer-events-auto relative z-10 -my-1 flex items-center gap-2 rounded-sm py-1 pr-1 hover:text-accent-ink"
                 >
-                  {g.opponent.crestUrl && (
-                    <Image
-                      src={g.opponent.crestUrl}
-                      alt=""
-                      width={44}
-                      height={44}
-                      className="h-[22px] w-[22px] object-contain"
-                    />
-                  )}
+                  <ClubCrest team={g.opponent} width={44} className="h-[22px] w-[22px]" />
                   {/* TV code on a phone, so the sticky column leaves room for the stats */}
                   <abbr title={g.opponent.name} className="no-underline sm:hidden">
                     {g.opponentTvCode}

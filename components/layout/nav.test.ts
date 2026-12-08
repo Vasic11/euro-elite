@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+
+import { SECTIONS, activeSection, matchesPrefix } from "./nav";
+
+const section = (path: string) => {
+  const i = activeSection(path);
+  return i == null ? null : SECTIONS[i].id;
+};
+
+describe("activeSection", () => {
+  it("marks home only on the home page itself", () => {
+    expect(section("/")).toBe("home");
+    expect(section("/unknown")).toBeNull();
+  });
+
+  it("puts every game route under Games", () => {
+    expect(section("/games")).toBe("games");
+    expect(section("/games/round/3")).toBe("games");
+    expect(section("/games/team/par")).toBe("games");
+    expect(section("/games/123")).toBe("games");
+  });
+
+  it("puts players, teams, standings and the MVP race under Stats", () => {
+    for (const path of [
+      "/stats",
+      "/players",
+      "/players/012948",
+      "/teams",
+      "/teams/par/schedule",
+      "/standings",
+      "/mvp",
+      "/mvp/2026-11",
+    ]) {
+      expect(section(path)).toBe("stats");
+    }
+  });
+
+  it("knows the new pages", () => {
+    expect(section("/fantasy")).toBe("fantasy");
+    expect(section("/more")).toBe("more");
+  });
+});
+
+describe("matchesPrefix", () => {
+  it("matches whole path segments only", () => {
+    expect(matchesPrefix("/games", "/games")).toBe(true);
+    expect(matchesPrefix("/games/1", "/games")).toBe(true);
+    expect(matchesPrefix("/gamesx", "/games")).toBe(false);
+    expect(matchesPrefix("/more-stuff", "/more")).toBe(false);
+  });
+});

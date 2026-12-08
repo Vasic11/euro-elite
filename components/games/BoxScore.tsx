@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { StatTable } from "@/components/players/stats/StatTable";
 import { clubColor } from "@/lib/euroleague/clubColors";
 import { splitName } from "@/lib/euroleague/format";
@@ -52,15 +52,7 @@ export function BoxScore({
           className="h-8 w-1.5 rounded-full"
           style={{ backgroundColor: clubColor(team.code) }}
         />
-        {team.crestUrl && (
-          <Image
-            src={team.crestUrl}
-            alt=""
-            width={64}
-            height={64}
-            className="h-8 w-8 object-contain"
-          />
-        )}
+        <ClubCrest team={team} width={64} className="h-8 w-8" />
         <h2 className="font-display text-2xl leading-none font-extrabold uppercase">
           <Link
             href={`/teams/${team.code.toLowerCase()}`}

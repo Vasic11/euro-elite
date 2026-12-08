@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { CareerTimeline } from "@/components/players/CareerTimeline";
 import { PlayerForm, PlayerFormSkeleton } from "@/components/players/form/PlayerForm";
 import { MissedGameBadge } from "@/components/players/MissedGameBadge";
@@ -86,15 +86,7 @@ export default async function PlayerPage({ params }: Props) {
               {last}
             </h1>
             <p className="mt-3 flex items-center gap-2 font-semibold">
-              {player.team.crestUrl && (
-                <Image
-                  src={player.team.crestUrl}
-                  alt=""
-                  width={56}
-                  height={56}
-                  className="h-7 w-7 object-contain"
-                />
-              )}
+              <ClubCrest team={player.team} width={56} className="h-7 w-7" />
               <Link
                 href={`/teams/${player.team.code.toLowerCase()}`}
                 className="hover:text-accent-ink hover:underline"

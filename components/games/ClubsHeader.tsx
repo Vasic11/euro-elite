@@ -1,5 +1,4 @@
-import Image from "next/image";
-
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { clubColor } from "@/lib/euroleague/clubColors";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
@@ -28,16 +27,12 @@ function Club({ team, align }: { team: TeamSummary; align: "left" | "right" }) {
         className="h-10 w-1.5 shrink-0 rounded-full sm:h-14"
         style={{ backgroundColor: clubColor(team.code) }}
       />
-      {team.crestUrl && (
-        <Image
-          src={team.crestUrl}
-          alt=""
-          width={64}
-          height={64}
-          sizes="(min-width: 640px) 64px, 48px"
-          className="size-12 shrink-0 object-contain sm:size-16"
-        />
-      )}
+      <ClubCrest
+        team={team}
+        width={64}
+        sizes="(min-width: 640px) 64px, 48px"
+        className="size-12 sm:size-16"
+      />
       <span className="min-w-0">
         <span className="block text-xs font-semibold tracking-wide text-ink-muted uppercase">
           {align === "left" ? "Home" : "Away"}

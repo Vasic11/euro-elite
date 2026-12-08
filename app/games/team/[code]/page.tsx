@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { GameList } from "@/components/games/GameList";
 import { GamesFilters } from "@/components/games/GamesFilters";
 import {
@@ -54,15 +54,7 @@ export default async function TeamGamesPage({ params }: Props) {
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex items-center gap-4">
-          {team.crestUrl && (
-            <Image
-              src={team.crestUrl}
-              alt=""
-              width={96}
-              height={96}
-              className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14"
-            />
-          )}
+          <ClubCrest team={team} width={96} className="h-12 w-12 sm:h-14 sm:w-14" />
           <h1 className="font-display text-5xl leading-none font-extrabold uppercase sm:text-6xl">
             {team.shortName}
           </h1>

@@ -1,59 +1,76 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
+import { playerHref } from "@/components/players/PlayerCard";
 import { formatStat } from "@/lib/euroleague/format";
 import type { Player } from "@/lib/euroleague/types";
-import { LEADER_CATEGORIES, leadersFor } from "@/lib/stats/leaders";
-import { playerHref } from "@/components/players/PlayerCard";
+import { LEADER_CATEGORIES, type LeaderCategory, leadersFor } from "@/lib/stats/leaders";
 
-/** Top 3 u svakoj kategoriji. Rang je stvarni redosled, pa ima smisla da bude numerisan. */
+import { LeaderSwitch } from "./LeaderSwitch";
+
+/** Home order, with the short chip labels used below `lg`. */
+const HOME_CATEGORIES: { key: LeaderCategory["key"]; short: string }[] = [
+  { key: "points", short: "PTS" },
+  { key: "rebounds", short: "REB" },
+  { key: "assists", short: "AST" },
+  { key: "pir", short: "PIR" },
+  { key: "steals", short: "STL" },
+  { key: "blocks", short: "BLK" },
+];
+
+/**
+ * Top 5 in six categories (`leadersFor`, from the players the page already
+ * has). Every list is rendered here; `LeaderSwitch` shows all six as a 3 × 2
+ * grid from `lg` and one at a time, picked with chips, below it. The rank is
+ * the real order, so the rows are numbered.
+ */
 export function SeasonLeaders({ players }: { players: Player[] }) {
+  const categories = HOME_CATEGORIES.map(({ key, short }) => {
+    const { label } = LEADER_CATEGORIES.find((c) => c.key === key)!;
+    return {
+      key,
+      label,
+      short,
+      panel: <LeaderList players={leadersFor(players, key, 5)} statKey={key} />,
+    };
+  });
+  return <LeaderSwitch categories={categories} />;
+}
+
+function LeaderList({
+  players,
+  statKey,
+}: {
+  players: Player[];
+  statKey: LeaderCategory["key"];
+}) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {LEADER_CATEGORIES.map((category) => {
-        const leaders = leadersFor(players, category.key);
-        return (
-          <section
-            key={category.key}
-            className="rounded-lg bg-paper p-5 ring-1 ring-line"
+    <ol className="divide-y divide-line">
+      {players.map((p, i) => (
+        <li key={p.code}>
+          <Link
+            href={playerHref(p.code)}
+            className="group flex min-w-0 items-center gap-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <h3 className="font-display text-xl font-bold">{category.label}</h3>
-            <ol className="mt-3 divide-y divide-line">
-              {leaders.map((p, i) => (
-                <li key={p.code}>
-                  <Link
-                    href={playerHref(p.code)}
-                    className="group flex items-center gap-3 py-2.5"
-                  >
-                    <span
-                      className={`w-4 font-display text-lg font-bold ${i === 0 ? "text-accent-ink" : "text-ink-faint"}`}
-                    >
-                      {i + 1}
-                    </span>
-                    {p.team.crestUrl ? (
-                      <Image
-                        src={p.team.crestUrl}
-                        alt=""
-                        width={44}
-                        height={44}
-                        className="h-[22px] w-[22px] object-contain"
-                      />
-                    ) : (
-                      <span className="h-[22px] w-[22px]" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-accent-ink">
-                      {p.name}
-                    </span>
-                    <span className="font-display text-xl font-bold">
-                      {formatStat(p.averages?.[category.key])}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </section>
-        );
-      })}
-    </div>
+            <span
+              className={`w-4 shrink-0 font-display text-lg font-bold ${i === 0 ? "text-accent-ink" : "text-ink-faint"}`}
+            >
+              {i + 1}
+            </span>
+            {p.team.crestUrl ? (
+              <ClubCrest team={p.team} className="size-[22px]" width={44} />
+            ) : (
+              <span className="size-[22px] shrink-0" />
+            )}
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-accent-ink">
+              {p.name}
+            </span>
+            <span className="shrink-0 font-display text-xl font-bold tabular-nums">
+              {formatStat(p.averages?.[statKey])}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }
