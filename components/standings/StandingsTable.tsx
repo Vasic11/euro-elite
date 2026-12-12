@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
+import { STICKY_CELL } from "@/components/ui/tableStyles";
 import {
   formatRecord,
   formatWinPct,
@@ -101,15 +101,26 @@ const RECORD: Column = {
 const FORM: Column = {
   header: "Last 5",
   title: "Last five games, newest on the right",
-  cell: (r) => <FormMarks results={recentForm(r.lastTen)} />,
+  cell: (r) => <FormMarks results={recentForm(r.lastTen)} compact />,
 };
 
 const COMPACT: Column[] = [RECORD, FORM];
 
 /**
+ * Side padding of a number column (`NUM_CELL` without its `px-2`). The compact table is tighter, so on a
+ * 320px phone its club names keep as much room as possible.
+ */
+function numPadding(compact: boolean, last: boolean): string {
+  if (compact) return last ? "pr-3 pl-1" : "px-1.5";
+  return last ? "px-2 pr-4" : "px-2";
+}
+
+/**
  * League table. The club column stays put on a phone while the numbers scroll
  * sideways. A solid line under 6th marks the playoff places, a dashed one under
- * 10th the play-in. `compact` (home page) keeps only W-L and the last five,
+ * 10th the play-in. `compact` (home page, games pages) keeps only W-L and the
+ * last five, with the change of place under the rank; it has fixed columns and
+ * never scrolls sideways; under 360px it drops the crests so names stay whole.
  * `highlight` marks one club.
  */
 export function StandingsTable({
@@ -131,15 +142,29 @@ export function StandingsTable({
       {/* relative: keeps the absolutely positioned sr-only text inside the scroller,
           otherwise it escapes and widens the page */}
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+        <table
+          className={`w-full border-separate border-spacing-0 text-sm ${
+            compact ? "table-fixed" : "min-w-max"
+          }`}
+        >
           <caption className="sr-only">
             Regular season standings. Places 1-6 go to the playoffs, 7-10 to the play-in.
           </caption>
+          {compact && (
+            <colgroup>
+              <col />
+              {/* "12-3" / five 16px marks: the club column takes the rest */}
+              <col className="w-12" />
+              <col className="w-[6.5rem] max-[359px]:w-[5.75rem]" />
+            </colgroup>
+          )}
           <thead className="font-display text-[13px] font-semibold text-ink-muted">
             <tr>
               <th
                 scope="col"
-                className={`${STICKY_CELL} border-b border-line bg-paper py-2.5 pr-3 pl-4 text-left`}
+                className={`${STICKY_CELL} border-b border-line bg-paper py-2.5 text-left ${
+                  compact ? "pr-2 pl-3" : "pr-3 pl-4"
+                }`}
               >
                 Club
               </th>
@@ -147,9 +172,10 @@ export function StandingsTable({
                 <th
                   key={c.header}
                   scope="col"
-                  className={`border-b border-line px-2 py-2.5 text-right ${
-                    i === columns.length - 1 ? "pr-4" : ""
-                  }`}
+                  className={`border-b border-line py-2.5 text-right ${numPadding(
+                    compact,
+                    i === columns.length - 1,
+                  )}`}
                 >
                   <abbr title={c.title} className="no-underline">
                     {c.header}
@@ -178,23 +204,46 @@ export function StandingsTable({
                 <tr key={row.team.code} className="group/row">
                   <th
                     scope="row"
-                    className={`${STICKY_CELL} ${line} ${background} py-2 pr-3 pl-4 text-left font-normal`}
+                    className={`${STICKY_CELL} ${line} ${background} py-2 text-left font-normal ${
+                      compact ? "pr-2 pl-3" : "pr-3 pl-4"
+                    }`}
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="w-5 text-right font-display text-lg font-bold text-ink-muted tabular-nums">
-                        {rank}
-                      </span>
-                      {!compact && <RankChange change={row.change} />}
+                    <span
+                      className={`flex min-w-0 items-center ${compact ? "gap-1.5" : "gap-2"}`}
+                    >
+                      {compact ? (
+                        // The change of place sits under the rank: no extra width
+                        <span className="flex w-5 shrink-0 flex-col items-center gap-0.5">
+                          <span className="font-display text-base leading-none font-bold text-ink-muted tabular-nums">
+                            {rank}
+                          </span>
+                          <RankChange change={row.change} compact />
+                        </span>
+                      ) : (
+                        <>
+                          <span className="w-5 text-right font-display text-lg font-bold text-ink-muted tabular-nums">
+                            {rank}
+                          </span>
+                          <RankChange change={row.change} />
+                        </>
+                      )}
                       <Link
                         href={`/teams/${row.team.code.toLowerCase()}`}
-                        className={`flex items-center gap-2 hover:text-accent-ink ${
-                          isHighlighted ? "font-bold" : "font-semibold"
-                        }`}
+                        title={compact ? row.team.name : undefined}
+                        className={`flex min-w-0 items-center hover:text-accent-ink ${
+                          compact ? "gap-1.5" : "gap-2"
+                        } ${isHighlighted ? "font-bold" : "font-semibold"}`}
                       >
-                        <ClubCrest team={row.team} width={48} className="h-6 w-6" />
+                        <ClubCrest
+                          team={row.team}
+                          width={48}
+                          // Under 360px (a 320px phone) the compact table drops the crest and
+                          // shrinks the form marks, so every short name fits uncut
+                          className={compact ? "size-5 max-[359px]:hidden" : "size-6"}
+                        />
                         {/* Full name on a wide screen, short in the compact table and on a phone */}
                         {compact ? (
-                          row.team.shortName
+                          <span className="min-w-0 truncate">{row.team.shortName}</span>
                         ) : (
                           <>
                             <span className="hidden lg:inline">{row.team.name}</span>
@@ -207,9 +256,9 @@ export function StandingsTable({
                   {columns.map((c, j) => (
                     <td
                       key={c.header}
-                      className={`${NUM_CELL} ${line} ${
+                      className={`py-2.5 text-right whitespace-nowrap tabular-nums ${numPadding(compact, j === columns.length - 1)} ${line} ${
                         isHighlighted ? "bg-accent-soft" : "group-hover/row:bg-canvas"
-                      } ${c.className ?? ""} ${j === columns.length - 1 ? "pr-4" : ""}`}
+                      } ${c.className ?? ""}`}
                     >
                       {c.cell(row)}
                     </td>
@@ -226,11 +275,21 @@ export function StandingsTable({
 }
 
 /** Places gained or lost since the previous round. */
-function RankChange({ change }: { change: number | null }) {
-  if (change == null) return <span className="w-7" aria-hidden />;
+function RankChange({
+  change,
+  compact = false,
+}: {
+  change: number | null;
+  /** Tiny, under the rank (compact table). */
+  compact?: boolean;
+}) {
+  // null: no previous round to compare with (round 1)
+  if (change == null) return compact ? null : <span className="w-7" aria-hidden />;
   if (change === 0) {
     return (
-      <span className="w-7 text-center text-xs text-ink-faint">
+      <span
+        className={`text-center text-ink-faint ${compact ? "text-[10px] leading-none" : "w-7 text-xs"}`}
+      >
         <span aria-hidden>–</span>
         <span className="sr-only">No change since the previous round</span>
       </span>
@@ -240,11 +299,15 @@ function RankChange({ change }: { change: number | null }) {
   const places = Math.abs(change);
   return (
     <span
-      className={`flex w-7 items-center gap-0.5 text-xs font-semibold tabular-nums ${
-        up ? "text-win" : "text-loss"
-      }`}
+      className={`flex items-center gap-0.5 font-semibold tabular-nums ${
+        compact ? "text-[10px] leading-none" : "w-7 text-xs"
+      } ${up ? "text-win" : "text-loss"}`}
     >
-      <svg viewBox="0 0 8 8" className="h-2 w-2 fill-current" aria-hidden>
+      <svg
+        viewBox="0 0 8 8"
+        className={`fill-current ${compact ? "size-1.5" : "size-2"}`}
+        aria-hidden
+      >
         <path d={up ? "M4 1l3.5 6h-7z" : "M4 7L.5 1h7z"} />
       </svg>
       <span aria-hidden>{places}</span>
@@ -270,18 +333,25 @@ function ZoneLegend() {
   );
 }
 
-function FormMarks({ results }: { results: Result[] }) {
+function FormMarks({
+  results,
+  compact = false,
+}: {
+  results: Result[];
+  /** 16px marks, so the compact table fits a 320px phone. */
+  compact?: boolean;
+}) {
   if (results.length === 0) return <span className="text-ink-faint">–</span>;
   return (
-    <span className="inline-flex gap-[3px] align-middle">
+    <span className={`inline-flex align-middle ${compact ? "gap-0.5" : "gap-[3px]"}`}>
       {results.map((r, i) => (
         <span
           key={i}
           aria-hidden
           // Solid marks, white letter: form-win / form-loss keep 4.5:1 in both themes.
-          className={`flex size-5 items-center justify-center rounded-[4px] font-display text-[13px] leading-none font-bold text-white ${
-            r === "W" ? "bg-form-win" : "bg-form-loss"
-          }`}
+          className={`flex items-center justify-center rounded-[4px] font-display leading-none font-bold text-white ${
+            compact ? "size-4 text-[11px] max-[359px]:size-3.5" : "size-5 text-[13px]"
+          } ${r === "W" ? "bg-form-win" : "bg-form-loss"}`}
         >
           {r}
         </span>
