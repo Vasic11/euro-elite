@@ -1,6 +1,11 @@
 import Image from "next/image";
 
-import { crestScale, needsDarkPlate } from "@/lib/euroleague/crests";
+import {
+  crestClipped,
+  crestScale,
+  crestTransform,
+  needsDarkPlate,
+} from "@/lib/euroleague/crests";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 /** Plate diameter relative to the crest box. */
@@ -16,6 +21,8 @@ const PLATE = 1.12;
  *   plate in the dark theme only; every other crest has none.
  * - Some crest images have a lot of empty space: `crestScale` enlarges those
  *   with a transform, inside the same box, so the layout never moves.
+ * - A crest whose mark is off-center (`CREST_FOCUS`: Milano) is moved so the
+ *   mark is in the middle, and the box clips the rest (the wordmark).
  *
  * Decorative by default (the club's name is next to it); `labelled` gives it
  * the club's name as alt text. Nothing when the club has no crest. Crests on
@@ -44,9 +51,12 @@ export function ClubCrest({
 }) {
   if (!team.crestUrl) return null;
   const scale = crestScale(team.code);
+  const transform = crestTransform(team.code);
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center ${
+        crestClipped(team.code) ? "overflow-hidden" : ""
+      } ${className}`}
     >
       {/* Dark crests only, dark theme only (transparent in the light one); the
           plate grows with an enlarged crest so the crest never spills off it */}
@@ -65,7 +75,7 @@ export function ClubCrest({
         sizes={sizes}
         priority={priority}
         className="relative size-full object-contain"
-        style={scale === 1 ? undefined : { transform: `scale(${scale})` }}
+        style={transform ? { transform } : undefined}
       />
     </span>
   );

@@ -121,8 +121,9 @@ head) are one static page, every panel rendered on the server and
 `GameTabs` only toggling which is visible (active tab in the URL hash, e.g.
 `#h2h`; `GameTabLink` opens a tab from inside a panel); the
 pre-game overview (`getGamePreview`) is computed from the season entry only; the games index `/games`,
-`/games/round/[n]`, `/games/team/[code]` reads only the season entry;
-`/games/round/[n]` keeps `dynamicParams` on so rounds added later render,
+`/games/round/[n]`, `/games/date/[day]` (Belgrade `dayKey`, "By date" opens the
+first game day >= today), `/games/team/[code]` reads only the season entry;
+`/games/round/[n]` and `/games/date/[day]` keep `dynamicParams` on so rounds/days added later render,
 param checked against the schedule → `notFound()`; `/teams/[code]` (+ tabs)
 and `/games/team/[code]` have `dynamicParams = false`, so an unknown club is a
 404 without reading anything) → `lib/data/*`

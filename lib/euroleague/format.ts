@@ -126,6 +126,47 @@ export function formatGameDate(iso: string): string {
   return formatWithShortMonth(gameDateFormat, new Date(iso));
 }
 
+const dayKeyFormat = new Intl.DateTimeFormat("en-GB", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: DISPLAY_TIME_ZONE,
+});
+
+/**
+ * The Belgrade calendar day of a moment as "yyyy-mm-dd", the key of the
+ * games-by-date pages: a game at 23:30 UTC in winter is already the next day.
+ */
+export function dayKey(moment: string | Date): string {
+  const parts = dayKeyFormat.formatToParts(new Date(moment));
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+const dayLabelFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** "2026-12-10" (a `dayKey`) -> "Thu 10 Dec". */
+export function formatDayLabel(key: string): string {
+  // Noon UTC of that day: the same calendar day in every time zone.
+  return formatWithShortMonth(dayLabelFormat, new Date(`${key}T12:00:00Z`));
+}
+
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: DISPLAY_TIME_ZONE,
+});
+
+/** "2026-12-10T19:30:00Z" -> "20:30" (Belgrade time). */
+export function formatTime(iso: string): string {
+  return timeFormat.format(new Date(iso));
+}
+
 const dayMonthFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",

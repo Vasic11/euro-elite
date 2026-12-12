@@ -65,8 +65,9 @@ app/                          rute (svaki folder = URL)
   more/page.tsx               /more             tema, o projektu, izvor podataka, napomena
   players/page.tsx            /players          svi igrači + filteri
   players/[code]/page.tsx     /players/:code    profil igrača
-  games/page.tsx              /games            tekuće kolo (u toku ili sledeće)
-  games/round/[n]/page.tsx    /games/round/12   jedno kolo (strelice, izbor kola i tima)
+  games/page.tsx              /games            tekuće kolo (poslednje završeno, ili sledeće kad počne)
+  games/round/[n]/page.tsx    /games/round/12   jedno kolo: ‹ Round 12 ▾ ›, utakmice po danima
+  games/date/[day]/page.tsx   /games/date/2026-12-10  utakmice jednog dana (Beograd); By date otvara prvi dan >= danas
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
   games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Team stats
                                                 (#box-score u URL-u); pre utakmice samo Overview (poređenje timova)
@@ -85,17 +86,19 @@ components/
                               (telefon: 5 sekcija, klizna pilula samo transform-om), Footer, Logo,
                               nav.ts (sekcije i koja ruta pripada kojoj, testovi), tema (ThemeToggle,
                               ThemePicker, theme.ts sa theme-color)
-  home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru), RoundGames,
+  home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
-  games/                      GameRow (ceo red je link na utakmicu), GameList, GameHeader, BoxScore,
-                              RoundView (jedno kolo), GamesFilters (izbor kola/tima = navigacija na statičan URL),
+  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
+                              GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
+                              PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
+                              GameRow / GameList (stari red: /standings, /teams), GameHeader, BoxScore,
                               GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u), Periods, TeamStats
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle), LeaderRows
   teams/TeamAccordion.tsx
-  ui/                         opšte komponente: Dropdown, StatTile, CountUp
+  ui/                         opšte komponente: Dropdown, Segmented, SegmentedNav (Segmented od linkova), StatTile, CountUp
 
 lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
@@ -104,7 +107,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   home.ts                     getHomeRounds(), getPlayerOfTheRound() (postojeći game-v3 unosi poslednjeg kola)
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
-  rounds.ts                   kola i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
+  rounds.ts                   kola, dani i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
   mvp.ts                      getMonthRace(), getSeasonRace(): MVP rang liste (MVP zapis + sezonski keš)
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora

@@ -2,16 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { GameList } from "@/components/games/GameList";
-import { GamesFilters } from "@/components/games/GamesFilters";
-import {
-  getCurrentRound,
-  getRoundOptions,
-  getScheduleTeams,
-  getTeamSeason,
-} from "@/lib/data/rounds";
-import { getStandings } from "@/lib/data/standings";
-import { rankMap } from "@/lib/stats/standings";
+import { GamesShell } from "@/components/games/GamesShell";
+import { MatchList } from "@/components/games/MatchList";
+import { getScheduleTeams, getTeamSeason } from "@/lib/data/rounds";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -41,59 +34,43 @@ export default async function TeamGamesPage({ params }: Props) {
   const data = await getTeamSeason((await params).code);
   if (!data) notFound();
 
-  const [rounds, teams, standings, current] = await Promise.all([
-    getRoundOptions(),
-    getScheduleTeams(),
-    getStandings(),
-    getCurrentRound(),
-  ]);
   const { team, games } = data;
-  const code = team.code.toLowerCase();
   const played = games.filter((g) => g.played);
   const upcoming = games.filter((g) => !g.played);
-  const ranks = rankMap(standings);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3">
-        <div className="flex items-center gap-4">
-          <ClubCrest team={team} width={96} className="h-12 w-12 sm:h-14 sm:w-14" />
-          <h1 className="font-display text-5xl leading-none font-extrabold uppercase sm:text-6xl">
-            {team.shortName}
-          </h1>
-        </div>
-        <p className="text-ink-muted">
-          {games.length} games this season, {played.length} played, {upcoming.length} to
-          go
-        </p>
-      </header>
-
-      <GamesFilters
-        rounds={rounds}
-        teams={teams.map((t) => ({ code: t.code.toLowerCase(), name: t.shortName }))}
-        round={null}
-        team={code}
-        currentRound={current?.round ?? null}
-      />
-
+    <GamesShell
+      view="team"
+      team={team.code}
+      heading={
+        <header className="space-y-2">
+          {/* gap-4: an enlarged crest (CREST_SCALE, Milano) stays clear of the name */}
+          <div className="flex min-w-0 items-center gap-4">
+            <ClubCrest team={team} width={96} className="size-11" />
+            <h1 className="min-w-0 truncate font-display text-4xl leading-none font-extrabold uppercase">
+              {team.shortName}
+            </h1>
+          </div>
+          <p className="text-sm text-ink-muted">
+            {games.length} games this season · {played.length} played · {upcoming.length}{" "}
+            to go
+          </p>
+        </header>
+      }
+    >
       {upcoming.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-2xl font-extrabold uppercase">Upcoming</h2>
-          <GameList games={upcoming} highlight={team.code} empty="" ranks={ranks} />
+        <section className="space-y-2">
+          <h2 className="font-display text-xl font-extrabold uppercase">Upcoming</h2>
+          <MatchList games={upcoming} showDate highlight={team.code} />
         </section>
       )}
 
       {played.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-2xl font-extrabold uppercase">Results</h2>
-          <GameList
-            games={played.toReversed()}
-            highlight={team.code}
-            empty=""
-            ranks={ranks}
-          />
+        <section className="space-y-2">
+          <h2 className="font-display text-xl font-extrabold uppercase">Results</h2>
+          <MatchList games={played.toReversed()} showDate highlight={team.code} />
         </section>
       )}
-    </div>
+    </GamesShell>
   );
 }

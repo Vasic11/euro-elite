@@ -188,3 +188,14 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Thin scrollbar in the theme's colors, for scrolling menus (round, day and
+ * club pickers): the default bar is wide and grey and its square ends stick
+ * out of the rounded corners. Only the look changes, so the list still
+ * scrolls with a wheel, touch and the keyboard (Tab through its links).
+ */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--faint) 55%, transparent) transparent;
+}
