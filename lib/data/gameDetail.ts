@@ -3,7 +3,6 @@ import "server-only";
 import { cache } from "react";
 
 import { getGameFromDb } from "@/lib/db/queries";
-import { lastCompletedRound } from "@/lib/stats/game";
 
 import type { GameDetail } from "./types";
 import { getSeason } from "./season";
@@ -30,9 +29,4 @@ export const getGame = cache(async (code: string): Promise<GameDetail | null> =>
 export async function getPlayedGameCodes(): Promise<string[]> {
   const { schedule } = await getSeason();
   return schedule.filter((g) => g.played).map((g) => String(g.gameCode));
-}
-
-/** The games of the last round in which every game is played. */
-export async function getLastRound() {
-  return lastCompletedRound((await getSeason()).schedule);
 }

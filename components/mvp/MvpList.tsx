@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import type { MvpEntry } from "@/lib/data/mvp";
 import { formatStat, ordinal } from "@/lib/euroleague/format";
@@ -80,15 +80,7 @@ function Row({
           <span
             className={`flex min-w-0 items-center gap-1.5 ${detailed ? "basis-full" : ""}`}
           >
-            {entry.team.crestUrl && (
-              <Image
-                src={entry.team.crestUrl}
-                alt=""
-                width={44}
-                height={44}
-                className="h-[18px] w-[18px] object-contain"
-              />
-            )}
+            <ClubCrest team={entry.team} width={44} className="h-[18px] w-[18px]" />
             <span className="truncate">{entry.team.shortName}</span>
           </span>
           {stats(entry, kind, detailed).map((s) => (

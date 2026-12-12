@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { formatStat, POSITION_LABEL, splitName } from "@/lib/euroleague/format";
 import type { Player, TeamSummary } from "@/lib/euroleague/types";
 
@@ -62,15 +62,7 @@ export function PlayerCard({
             {last}
           </h3>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-muted">
-            {player.team.crestUrl && (
-              <Image
-                src={player.team.crestUrl}
-                alt=""
-                width={36}
-                height={36}
-                className="h-[18px] w-[18px] object-contain"
-              />
-            )}
+            <ClubCrest team={player.team} width={36} className="h-[18px] w-[18px]" />
             {player.team.shortName}
             {player.previousClub && <PreviousClub club={player.previousClub} />}
           </p>
@@ -104,12 +96,11 @@ function PreviousClub({ club }: { club: TeamSummary }) {
         />
       </svg>
       {club.crestUrl ? (
-        <Image
-          src={club.crestUrl}
-          alt={`from ${club.shortName}`}
+        <ClubCrest
+          team={club}
           width={28}
-          height={28}
-          className="h-3.5 w-3.5 object-contain opacity-80"
+          alt={`from ${club.shortName}`}
+          className="h-3.5 w-3.5 opacity-80"
         />
       ) : (
         <span className="text-xs">{club.shortName}</span>

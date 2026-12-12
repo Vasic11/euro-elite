@@ -58,7 +58,11 @@ preimenovanje u istom PR-u).
 
 ```
 app/                          rute (svaki folder = URL)
-  page.tsx                    /                 Scouting Hub
+  page.tsx                    /                 naslovna: kolo (poslednje/sledeće), Player of the round,
+                                                MVP trka (mesec/sezona), skraćena tabela, lideri sezone
+  stats/page.tsx              /stats            čvorište statistike (Players, Teams, Standings, MVP race)
+  fantasy/page.tsx            /fantasy          "Coming soon"
+  more/page.tsx               /more             tema, o projektu, izvor podataka, napomena
   players/page.tsx            /players          svi igrači + filteri
   players/[code]/page.tsx     /players/:code    profil igrača
   games/page.tsx              /games            tekuće kolo (u toku ili sledeće)
@@ -77,8 +81,12 @@ app/                          rute (svaki folder = URL)
   loading.tsx, error.tsx, not-found.tsx
 
 components/
-  layout/Navbar.tsx           navigacija (aktivni tab prema URL-u)
-  home/                       FeaturedPlayer, SeasonLeaders, ClubStrip, MvpRace (top 3 meseca i sezone)
+  layout/                     okvir: SiteHeader (gore; od md meni sa Stats ▾ = StatsMenu), BottomNav
+                              (telefon: 5 sekcija, klizna pilula samo transform-om), Footer, Logo,
+                              nav.ts (sekcije i koja ruta pripada kojoj, testovi), tema (ThemeToggle,
+                              ThemePicker, theme.ts sa theme-color)
+  home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru), RoundGames,
+                              PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
   players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
   players/form/               forma: PlayerForm (server), FormSection, PirChart
@@ -92,7 +100,8 @@ components/
 lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
   games.ts                    getPlayerGameLog(): utakmice igrača
-  gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša), getLastRound()
+  gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša)
+  home.ts                     getHomeRounds(), getPlayerOfTheRound() (postojeći game-v3 unosi poslednjeg kola)
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   rounds.ts                   kola i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša

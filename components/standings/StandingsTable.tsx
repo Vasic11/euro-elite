@@ -1,10 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
 import {
   formatRecord,
   formatWinPct,
+  recentForm,
   type Result,
   type StandingRow,
 } from "@/lib/stats/standings";
@@ -88,12 +89,27 @@ const FULL: Column[] = [
     cell: (r) => lastTen(r.lastTen),
   },
 ];
-const COMPACT: Column[] = [W, L, DIFF];
+/** "7-3" in one column, for the compact table. */
+const RECORD: Column = {
+  header: "W-L",
+  title: "Wins and losses",
+  cell: (r) => formatRecord(r),
+  className: "font-display text-base font-bold",
+};
+
+/** Last five results as small W/L marks, the newest on the right. */
+const FORM: Column = {
+  header: "Last 5",
+  title: "Last five games, newest on the right",
+  cell: (r) => <FormMarks results={recentForm(r.lastTen)} />,
+};
+
+const COMPACT: Column[] = [RECORD, FORM];
 
 /**
  * League table. The club column stays put on a phone while the numbers scroll
  * sideways. A solid line under 6th marks the playoff places, a dashed one under
- * 10th the play-in. `compact` (home page) keeps only W, L and +/-,
+ * 10th the play-in. `compact` (home page) keeps only W-L and the last five,
  * `highlight` marks one club.
  */
 export function StandingsTable({
@@ -112,7 +128,9 @@ export function StandingsTable({
 
   return (
     <div className="overflow-hidden rounded-lg bg-paper ring-1 ring-line">
-      <div className="overflow-x-auto overscroll-x-contain">
+      {/* relative: keeps the absolutely positioned sr-only text inside the scroller,
+          otherwise it escapes and widens the page */}
+      <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <caption className="sr-only">
             Regular season standings. Places 1-6 go to the playoffs, 7-10 to the play-in.
@@ -173,15 +191,7 @@ export function StandingsTable({
                           isHighlighted ? "font-bold" : "font-semibold"
                         }`}
                       >
-                        {row.team.crestUrl && (
-                          <Image
-                            src={row.team.crestUrl}
-                            alt=""
-                            width={48}
-                            height={48}
-                            className="h-6 w-6 object-contain"
-                          />
-                        )}
+                        <ClubCrest team={row.team} width={48} className="h-6 w-6" />
                         {/* Full name on a wide screen, short in the compact table and on a phone */}
                         {compact ? (
                           row.team.shortName
@@ -257,5 +267,28 @@ function ZoneLegend() {
         Play-in (7-10)
       </span>
     </p>
+  );
+}
+
+function FormMarks({ results }: { results: Result[] }) {
+  if (results.length === 0) return <span className="text-ink-faint">–</span>;
+  return (
+    <span className="inline-flex gap-[3px] align-middle">
+      {results.map((r, i) => (
+        <span
+          key={i}
+          aria-hidden
+          // Solid marks, white letter: form-win / form-loss keep 4.5:1 in both themes.
+          className={`flex size-5 items-center justify-center rounded-[4px] font-display text-[13px] leading-none font-bold text-white ${
+            r === "W" ? "bg-form-win" : "bg-form-loss"
+          }`}
+        >
+          {r}
+        </span>
+      ))}
+      <span className="sr-only">
+        {`${results.map((r) => (r === "W" ? "win" : "loss")).join(", ")} (newest last)`}
+      </span>
+    </span>
   );
 }

@@ -9,6 +9,7 @@ import {
   formatRecord,
   formatWinPct,
   nextRound,
+  recentForm,
   regulationPoints,
   teamGames,
 } from "./standings";
@@ -131,6 +132,22 @@ describe("computeStandings", () => {
     );
     const a = computeStandings(games).find((r) => r.team.code === "A")!;
     expect(a.lastTen).toEqual(["W", "L", "W", "L", "W", "L", "W", "L", "W", "L"]);
+  });
+
+  it("gives the last five results with the newest on the right", () => {
+    // A: W, W, L, W, L, L by date. The schedule is passed newest first, as the
+    // API sends it, so the order must come from the dates.
+    const results = [80, 80, 70, 80, 70, 70];
+    const games = results.map((hs, i) => game(i + 1, "A", "B", hs, 75)).toReversed();
+    const a = computeStandings(games).find((r) => r.team.code === "A")!;
+    expect(recentForm(a.lastTen)).toEqual(["W", "L", "W", "L", "L"]);
+    expect(recentForm(a.lastTen).at(-1)).toBe("L"); // round 6, the newest game
+  });
+
+  it("gives fewer than five results early in the season", () => {
+    const games = [game(1, "A", "B", 80, 75), game(2, "B", "A", 80, 75)];
+    const a = computeStandings(games).find((r) => r.team.code === "A")!;
+    expect(recentForm(a.lastTen)).toEqual(["W", "L"]);
   });
 
   it("includes clubs without a game and has no change before round 2", () => {

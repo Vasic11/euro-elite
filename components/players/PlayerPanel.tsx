@@ -20,7 +20,8 @@ export function PlayerPanel({
   priority = false,
   decorative = false,
 }: {
-  player: Player;
+  /** Only what the panel draws, so a player who left the league fits too. */
+  player: Pick<Player, "name" | "imageUrl" | "jerseyNumber" | "team">;
   sizes: string;
   size?: "card" | "hero";
   priority?: boolean;

@@ -3,9 +3,10 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 import {
-  applyThemeChoice,
+  chooseTheme,
   readThemeChoice,
-  THEME_STORAGE_KEY,
+  subscribeTheme,
+  syncThemeColor,
   type ThemeChoice,
 } from "./theme";
 
@@ -14,23 +15,6 @@ const NEXT: Record<ThemeChoice, ThemeChoice> = {
   light: "dark",
   dark: "system",
 };
-const CHANGE_EVENT = "themechange";
-
-function subscribe(onChange: () => void) {
-  // `storage` fires in other tabs; our own event covers this tab.
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === THEME_STORAGE_KEY || event.key === null) {
-      applyThemeChoice(readThemeChoice());
-      onChange();
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(CHANGE_EVENT, onChange);
-  };
-}
 
 /**
  * One round button that cycles system → light → dark. The server cannot know the
@@ -41,16 +25,19 @@ function subscribe(onChange: () => void) {
  */
 export function ThemeToggle() {
   const choice = useSyncExternalStore<ThemeChoice | null>(
-    subscribe,
+    subscribeTheme,
     readThemeChoice,
     () => null,
   );
 
   // In development Strict Mode remounts <html> and drops the attribute the inline
-  // script set; put it back before paint. A no-op in production.
+  // script set; put it back before paint. A no-op in production. The theme-color
+  // meta tags are rendered by Next after the inline script, so a stored choice is
+  // applied to them here (the header is on every page).
   useLayoutEffect(() => {
     const stored = readThemeChoice();
     if (stored !== "system") document.documentElement.setAttribute("data-theme", stored);
+    syncThemeColor(stored);
   }, []);
 
   const label = choice ? `Theme: ${choice}. Switch to ${NEXT[choice]}` : "Theme";
@@ -58,20 +45,18 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      onClick={() => {
-        applyThemeChoice(NEXT[choice ?? readThemeChoice()]);
-        window.dispatchEvent(new Event(CHANGE_EVENT));
-      }}
+      onClick={() => chooseTheme(NEXT[choice ?? readThemeChoice()])}
       aria-label={label}
       title={label}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted ring-1 ring-line transition-colors hover:bg-canvas hover:text-ink sm:h-8 sm:w-8"
+      // 36 px on a phone (a comfortable tap target in the top bar), 32 px on desktop.
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted ring-1 ring-line transition-colors hover:bg-canvas hover:text-ink md:h-8 md:w-8"
     >
       {choice && <ThemeIcon choice={choice} />}
     </button>
   );
 }
 
-function ThemeIcon({ choice }: { choice: ThemeChoice }) {
+export function ThemeIcon({ choice }: { choice: ThemeChoice }) {
   return (
     <svg
       viewBox="0 0 24 24"

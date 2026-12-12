@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { Segmented } from "@/components/ui/Segmented";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import type { StatMode, StatRow } from "@/lib/stats/boxScore";
@@ -61,15 +61,7 @@ export function SeasonStatsTable({
                   href={`/teams/${i.team.code.toLowerCase()}`}
                   className="flex items-center gap-2 font-semibold hover:text-accent-ink hover:underline"
                 >
-                  {i.team.crestUrl && (
-                    <Image
-                      src={i.team.crestUrl}
-                      alt=""
-                      width={44}
-                      height={44}
-                      className="h-[22px] w-[22px] object-contain"
-                    />
-                  )}
+                  <ClubCrest team={i.team} width={44} className="h-[22px] w-[22px]" />
                   {i.team.shortName}
                 </Link>
               ) : (
