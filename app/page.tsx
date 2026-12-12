@@ -2,7 +2,7 @@ import { HomeSection } from "@/components/home/HomeSection";
 import { MvpCard } from "@/components/home/MvpCard";
 import { PanelSwitch, type SwitchPanel } from "@/components/home/PanelSwitch";
 import { PlayerOfRound } from "@/components/home/PlayerOfRound";
-import { RoundGames } from "@/components/home/RoundGames";
+import { MatchList } from "@/components/games/MatchList";
 import { SeasonLeaders } from "@/components/home/SeasonLeaders";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { type HomeRound, getHomeRounds, getPlayerOfTheRound } from "@/lib/data/home";
@@ -38,7 +38,7 @@ export default async function HomePage() {
         href: `/games/round/${r.round}`,
         label: `All ${r.games.length} games`,
       },
-      panel: <RoundGames games={r.games} />,
+      panel: <MatchList games={r.games} showDate />,
     }));
 
   return (

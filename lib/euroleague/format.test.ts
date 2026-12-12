@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  dayKey,
+  formatDayLabel,
   formatDayMonth,
   formatGameDate,
+  formatTime,
   ordinal,
   formatPersonName,
   normalizeForSearch,
@@ -81,6 +84,49 @@ describe("formatDayMonth", () => {
     expect(formatDayMonth("2026-09-29T18:00:00Z")).toBe("29 Sep");
     // 23:30 UTC on 30 Sep is already 1 Oct in Belgrade
     expect(formatDayMonth("2026-09-30T23:30:00Z")).toBe("1 Oct");
+  });
+});
+
+describe("dayKey", () => {
+  it("is the Belgrade calendar day, not the UTC one", () => {
+    expect(dayKey("2026-12-10T19:30:00Z")).toBe("2026-12-10");
+    // 23:30 UTC in winter is 00:30 the next day in Belgrade (UTC+1)
+    expect(dayKey("2026-12-10T23:30:00Z")).toBe("2026-12-11");
+  });
+
+  it("follows the end of summer time (last Sunday of October)", () => {
+    // Sat 24 Oct 2026, still UTC+2: 22:30 UTC is 00:30 on Sunday
+    expect(dayKey("2026-10-24T22:30:00Z")).toBe("2026-10-25");
+    // Sun 25 Oct 2026, now UTC+1: 22:30 UTC is 23:30 the same day
+    expect(dayKey("2026-10-25T22:30:00Z")).toBe("2026-10-25");
+    expect(dayKey("2026-10-25T23:00:00Z")).toBe("2026-10-26");
+  });
+
+  it("follows the start of summer time (last Sunday of March)", () => {
+    // Sat 27 Mar 2027, UTC+1: 22:30 UTC is 23:30 the same day
+    expect(dayKey("2027-03-27T22:30:00Z")).toBe("2027-03-27");
+    // Sun 28 Mar 2027, now UTC+2: 22:30 UTC is 00:30 on Monday
+    expect(dayKey("2027-03-28T22:30:00Z")).toBe("2027-03-29");
+    // 00:30 UTC, before the switch at 01:00 UTC: 01:30 in Belgrade
+    expect(dayKey("2027-03-28T00:30:00Z")).toBe("2027-03-28");
+  });
+
+  it("takes a Date as well", () => {
+    expect(dayKey(new Date("2026-12-12T23:15:00Z"))).toBe("2026-12-13");
+  });
+});
+
+describe("formatDayLabel", () => {
+  it('writes a day key as "Thu 10 Dec"', () => {
+    expect(formatDayLabel("2026-12-10")).toBe("Thu 10 Dec");
+    expect(formatDayLabel("2026-09-29")).toBe("Tue 29 Sep");
+  });
+});
+
+describe("formatTime", () => {
+  it("shows Belgrade time in winter and summer", () => {
+    expect(formatTime("2026-12-10T19:30:00Z")).toBe("20:30");
+    expect(formatTime("2027-04-15T18:00:00Z")).toBe("20:00");
   });
 });
 
