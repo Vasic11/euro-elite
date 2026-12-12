@@ -97,7 +97,7 @@ export function PagerMenu({
           ref={listRef}
           id={id}
           aria-label={menuLabel}
-          className={`absolute top-full z-50 mt-1.5 max-h-80 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-paper p-1.5 shadow-xl ${
+          className={`absolute top-full z-50 mt-1.5 max-h-80 w-64 max-w-[calc(100vw-2rem)] scrollbar-thin overflow-y-auto overscroll-contain rounded-2xl border border-line bg-paper p-1.5 shadow-xl ${
             align === "right" ? "right-0" : "left-1/2 -translate-x-1/2"
           }`}
         >

@@ -84,7 +84,7 @@ function Side({
           highlight ? "font-bold" : weight
         }`}
       >
-        {team.name}
+        {team.shortName}
       </span>
       {score != null && (
         <span
