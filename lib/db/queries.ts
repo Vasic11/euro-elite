@@ -12,6 +12,7 @@ import type {
   SeasonData,
   TeamSquad,
 } from "@/lib/data/types";
+import { type CompactSeason, compactSeason } from "@/lib/data/seasonCache";
 import { SEASON_CODE } from "@/lib/euroleague/config";
 import { formatPersonName } from "@/lib/euroleague/format";
 import { teamSummary } from "@/lib/euroleague/mappers";
@@ -186,9 +187,6 @@ async function loadSquads(schedule: ScheduledGame[]): Promise<TeamSquad[]> {
 }
 
 async function loadSeasonFromDb(): Promise<SeasonData> {
-  // Runs only on a cache miss, and every miss is one Runtime Cache write on
-  // Vercel: this log line is how we count them (Vercel logs, local build).
-  console.info("[cache-miss] season");
   const [clubList, roster, schedule, totals] = await Promise.all([
     loadClubs(),
     loadRoster(),
@@ -384,19 +382,30 @@ export const getMvpFromDb = unstable_cache(loadMvp, ["mvp-v1", SEASON_CODE], {
   tags: [DB_CACHE_TAG],
 });
 
+/** The season in its compact cache form; logs the size like the game entry. */
+async function loadCompactSeason(): Promise<CompactSeason> {
+  const compact = compactSeason(await loadSeasonFromDb());
+  const kb = (JSON.stringify(compact).length / 1024).toFixed(1);
+  console.info(`[cache-miss] season ${kb} KB`);
+  return compact;
+}
+
 /**
- * The whole season from the database as ONE cache entry: ~430 pages render
- * from it without each one querying Neon. No time-based expiry (no
- * `revalidate`): it is refreshed only after a sync that changed rows, via
- * `revalidateTag(DB_CACHE_TAG)`. Pages inherit that, so they stay static too.
+ * The whole season from the database as ONE cache entry: ~650 pages render
+ * from it without each one querying Neon. Stored compact (`compactSeason`):
+ * every page render reads this entry, and Vercel counts each read in 8 KB
+ * units. Read it through `getSeason` (lib/data/season.ts), which expands it.
+ * No time-based expiry (no `revalidate`): it is refreshed only after a sync
+ * that changed rows, via `revalidateTag(DB_CACHE_TAG)`. Pages inherit that,
+ * so they stay static too.
  */
-export const getSeasonFromDb = unstable_cache(
-  loadSeasonFromDb,
-  // Bumped whenever SeasonData changes shape, so an entry of the old shape is
-  // never read after a deploy (v2: totals instead of lines, v3: squad dates,
-  // v4: stint end dates and last squad date per player and club, v5: regulation
-  // points and overtime flag per game for the standings, v6: game phase,
-  // v7: name suffixes like "III").
-  ["season-db-v7", SEASON_CODE],
+export const getCompactSeasonFromDb = unstable_cache(
+  loadCompactSeason,
+  // Bumped whenever SeasonData or its cache form changes shape, so an entry of
+  // the old shape is never read after a deploy (v2: totals instead of lines,
+  // v3: squad dates, v4: stint end dates and last squad date per player and
+  // club, v5: regulation points and overtime flag per game for the standings,
+  // v6: game phase, v7: name suffixes like "III", v8: compact form).
+  ["season-db-v8", SEASON_CODE],
   { tags: [DB_CACHE_TAG] },
 );

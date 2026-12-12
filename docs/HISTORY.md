@@ -250,6 +250,25 @@ of each section.
   separate latin / latin-ext calls joined by `unicode-range`; the latin calls
   have `adjustFontFallback: false`, because next/font's Arial fallback inside
   the variable would otherwise sit before latin-ext and catch š/č/đ.
+- **Runtime Cache Reads (Dec 2026, `perf/runtime-cache`).** Vercel warned
+  that the Hobby team used 100% of its 1M Runtime Cache Reads. Since Oct
+  2026 `unstable_cache` goes through Runtime Cache and every read costs
+  ceil(bytes / 8 KB) units. React `cache()` already deduplicated reads within
+  a render, so the cost was size × renders: every render read the 574 KB
+  season entry (71 units) and every game page also the 255 KB H2H entry (32);
+  a production build (~650 pages) was ~52k units, a preview build ~15k, and
+  after each sync that changed rows every page regenerates on its next visit.
+  Fixes: the season entry is stored compact (`season-db-v8`,
+  `lib/data/seasonCache.ts`: each game and roster entry repeated its full
+  club, every row repeated every key; now clubs by code and tables, expanded
+  back to the same `SeasonData` in `getSeason`, round trip tested on real
+  data); H2H is one ~1 KB entry per pair (`h2h-history-v2`) read with a
+  query for that pair only; preview builds sample rounds and MVP months too;
+  `/teams/[code]` and `/games/team/[code]` got `dynamicParams = false` (a
+  made-up club is a 404 without reading the season). Rounds keep
+  `dynamicParams` on: play-in and playoff rounds appear in the schedule
+  after the last deploy. Not done yet: fewer invalidations per game night,
+  splitting the season entry per route.
 
 ## Known risks
 

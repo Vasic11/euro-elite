@@ -108,7 +108,8 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   mvp.ts                      getMonthRace(), getSeasonRace(): MVP rang liste (MVP zapis + sezonski keš)
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
   types.ts                    RosterEntry, SeasonData: oblik nezavisan od izvora
-  previewSample.ts            uzorak igrača i utakmica za preview build (testovi)
+  previewSample.ts            uzorak igrača, utakmica, kola i MVP meseci za preview build (testovi)
+  seasonCache.ts             kompaktan oblik season unosa u kešu i nazad (testovi)
 
 lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i health)
   config.ts                   URL, sezona, trajanje keša
@@ -165,8 +166,10 @@ Zvanični EuroLeague API (`api-live.euroleague.net`). Sajt ga ne čita direktno:
 
 Stranice čitaju bazu. Cela sezona (klubovi, rosteri, raspored, zbirovi po igraču i
 klubu izračunati u SQL-u, sastavi timova na poslednjoj utakmici) se čita u jedan
-zapis keša (`lib/db/queries.ts`, tag `"db"`), pa ~430 stranica ne šalje svaka svoje
-upite. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
+zapis keša (`lib/db/queries.ts`, ključ `season-db-v8`, tag `"db"`), pa ~650 stranica ne šalje svaka svoje
+upite. Zapis je sačuvan kompaktno (`lib/data/seasonCache.ts`: klubovi po šifri, duge liste kao
+tabele, ~160 KB umesto ~513 KB), jer Vercel svako čitanje keša naplaćuje u jedinicama od 8 KB,
+a svaki render stranice ga čita; `getSeason` ga vraća u pun oblik. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
 (`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
 (`getGameFromDb`, ~10 KB, ključ `game-v3`: uz box score i dvorana,
@@ -176,7 +179,7 @@ igraču, klubu i MVP mesecu iz jednog SQL upita, samo regularni deo. Zapisi nema
 sync stvarno nešto promeni u bazi (`revalidateTag`): sledeći posetilac još dobije
 staru stranicu, a nova se pravi u pozadini. Svaki promašaj keša je jedan upis u
 Vercel Runtime Cache (ograničen na Hobby planu), pa sync bez promena ne dira keš.
-Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games <code>` /
+Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-games <code>` /
 `[cache-miss] game <code> <KB>` / `[cache-miss] mvp <rows> <KB>`.
 
 - **Šta se čuva:** klubovi, osobe (igrači i treneri), ugovori klub–osoba po
@@ -201,9 +204,9 @@ Promašaji se vide u logu kao `[cache-miss] season` / `[cache-miss] player-games
 - **Istorija (H2H):** rezultati prošlih sezona su u posebnoj tabeli
   `history_games` (bez FK na `clubs`, stari klubovi tamo ne postoje). Puni je
   samo `npm run db:backfill-history`, jedan API poziv po sezoni, idempotentno;
-  sync je ne dira. Stranica utakmice čita jedan zapis keša (`lib/db/history.ts`,
-  ključ `h2h-history-v1` + sezona, ~214 KB: 177 parova današnjih klubova,
-  bilans i poslednjih 10) sa **posebnim tagom `"history"`**, pa ga
+  sync je ne dira. Stranica utakmice čita mali zapis keša za svoj par klubova
+  (`lib/db/history.ts`, ključ `h2h-history-v2` + sezona + par, ~1 KB: bilans i
+  poslednjih 10, upit samo za taj par) sa **posebnim tagom `"history"`**, pa ga
   `revalidateTag("db")` posle sync-a ne briše. Ova sezona se dodaje iz
   sezonskog zapisa. Šifra kluba je identitet kroz sezone, osim izuzetaka u
   `CLUB_ALIASES` (`lib/stats/h2h.ts`): `ULK` do 2005-06 je Ülkerspor, ne
@@ -257,4 +260,4 @@ Grafikon po kolima (`lib/stats/formRounds.ts`, iz postojećeg sezonskog keša): 
 
 ## Kako se stranice prave
 
-Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača i 20 utakmica (`lib/data/previewSample.ts`), ostali profili i utakmice se tamo renderuju pri prvoj poseti. Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a dugme "Back" (`BackButton`) odlučuje u browseru: ako je prethodna stranica u kartici naša, radi kao "nazad" (`router.back()`), inače vodi na podrazumevanu listu.
+Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača, 20 utakmica, 3 kola i 3 MVP meseca (`lib/data/previewSample.ts`), ostali se tamo renderuju pri prvoj poseti; stranice klubova se prave sve, jer imaju `dynamicParams = false` (nepoznat klub je 404 bez čitanja keša). Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a dugme "Back" (`BackButton`) odlučuje u browseru: ako je prethodna stranica u kartici naša, radi kao "nazad" (`router.back()`), inače vodi na podrazumevanu listu.
