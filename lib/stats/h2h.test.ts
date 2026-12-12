@@ -6,9 +6,11 @@ import type { ScheduledGame } from "./aggregate";
 import {
   canonicalClub,
   type HistoryGame,
+  historyCodes,
   mergeHeadToHead,
   pairKey,
   phaseLabel,
+  summarizePair,
   summarizePairs,
 } from "./h2h";
 
@@ -139,6 +141,55 @@ describe("summarizePairs", () => {
     );
     const { recent } = summarizePairs(games, CURRENT, 3)["BAR|MAD"];
     expect(recent.map((g) => g.gameCode)).toEqual([5, 4, 3]);
+  });
+});
+
+describe("historyCodes", () => {
+  it("is the code itself when no alias turns into it", () => {
+    expect(historyCodes("MAD")).toEqual(["MAD"]);
+    // ULK's alias maps ULK to Ülkerspor, not another code to ULK.
+    expect(historyCodes("ULK")).toEqual(["ULK"]);
+  });
+});
+
+describe("summarizePair", () => {
+  it("matches summarizePairs for the pair, from games of only those two codes", () => {
+    const games = [
+      past("E2020", 1, "2020-10-01", "MAD", "BAR", 80, 70),
+      past("E2021", 2, "2021-11-01", "BAR", "MAD", 70, 75),
+    ];
+    expect(summarizePair(games, "MAD", "BAR")).toEqual(
+      summarizePairs(games, CURRENT)["BAR|MAD"],
+    );
+    expect(summarizePair(games, "BAR", "MAD")).toEqual(
+      summarizePair(games, "MAD", "BAR"),
+    );
+  });
+
+  it("keeps Ülkerspor's games away from Fenerbahçe (alias pair)", () => {
+    // What the per-pair query returns for TEL|ULK: every game of the codes
+    // ULK and TEL, Ülkerspor's (ULK until E2005) included.
+    const games = [
+      past("E2003", 1, "2003-11-01", "ULK", "TEL", 60, 80), // Ülkerspor
+      past("E2005", 2, "2005-11-01", "TEL", "ULK", 90, 70), // Ülkerspor
+      past("E2010", 3, "2010-11-01", "ULK", "TEL", 85, 80), // Fenerbahçe
+      past("E2012", 4, "2013-01-10", "TEL", "ULK", 77, 79), // Fenerbahçe
+    ];
+    expect(summarizePair(games, "ULK", "TEL")).toMatchObject({
+      wins: { ULK: 2, TEL: 0 },
+      total: 2,
+      firstSeason: "E2010",
+    });
+    expect(summarizePair(games, "ULK", "TEL")?.recent.map((g) => g.gameCode)).toEqual([
+      4, 3,
+    ]);
+  });
+
+  it("is null when the pair never met (or only Ülkerspor did)", () => {
+    expect(summarizePair([], "MAD", "BAR")).toBeNull();
+    expect(
+      summarizePair([past("E2004", 1, "2004-11-01", "ULK", "TEL", 60, 80)], "ULK", "TEL"),
+    ).toBeNull();
   });
 });
 

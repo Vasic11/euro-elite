@@ -12,9 +12,13 @@ import { rankMap } from "@/lib/stats/standings";
 type Props = { params: Promise<{ code: string }>; children: React.ReactNode };
 
 /**
- * Sve stranice klubova (i njihovi tabovi) se prave unapred, pri build-u.
- * Posetilac dobija gotovu stranicu odmah, a podaci se osvežavaju u pozadini (ISR).
+ * Every club page (and its tabs) is built ahead, at build time, also on a
+ * preview build: the clubs of a season are known at build time.
+ * `dynamicParams = false` makes any other code (a made-up URL, upper case)
+ * a 404 without rendering, so it never reads the season cache entry.
  */
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const teams = await getTeams();
   return teams.map((t) => ({ code: t.code.toLowerCase() }));

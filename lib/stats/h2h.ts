@@ -77,6 +77,15 @@ export function canonicalClub(code: string, season: string): string {
   return alias ? alias.as : code;
 }
 
+/**
+ * Every code `history_games` may store for the club `code`: the code itself
+ * plus any alias that `canonicalClub` turns into it. Wider than needed is
+ * fine (`summarizePair` drops what is not this club), narrower would lose games.
+ */
+export function historyCodes(code: string): string[] {
+  return [code, ...CLUB_ALIASES.filter((a) => a.as === code).map((a) => a.code)];
+}
+
 /** The same key for (a, b) and (b, a): "BAR|MAD". */
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -132,6 +141,20 @@ export function summarizePairs(
     };
   }
   return result;
+}
+
+/**
+ * The record of one pair from past games of (possibly) those two clubs, by
+ * the same rules as `summarizePairs` (so a game of Ülkerspor is not
+ * Fenerbahçe's); null when they never met.
+ */
+export function summarizePair(
+  games: HistoryGame[],
+  a: string,
+  b: string,
+  limit = RECENT_LIMIT,
+): PairHistory | null {
+  return summarizePairs(games, [a, b], limit)[pairKey(a, b)] ?? null;
 }
 
 /**

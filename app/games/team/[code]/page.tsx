@@ -16,10 +16,13 @@ import { rankMap } from "@/lib/stats/standings";
 type Props = { params: Promise<{ code: string }> };
 
 /**
- * One club's games through the season. Built for every club at build time;
- * like the round pages, `dynamicParams` stays on and the code is checked
- * against the cached schedule (unknown club → 404).
+ * One club's games through the season. Built for every club at build time,
+ * also on a preview build. `dynamicParams = false`: the clubs of a season are
+ * known at build time, so any other code is a 404 without rendering and never
+ * reads the season cache entry.
  */
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return (await getScheduleTeams()).map((t) => ({ code: t.code.toLowerCase() }));
 }

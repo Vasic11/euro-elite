@@ -105,9 +105,12 @@ only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 (`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs
 Vercel Runtime Cache writes.
 
-Data flow: API → sync → Neon → `lib/db/queries.ts` (`getSeasonFromDb`: the
-whole season as ONE `unstable_cache` entry, tag `"db"`, with per-player/club
-totals summed in SQL instead of raw box lines, ~0.6 MB of Next's 2 MB limit;
+Data flow: API → sync → Neon → `lib/db/queries.ts` (`getCompactSeasonFromDb`:
+the whole season as ONE `unstable_cache` entry, key `season-db-v8`, tag `"db"`,
+with per-player/club totals summed in SQL instead of raw box lines, stored
+compact (`lib/data/seasonCache.ts`: clubs by code, long lists as tables,
+~160 KB instead of ~513 KB; Vercel counts every cache read in 8 KB units and
+every render reads this entry); `getSeason` expands it back to `SeasonData`;
 form, game log and stat tables read a small per-player entry,
 `getPlayerGamesFromDb`; the game page reads one ~10 KB entry per game,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
@@ -118,23 +121,27 @@ head) are one static page, every panel rendered on the server and
 `GameTabs` only toggling which is visible (active tab in the URL hash, e.g.
 `#h2h`; `GameTabLink` opens a tab from inside a panel); the
 pre-game overview (`getGamePreview`) is computed from the season entry only; the games index `/games`,
-`/games/round/[n]`, `/games/team/[code]` reads only the season entry, with
-`dynamicParams` on so rounds added later render, params checked against the
-schedule → `notFound()`) → `lib/data/*`
+`/games/round/[n]`, `/games/team/[code]` reads only the season entry;
+`/games/round/[n]` keeps `dynamicParams` on so rounds added later render,
+param checked against the schedule → `notFound()`; `/teams/[code]` (+ tabs)
+and `/games/team/[code]` have `dynamicParams = false`, so an unknown club is a
+404 without reading anything) → `lib/data/*`
 (`assemble.ts` builds `Player`/`Team` with `lib/stats`) → server page → client
 components only where state/animation is needed. Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Preview builds
-prerender a 20-player and 20-game sample (`lib/data/previewSample.ts`). Images use a custom
+prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months
+(`lib/data/previewSample.ts`); club pages are always built in full. Images use a custom
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
 Vercel Image Optimization.
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
 
 Head-to-head history: past seasons (E2000 → last season) are in
 `history_games`, filled only by `npm run db:backfill-history` (the sync never
-touches it). `getHistoryFromDb` (`lib/db/history.ts`, key `h2h-history-v1` +
-season, ~214 KB) caches per-pair summaries of this season's clubs under its
-**own tag `"history"`**, so `revalidateTag("db")` never drops it;
+touches it). `getPairHistoryFromDb` (`lib/db/history.ts`, key `h2h-history-v2` +
+season + `pairKey`, ~1 KB each) caches one pair's summary, read with a query
+for only that pair, under its **own tag `"history"`**, so
+`revalidateTag("db")` never drops it;
 `getHeadToHead` (`lib/data/h2h.ts`) adds this season from the season entry,
 never counting the game itself. Club identity is the code, except
 `CLUB_ALIASES` in `lib/stats/h2h.ts` (`ULK` until E2005 = Ülkerspor). Season
