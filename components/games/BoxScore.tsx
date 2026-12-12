@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 
+import { BoxAvatar } from "@/components/games/BoxAvatar";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { PlayerButton } from "@/components/games/PlayerPanel";
 import { StatTable } from "@/components/players/stats/StatTable";
@@ -22,19 +22,30 @@ export function BoxScore({
   team,
   box,
   profiles,
+  headshots,
 }: {
   team: TeamSummary;
   box: TeamBox;
   /** Codes of players who have a profile page. */
   profiles: Set<string>;
+  /** Current players' photos by code. */
+  headshots: Map<string, string | null>;
 }) {
-  // The name opens the player's panel (his whole line and a profile link).
-  const playerName = (p: GamePlayerLine, children: ReactNode) => (
+  // Photo and name are one button: it opens the player's panel (his whole
+  // line and a profile link).
+  const playerName = (p: GamePlayerLine) => (
     <PlayerButton
       code={p.personCode}
-      className="rounded font-semibold hover:text-accent-ink hover:underline"
+      className="group/name flex items-center gap-2 rounded font-semibold"
     >
-      {children}
+      <BoxAvatar
+        imageUrl={headshots.get(p.personCode) ?? null}
+        name={p.name}
+        teamCode={team.code}
+      />
+      <span className="group-hover/name:text-accent-ink group-hover/name:underline">
+        {p.name}
+      </span>
     </PlayerButton>
   );
 
@@ -80,7 +91,8 @@ export function BoxScore({
             lead={{
               header: "Player",
               cell: (i) => {
-                if (i.kind === "team") return <span className="pl-10">Team</span>;
+                // Lined up with the names: bar, number and photo come first.
+                if (i.kind === "team") return <span className="pl-[4.75rem]">Team</span>;
                 const p = i.player;
                 return (
                   <span className="flex items-center gap-2">
@@ -93,7 +105,7 @@ export function BoxScore({
                     <span className="w-5 shrink-0 text-right font-display text-base text-ink-faint tabular-nums">
                       {p.dorsal ?? ""}
                     </span>
-                    {playerName(p, p.name)}
+                    {playerName(p)}
                     {p.line.started && <span className="sr-only">(starter)</span>}
                   </span>
                 );

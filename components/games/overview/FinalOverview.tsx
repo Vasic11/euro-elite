@@ -10,11 +10,15 @@ import { StandingsCard } from "./StandingsCard";
 import { TeamComparison } from "./TeamComparison";
 
 /**
- * Overview of a played game. Desktop (xl): best players of each team, the
- * short team comparison and the compact standings in three columns (lg: two,
- * the table on the right); under them, across the page, the game leaders in
- * every stat, the head-to-head row and the match information. Phone: one
- * column, the table last. Points by quarter are in the header.
+ * Overview of a played game.
+ *
+ * Desktop (xl), so the columns end at about the same height: on the left two
+ * thirds, best players of each team next to the short team comparison, and
+ * under both the game leaders in every stat (12 rows: ~1300 px in one narrow
+ * column, so they get two); on the right, the compact standings, the
+ * head-to-head row and the match information. Below xl one column in
+ * reading order: the wrappers are `contents` there, so their cards line up in
+ * one list by `order`. Points by quarter are in the header.
  */
 export function FinalOverview({
   game,
@@ -28,24 +32,31 @@ export function FinalOverview({
   h2h: HeadToHeadData;
   standings: StandingRow[];
 }) {
+  const stack = "min-w-0 max-xl:contents xl:flex xl:flex-col xl:gap-6";
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_24rem]">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_24rem] xl:items-start">
+      <div className="min-w-0 max-xl:order-1">
         <BestOnTeam game={game} headshots={headshots} />
       </div>
-      <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+      <div className="min-w-0 max-xl:order-2">
         <TeamComparison game={game} />
       </div>
-      <div className="min-w-0 max-lg:order-last lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
-        <StandingsCard
-          rows={standings}
-          highlight={[game.home.team.code, game.away.team.code]}
-        />
+      <div className={`${stack} xl:col-start-3 xl:row-span-2 xl:row-start-1`}>
+        <div className="min-w-0 max-xl:order-6">
+          <StandingsCard
+            rows={standings}
+            highlight={[game.home.team.code, game.away.team.code]}
+          />
+        </div>
+        <div className="min-w-0 max-xl:order-4">
+          <HeadToHeadSummary game={game} h2h={h2h} />
+        </div>
+        <div className="min-w-0 max-xl:order-5">
+          <MatchInfo game={game} stackFrom="xl" />
+        </div>
       </div>
-      <div className="min-w-0 space-y-6 lg:col-span-full">
+      <div className="min-w-0 max-xl:order-3 xl:col-span-2">
         <GameLeaders game={game} headshots={headshots} />
-        <HeadToHeadSummary game={game} h2h={h2h} />
-        <MatchInfo game={game} />
       </div>
     </div>
   );

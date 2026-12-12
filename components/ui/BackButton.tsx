@@ -27,14 +27,16 @@ const NAVBAR_PX = 64;
  */
 export function BackButton({
   fallback,
-  stickyFrom,
+  floating = "always",
 }: {
   fallback: string;
   /**
-   * "lg": the sticky copy only from `lg` (the game page has its own score bar
-   * under the navbar on a phone). Default: on every width.
+   * "gutter": the sticky copy only where the screen has an empty margin next
+   * to the content (2xl, 1536px+), placed in that margin, so it never covers
+   * a card (the game page, which also has its own score bar on a phone).
+   * Default: on every width, over the content's left edge.
    */
-  stickyFrom?: "lg";
+  floating?: "always" | "gutter";
 }) {
   const router = useRouter();
   const anchor = useRef<HTMLDivElement>(null);
@@ -89,10 +91,17 @@ export function BackButton({
             exit={{ opacity: 0, y: offset }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             className={`pointer-events-none fixed inset-x-0 top-16 z-40 ${
-              stickyFrom === "lg" ? "max-lg:hidden" : ""
+              floating === "gutter" ? "max-2xl:hidden" : ""
             }`}
           >
-            <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-8">
+            {/* Gutter: at 1536px the content starts 160px from the edge; the pill is ~100px */}
+            <div
+              className={
+                floating === "gutter"
+                  ? "px-4 pt-2"
+                  : "mx-auto max-w-7xl px-4 pt-2 sm:px-8"
+              }
+            >
               <Link
                 href={fallback}
                 onClick={onClick}

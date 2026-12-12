@@ -9,18 +9,26 @@ import { Card } from "./parts";
  */
 export function MatchInfo({
   game,
-  stacked = false,
+  stackFrom,
 }: {
   game: GameDetail;
-  /** One fact under another (a narrow side column). */
-  stacked?: boolean;
+  /** From this width the card is in a narrow side column: one fact under another. */
+  stackFrom?: "lg" | "xl";
 }) {
   const facts = matchInfo(game);
   if (facts.length === 0) return null;
 
   return (
     <Card title="Match information">
-      <dl className={`grid gap-x-8 gap-y-5 ${stacked ? "" : "sm:grid-cols-3"}`}>
+      <dl
+        className={`grid gap-x-8 gap-y-5 sm:grid-cols-3 ${
+          stackFrom === "lg"
+            ? "lg:grid-cols-1"
+            : stackFrom === "xl"
+              ? "xl:grid-cols-1"
+              : ""
+        }`}
+      >
         {facts.map((fact) => (
           <div key={fact.label} className="space-y-1">
             <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">

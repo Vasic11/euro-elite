@@ -119,7 +119,7 @@ export function PreviewOverview({
 
       <div className="min-w-0 space-y-6">
         <HeadToHeadSummary game={game} h2h={h2h} />
-        <MatchInfo game={game} stacked />
+        <MatchInfo game={game} stackFrom="lg" />
         <StandingsCard rows={standings} highlight={[home.code, away.code]} />
       </div>
     </div>

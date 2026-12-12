@@ -98,7 +98,7 @@ export default async function GamePage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <BackButton fallback="/games" stickyFrom="lg" />
+      <BackButton fallback="/games" floating="gutter" />
 
       <GameHeader game={game} state={state} standings={places} />
       <StickyScoreBar
@@ -143,7 +143,12 @@ export default async function GamePage({ params }: Props) {
 }
 
 /** One team's box score as the phone table needs it (serializable props). */
-function mobileBox(game: GameDetail, box: TeamBox, isHome: boolean): MobileBoxTeam {
+function mobileBox(
+  game: GameDetail,
+  box: TeamBox,
+  isHome: boolean,
+  headshots: Map<string, string | null>,
+): MobileBoxTeam {
   return {
     team: (isHome ? game.home : game.away).team,
     played: box.played.map((p) => ({
@@ -151,6 +156,7 @@ function mobileBox(game: GameDetail, box: TeamBox, isHome: boolean): MobileBoxTe
       name: p.name,
       dorsal: p.dorsal,
       started: p.line.started,
+      imageUrl: headshots.get(p.personCode) ?? null,
       row: statRow([p.line], "totals")!,
     })),
     dnp: box.dnp.map((p) => ({
@@ -227,14 +233,15 @@ async function FinalGameCenter({
                       team={side.team}
                       box={boxes[i]}
                       profiles={profiles}
+                      headshots={headshots}
                     />
                   ))}
                 </div>
                 <div className="lg:hidden">
                   <BoxScoreMobile
                     teams={[
-                      mobileBox(game, boxes[0], true),
-                      mobileBox(game, boxes[1], false),
+                      mobileBox(game, boxes[0], true, headshots),
+                      mobileBox(game, boxes[1], false, headshots),
                     ]}
                   />
                 </div>

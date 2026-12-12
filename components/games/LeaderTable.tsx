@@ -46,17 +46,19 @@ export function LeaderTable({
   rows: LeaderTableRow[];
 }) {
   return (
-    // Narrower than the card on desktop, so names stay close to their values
-    <div className="mx-auto max-w-3xl space-y-1">
+    // Narrower than the card on desktop, so names stay close to their values.
+    // A size container: in a narrow column (Overview on desktop) the rows use
+    // the compact phone layout, whatever the screen width.
+    <div className="@container mx-auto max-w-3xl space-y-1">
       <ClubsHeader home={home} away={away} />
       <ul className="divide-y divide-line">
         {rows.map((row) => (
           <li
             key={row.key}
-            className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-3 sm:gap-4"
+            className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-3 @lg:gap-4"
           >
             <Leader row={row} side="home" />
-            <span className="w-10 text-center text-xs font-semibold tracking-wide text-ink-muted uppercase sm:w-14">
+            <span className="w-10 text-center text-xs font-semibold tracking-wide text-ink-muted uppercase @lg:w-14">
               {row.label}
             </span>
             <Leader row={row} side="away" />
@@ -82,16 +84,16 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
   const lead = row.better === side || row.better === null;
   const name = (
     <>
-      <span className="sm:hidden">{last}</span>
-      <span className="hidden sm:inline">{leader.name}</span>
+      <span className="@lg:hidden">{last}</span>
+      <span className="hidden @lg:inline">{leader.name}</span>
     </>
   );
-  const nameClass = `order-2 max-w-full min-w-0 truncate text-sm font-semibold sm:order-none sm:flex-1 sm:text-base ${
+  const nameClass = `order-2 max-w-full min-w-0 truncate text-sm font-semibold @lg:order-none @lg:flex-1 @lg:text-base ${
     leader.href
       ? "transition-colors group-hover:text-accent-ink group-hover:underline"
       : ""
   }`;
-  const boxClass = `flex min-w-0 items-center gap-2 sm:gap-3 ${right ? "flex-row-reverse text-right" : ""}`;
+  const boxClass = `flex min-w-0 items-center gap-2 @lg:gap-3 ${right ? "flex-row-reverse text-right" : ""}`;
 
   const body = (
     <>
@@ -99,20 +101,22 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
         imageUrl={leader.imageUrl}
         name={leader.name}
         teamCode={leader.teamCode}
+        // By the table's own width: 44 px narrow, 48 px wide (rows stay compact)
+        sizeClass="size-11 @lg:size-12"
       />
 
       {/* Phone: value over the last name; wider: name, then value next to the middle */}
       <div
-        className={`flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3 ${
-          right ? "items-end sm:flex-row-reverse" : "items-start"
+        className={`flex min-w-0 flex-1 flex-col @lg:flex-row @lg:items-center @lg:gap-3 ${
+          right ? "items-end @lg:flex-row-reverse" : "items-start"
         }`}
       >
         <span className={nameClass}>{name}</span>
         <span
-          className={`order-1 flex shrink-0 flex-col leading-none sm:order-none ${right ? "items-end sm:items-start" : "items-start sm:items-end"}`}
+          className={`order-1 flex shrink-0 flex-col leading-none @lg:order-none ${right ? "items-end @lg:items-start" : "items-start @lg:items-end"}`}
         >
           <span
-            className={`font-display text-xl font-extrabold tabular-nums sm:text-2xl ${lead ? "text-ink" : "text-ink-faint"}`}
+            className={`font-display text-xl font-extrabold tabular-nums @lg:text-2xl ${lead ? "text-ink" : "text-ink-faint"}`}
           >
             {leader.text}
           </span>

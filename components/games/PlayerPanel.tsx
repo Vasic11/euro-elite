@@ -69,6 +69,8 @@ export function PlayerPanelProvider({
     const el = dialog.current;
     if (player && el && !el.open) {
       el.showModal();
+      // Start on the close button, not on the profile link (the first focusable).
+      el.querySelector<HTMLElement>("[data-panel-close]")?.focus();
       // The page behind stays where it is while the panel is open.
       document.documentElement.style.overflow = "hidden";
     }
@@ -158,6 +160,24 @@ const PAIRS: { label: string; keys: [BoxColumnKey, BoxColumnKey]; names: string 
   { label: "FOULS CM / RV", keys: ["cm", "rv"], names: "Fouls committed / drawn" },
 ];
 
+/**
+ * Photo and name: one link to the profile when there is one (the photo is
+ * decorative, the name is the link text), plain otherwise.
+ */
+function ProfileLink({ player, children }: { player: PanelPlayer; children: ReactNode }) {
+  const className = "flex min-w-0 flex-1 items-center gap-3";
+  return player.hasProfile ? (
+    <Link
+      href={`/players/${player.personCode}`}
+      className={`group rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
 function PanelContent({ player, titleId }: { player: PanelPlayer; titleId: string }) {
   const { row } = player;
   const cell = (key: BoxColumnKey) => boxCell(row, key);
@@ -171,34 +191,27 @@ function PanelContent({ player, titleId }: { player: PanelPlayer; titleId: strin
       />
 
       <div className="flex items-start gap-3">
-        <PlayerAvatar
-          imageUrl={player.imageUrl}
-          name={player.name}
-          teamCode={player.team.code}
-        />
-        <div className="min-w-0 flex-1">
+        <ProfileLink player={player}>
+          <PlayerAvatar
+            imageUrl={player.imageUrl}
+            name={player.name}
+            teamCode={player.team.code}
+          />
           <h2
             id={titleId}
-            className="font-display text-2xl leading-tight font-extrabold uppercase"
+            className={`min-w-0 font-display text-2xl leading-tight font-extrabold uppercase ${
+              player.hasProfile
+                ? "underline-offset-4 group-hover:text-accent-ink group-hover:underline"
+                : ""
+            }`}
           >
             {player.name}
           </h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-            <ClubCrest team={player.team} className="size-5" width={40} />
-            <span className="font-semibold text-ink">{player.team.shortName}</span>
-            {player.dorsal != null && <span>#{player.dorsal}</span>}
-            <span className="flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className={`h-3 w-1 rounded-full ${player.started ? "bg-accent" : "bg-line"}`}
-              />
-              {player.started ? "Starter" : "Bench"}
-            </span>
-          </p>
-        </div>
+        </ProfileLink>
         <form method="dialog">
           <button
             type="submit"
+            data-panel-close
             aria-label="Close"
             className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -213,6 +226,19 @@ function PanelContent({ player, titleId }: { player: PanelPlayer; titleId: strin
           </button>
         </form>
       </div>
+
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <ClubCrest team={player.team} className="size-5" width={40} />
+        <span className="font-semibold text-ink">{player.team.shortName}</span>
+        {player.dorsal != null && <span>#{player.dorsal}</span>}
+        <span className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className={`h-3 w-1 rounded-full ${player.started ? "bg-accent" : "bg-line"}`}
+          />
+          {player.started ? "Starter" : "Bench"}
+        </span>
+      </p>
 
       <dl className="mt-5 grid grid-cols-5 divide-x divide-line rounded-lg bg-canvas py-3 text-center">
         {MAIN.map(({ key, label }) => (

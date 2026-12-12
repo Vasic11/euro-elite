@@ -19,7 +19,10 @@ export function Segmented<T extends string>({
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
-  /** Full width, equal options and smaller text, so four fit a 320px phone. */
+  /**
+   * Full width, each option as wide as its label needs plus an equal share of
+   * the rest, smaller text under 360px: five options fit a 320px phone.
+   */
   fill?: boolean;
 }) {
   // Svaka grupa ima svoj layoutId, da se jastučići dve grupe ne mešaju.
@@ -30,7 +33,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={`items-center gap-0.5 rounded-full bg-canvas p-1 ${
-        fill ? "grid w-full auto-cols-fr grid-flow-col" : "flex shrink-0"
+        fill ? "flex w-full" : "flex shrink-0"
       }`}
     >
       {options.map((option) => {
@@ -43,7 +46,9 @@ export function Segmented<T extends string>({
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={`relative rounded-full py-1.5 font-display font-semibold transition-colors ${
-              fill ? "min-w-0 truncate px-2 text-[15px]" : "px-3.5 text-base"
+              fill
+                ? "min-w-0 flex-auto truncate px-1 text-[13px] min-[360px]:px-2 min-[360px]:text-[15px]"
+                : "px-3.5 text-base"
             } ${selected ? "text-ink" : "text-ink-muted hover:text-ink"}`}
           >
             {selected && (
