@@ -3,8 +3,18 @@ import Link from "next/link";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import type { GameDetail, GameSide } from "@/lib/data/types";
 import { clubColor } from "@/lib/euroleague/clubColors";
-import { formatGameDate, ordinal } from "@/lib/euroleague/format";
+import {
+  dayKey,
+  formatDayLabel,
+  formatGameDate,
+  formatTime,
+  ordinal,
+} from "@/lib/euroleague/format";
 import type { GameState } from "@/lib/stats/game";
+import { formatRecord, type StandingRow } from "@/lib/stats/standings";
+
+import { Periods } from "./Periods";
+import { RelativeDay } from "./RelativeDay";
 
 /** Competition phases from the API, as people say them. */
 const PHASES: Record<string, string> = {
@@ -14,20 +24,33 @@ const PHASES: Record<string, string> = {
   FF: "Final Four",
 };
 
+/** Id of the header, watched by `StickyScoreBar`. */
+export const GAME_HEADER_ID = "game-header";
+
+/** "FINAL", "FINAL · OT", "FINAL · 2OT" from the number of periods. */
+export function finalLabel(periods: number): { long: string; short: string } {
+  if (periods <= 4) return { long: "Final", short: "FT" };
+  const ot = periods - 4;
+  const tag = ot === 1 ? "OT" : `${ot}OT`;
+  return { long: `Final · ${tag}`, short: tag };
+}
+
 /**
- * Zaglavlje utakmice: traka u bojama oba kluba, grbovi, imena, mesto na tabeli
- * i veliki rezultat (ili datum, pre utakmice), pa kad i šta (datum, faza i
- * kolo). Poeni po četvrtinama, dvorana, gledaoci i sudije su u Overview tabu
- * (`Periods`, `MatchInfo`).
+ * Zaglavlje utakmice: traka u bojama oba kluba, "EuroLeague · Round N" (link
+ * na kolo), grb i ime oba kluba sa mestom i skorom na tabeli ("4th · 11-5"),
+ * a u sredini rezultat (uvek u jednom redu) ili, pre utakmice, vreme, dan i
+ * "in N days". Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
+ * sudije su u Overview tabu (`MatchInfo`).
  */
 export function GameHeader({
   game,
   state,
-  ranks,
+  standings,
 }: {
   game: GameDetail;
   state: GameState;
-  ranks: Map<string, number>;
+  /** Table rows of the two clubs, by code. */
+  standings: Map<string, { rank: number; row: StandingRow }>;
 }) {
   const final = state === "final";
   const homeWon = final && game.home.score > game.away.score;
@@ -36,9 +59,12 @@ export function GameHeader({
   const phase = PHASES[game.phase] ?? game.phase;
 
   return (
-    <section className="overflow-hidden rounded-lg bg-paper ring-1 ring-line">
+    <section
+      id={GAME_HEADER_ID}
+      className="overflow-hidden rounded-lg bg-paper ring-1 ring-line"
+    >
       {/* Traka u bojama kluba: domaćin levo, gost desno */}
-      <div aria-hidden className="flex h-2">
+      <div aria-hidden className="flex h-1.5">
         <span
           className="flex-1"
           style={{ backgroundColor: clubColor(game.home.team.code) }}
@@ -49,91 +75,101 @@ export function GameHeader({
         />
       </div>
 
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pt-6 pb-5 sm:gap-8 sm:px-10 sm:pt-10">
-        <Club side={game.home} rank={ranks.get(game.home.team.code)} />
+      <div className="space-y-5 px-3 pt-4 pb-5 sm:px-8 sm:pt-6 sm:pb-6">
+        <p className="text-center text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          <Link
+            href={`/games/round/${game.round}`}
+            className="rounded underline-offset-4 hover:text-accent-ink hover:underline"
+          >
+            EuroLeague · {phase} · Round {game.round}
+          </Link>
+        </p>
 
-        {final ? (
-          <div className="text-center">
-            <h1 className="sr-only">
-              {game.home.team.name} {game.home.score}, {game.away.team.name}{" "}
-              {game.away.score}
-            </h1>
-            <p
-              aria-hidden
-              className="flex items-baseline gap-2 font-display text-6xl leading-none font-extrabold tabular-nums sm:gap-4 sm:text-8xl"
-            >
-              <span className={homeWon ? "text-ink" : "text-ink-faint"}>
-                {game.home.score}
-              </span>
-              <span className="text-3xl text-line sm:text-5xl">–</span>
-              <span className={awayWon ? "text-ink" : "text-ink-faint"}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
+          <Club side={game.home} standing={standings.get(game.home.team.code)} />
+
+          {final ? (
+            <div className="text-center whitespace-nowrap">
+              <h1 className="sr-only">
+                {game.home.team.name} {game.home.score}, {game.away.team.name}{" "}
                 {game.away.score}
-              </span>
-            </p>
-            <p className="mt-2 font-display text-sm font-bold text-accent-ink uppercase sm:text-base">
-              {periods === 5
-                ? "Final after overtime"
-                : periods > 5
-                  ? `Final after ${periods - 4} overtimes`
-                  : "Final"}
-            </p>
-          </div>
-        ) : (
-          <div className="text-center">
-            <h1 className="sr-only">
-              {game.home.team.name} vs {game.away.team.name}
-            </h1>
-            <p className="font-display text-3xl font-bold text-ink-faint sm:text-5xl">
-              vs
-            </p>
-            <p className="mt-2 font-display text-base font-bold sm:text-lg">
-              {formatGameDate(game.date)}
-            </p>
-          </div>
-        )}
+              </h1>
+              <p
+                aria-hidden
+                className="font-display text-[2.75rem] leading-none font-extrabold tabular-nums sm:text-7xl"
+              >
+                <span className={homeWon ? "text-ink" : "text-ink-muted"}>
+                  {game.home.score}
+                </span>
+                <span className="px-1.5 text-ink-faint sm:px-3">–</span>
+                <span className={awayWon ? "text-ink" : "text-ink-muted"}>
+                  {game.away.score}
+                </span>
+              </p>
+              <p className="mt-2 font-display text-sm font-bold tracking-wide text-accent-ink uppercase sm:text-base">
+                {finalLabel(periods).long}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-muted sm:text-sm">
+                {formatGameDate(game.date)}
+              </p>
+            </div>
+          ) : (
+            <div className="text-center whitespace-nowrap">
+              <h1 className="sr-only">
+                {game.home.team.name} vs {game.away.team.name}
+              </h1>
+              <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-6xl">
+                {formatTime(game.date)}
+              </p>
+              <p className="mt-2 font-display text-sm font-bold uppercase sm:text-base">
+                {formatDayLabel(dayKey(game.date))}
+              </p>
+              {/* One line kept free, so "in N days" appearing moves nothing */}
+              <p className="min-h-5 text-sm font-semibold text-accent-ink">
+                <RelativeDay iso={game.date} />
+              </p>
+            </div>
+          )}
 
-        <Club side={game.away} rank={ranks.get(game.away.team.code)} />
+          <Club side={game.away} standing={standings.get(game.away.team.code)} />
+        </div>
+
+        {final && <Periods game={game} />}
       </div>
-
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line px-4 py-4 text-sm sm:flex sm:flex-wrap sm:justify-center sm:gap-x-12 sm:px-10">
-        <Fact label="Date" value={formatGameDate(game.date)} />
-        <Fact label={phase} value={`Round ${game.round}`} />
-      </dl>
     </section>
   );
 }
 
-function Club({ side, rank }: { side: GameSide; rank?: number }) {
+function Club({
+  side,
+  standing,
+}: {
+  side: GameSide;
+  standing?: { rank: number; row: StandingRow };
+}) {
   const { team } = side;
   return (
     <Link
       href={`/teams/${team.code.toLowerCase()}`}
-      className="group flex min-w-0 flex-col items-center gap-2 text-center"
+      className="group flex min-w-0 flex-col items-center gap-1.5 rounded-lg text-center"
     >
       <ClubCrest
         team={team}
         width={160}
         priority
-        className="h-14 w-14 transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none sm:h-24 sm:w-24"
+        sizes="(min-width: 640px) 80px, 48px"
+        className="size-12 transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none sm:size-20"
       />
-      <span className="font-display text-lg leading-tight font-bold uppercase group-hover:text-accent-ink sm:text-2xl">
-        <span className="hidden sm:inline">{team.name}</span>
-        <span className="sm:hidden">{team.shortName}</span>
+      {/* Short name below lg, full name from lg, as in the standings table */}
+      <span className="line-clamp-2 font-display text-[15px] leading-tight font-bold break-words uppercase group-hover:text-accent-ink sm:text-xl lg:text-2xl">
+        <span className="lg:hidden">{team.shortName}</span>
+        <span className="hidden lg:inline">{team.name}</span>
       </span>
-      {rank != null && (
-        <span className="text-xs text-ink-muted sm:text-sm">
-          {ordinal(rank)} in the table
+      {standing && (
+        <span className="text-xs text-ink-muted tabular-nums sm:text-sm">
+          {ordinal(standing.rank)} · {formatRecord(standing.row)}
         </span>
       )}
     </Link>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col-reverse sm:items-center">
-      <dt className="text-xs text-ink-muted">{label}</dt>
-      <dd className="font-display text-base font-bold uppercase">{value}</dd>
-    </div>
   );
 }

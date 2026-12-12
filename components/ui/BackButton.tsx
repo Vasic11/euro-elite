@@ -25,7 +25,19 @@ const NAVBAR_PX = 64;
  * scrolls off the top; `fixed`, so the content never shifts, and with
  * prefers-reduced-motion it only fades.
  */
-export function BackButton({ fallback }: { fallback: string }) {
+export function BackButton({
+  fallback,
+  floating = "always",
+}: {
+  fallback: string;
+  /**
+   * "gutter": the sticky copy only where the screen has an empty margin next
+   * to the content (2xl, 1536px+), placed in that margin, so it never covers
+   * a card (the game page, which also has its own score bar on a phone).
+   * Default: on every width, over the content's left edge.
+   */
+  floating?: "always" | "gutter";
+}) {
   const router = useRouter();
   const anchor = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -78,9 +90,18 @@ export function BackButton({ fallback }: { fallback: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: offset }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="pointer-events-none fixed inset-x-0 top-16 z-40"
+            className={`pointer-events-none fixed inset-x-0 top-16 z-40 ${
+              floating === "gutter" ? "max-2xl:hidden" : ""
+            }`}
           >
-            <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-8">
+            {/* Gutter: at 1536px the content starts 160px from the edge; the pill is ~100px */}
+            <div
+              className={
+                floating === "gutter"
+                  ? "px-4 pt-2"
+                  : "mx-auto max-w-7xl px-4 pt-2 sm:px-8"
+              }
+            >
               <Link
                 href={fallback}
                 onClick={onClick}

@@ -15,14 +15,17 @@ export function PlayerAvatar({
   imageUrl,
   name,
   teamCode,
+  sizeClass = "size-11 sm:size-16",
 }: {
   imageUrl: string | null;
   name: string;
   teamCode: string;
+  /** Size classes of the circle (default 44 px, 64 px from `sm`). */
+  sizeClass?: string;
 }) {
   return (
     <span
-      className="relative size-11 shrink-0 overflow-hidden rounded-full sm:size-16"
+      className={`relative shrink-0 overflow-hidden rounded-full ${sizeClass}`}
       style={{ backgroundColor: clubColor(teamCode) }}
     >
       <PlayerImage

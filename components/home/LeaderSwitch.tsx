@@ -5,11 +5,19 @@ import { type ReactNode, useState } from "react";
 type Category = { key: string; label: string; short: string; panel: ReactNode };
 
 /**
- * Season leaders layout. From `lg`: every category as a card, 3 × 2. Below
- * `lg`: a row of chips (wrapping, so six fit 320 px) and only the chosen
- * card. The lists are server-rendered; this only picks which card shows.
+ * Season leaders layout. A row of chips (wrapping, so six fit 320 px) and
+ * only the chosen card. Without `compact`, from `lg` every category shows as
+ * a card, 3 × 2, and the chips hide; with `compact` (a narrow side column) it
+ * stays chips and one card at every width. The lists are server-rendered;
+ * this only picks which card shows.
  */
-export function LeaderSwitch({ categories }: { categories: Category[] }) {
+export function LeaderSwitch({
+  categories,
+  compact = false,
+}: {
+  categories: Category[];
+  compact?: boolean;
+}) {
   const [selected, setSelected] = useState(categories[0]?.key);
 
   return (
@@ -17,7 +25,7 @@ export function LeaderSwitch({ categories }: { categories: Category[] }) {
       <div
         role="radiogroup"
         aria-label="Category"
-        className="flex flex-wrap gap-2 lg:hidden"
+        className={`flex flex-wrap gap-2 ${compact ? "" : "lg:hidden"}`}
       >
         {categories.map((c) => {
           const checked = c.key === selected;
@@ -41,12 +49,12 @@ export function LeaderSwitch({ categories }: { categories: Category[] }) {
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-4 ${compact ? "" : "lg:grid-cols-3"}`}>
         {categories.map((c) => (
           <section
             key={c.key}
             className={`min-w-0 rounded-lg bg-paper px-5 pt-4 pb-2 ring-1 ring-line ${
-              c.key === selected ? "" : "max-lg:hidden"
+              c.key === selected ? "" : compact ? "hidden" : "max-lg:hidden"
             }`}
           >
             <h3 className="font-display text-xl font-bold">{c.label}</h3>

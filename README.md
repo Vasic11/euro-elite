@@ -69,8 +69,8 @@ app/                          rute (svaki folder = URL)
   games/round/[n]/page.tsx    /games/round/12   jedno kolo: ‹ Round 12 ▾ ›, utakmice po danima
   games/date/[day]/page.tsx   /games/date/2026-12-10  utakmice jednog dana (Beograd); By date otvara prvi dan >= danas
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
-  games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Team stats
-                                                (#box-score u URL-u); pre utakmice samo Overview (poređenje timova)
+  games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Statistics / H2H
+                                                (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H
   teams/page.tsx              /teams            svi klubovi
   teams/[code]/layout.tsx                       zaglavlje kluba, naredna utakmica, tabovi (zajedničko za sve tabove)
   teams/[code]/page.tsx       /teams/zal        roster po pozicijama
@@ -94,9 +94,13 @@ components/
   games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
-                              GameRow / GameList (stari red: /standings, /teams), GameHeader, BoxScore,
-                              GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u), Periods, TeamStats
-  games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle), LeaderRows
+                              GameRow / GameList (stari red: /standings, /teams), GameHeader (+ Periods, RelativeDay),
+                              StickyScoreBar (telefon: traka sa rezultatom posle skrola), BoxScore (lg) +
+                              BoxScoreMobile (tim i grupa kolona, bez skrola u stranu), PlayerPanel (<dialog> sa
+                              linijom igrača), GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u),
+                              TeamStatistics
+  games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle: BestOnTeam, TeamComparison,
+                              StandingsCard, GameLeaders), HeadToHead, MatchInfo
   teams/TeamAccordion.tsx
   ui/                         opšte komponente: Dropdown, Segmented, SegmentedNav (Segmented od linkova), StatTile, CountUp
 

@@ -116,10 +116,14 @@ form, game log and stat tables read a small per-player entry,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:
-Overview, Box score, Team stats, Head to head; scheduled: Preview, Head to
-head) are one static page, every panel rendered on the server and
-`GameTabs` only toggling which is visible (active tab in the URL hash, e.g.
-`#h2h`; `GameTabLink` opens a tab from inside a panel); the
+Overview, Box score, Statistics, H2H; scheduled: Preview, H2H) are one
+static page, every panel rendered on the server and `GameTabs` only
+toggling which is visible (active tab in the URL hash: `#box`, `#stats`,
+`#h2h`, old `#box-score`/`#team-stats` still work; `GameTabLink` opens a tab
+from inside a panel); the box score renders twice (full table from `lg`,
+`BoxScoreMobile` with one team and one column group below it), a player's
+name opens `PlayerPanel` (native `<dialog>`), "in N days" is computed in the
+browser (`RelativeDay`), so nothing time-based is frozen into the page; the
 pre-game overview (`getGamePreview`) is computed from the season entry only; the games index `/games`,
 `/games/round/[n]`, `/games/date/[day]` (Belgrade `dayKey`, "By date" opens the
 first game day >= today), `/games/team/[code]` reads only the season entry;

@@ -1,30 +1,39 @@
 import type { GameDetail } from "@/lib/data/types";
-import { type ComparisonRow, teamComparison } from "@/lib/stats/gameCenter";
+import type { ComparisonRow } from "@/lib/stats/gameCenter";
 import { teamBox } from "@/lib/stats/game";
+import { teamStatSections } from "@/lib/stats/gameView";
 
 import { ClubsHeader } from "./ClubsHeader";
 import { Card } from "./overview/parts";
 
 /**
- * Team stats tab: zbir box score-a oba tima, red po statistici. Dva bara rastu
- * iz sredine; bolja strana je narandžasta (boje klubova se ponekad poklapaju,
- * npr. dva crvena kluba), slabija siva.
+ * Statistics tab: zbir box score-a oba tima, svaki red iz `teamComparison`,
+ * podeljeno na Shooting (M-A i %) i Other. Dva bara rastu iz sredine; bolja
+ * strana je narandžasta (boje klubova se ponekad poklapaju, npr. dva crvena
+ * kluba), slabija siva. Kod izgubljenih lopti i faula bolji je manji broj.
  */
-export function TeamStats({ game }: { game: GameDetail }) {
+export function TeamStatistics({ game }: { game: GameDetail }) {
   const home = teamBox(game.players, true).total;
   const away = teamBox(game.players, false).total;
 
   return (
-    <Card title="Team stats">
+    <Card title="Team statistics">
       {home && away ? (
-        <>
+        <div className="mx-auto max-w-3xl space-y-6">
           <ClubsHeader home={game.home.team} away={game.away.team} />
-          <ul className="space-y-4">
-            {teamComparison(home, away).map((row) => (
-              <Row key={row.label} row={row} />
-            ))}
-          </ul>
-        </>
+          {teamStatSections(home, away).map((section) => (
+            <section key={section.title} className="space-y-4">
+              <h3 className="font-display text-lg font-bold text-ink-muted uppercase">
+                {section.title}
+              </h3>
+              <ul className="space-y-4">
+                {section.rows.map((row) => (
+                  <ComparisonBar key={row.label} row={row} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       ) : (
         <p className="text-sm text-ink-muted">The box score is not available yet.</p>
       )}
@@ -32,7 +41,8 @@ export function TeamStats({ game }: { game: GameDetail }) {
   );
 }
 
-function Row({ row }: { row: ComparisonRow }) {
+/** One stat of both teams: the numbers above, two bars growing from the middle. */
+export function ComparisonBar({ row }: { row: ComparisonRow }) {
   const max = Math.max(row.home ?? 0, row.away ?? 0);
   const width = (v: number | null) => (max > 0 && v != null ? (v / max) * 100 : 0);
   const tone = (side: "home" | "away") =>

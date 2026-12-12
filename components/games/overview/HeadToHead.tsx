@@ -5,10 +5,12 @@ import { clubColor } from "@/lib/euroleague/clubColors";
 import { seasonLabel } from "@/lib/euroleague/config";
 import { formatDayMonth } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
+import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { type HeadToHead as H2H, type Meeting, phaseLabel } from "@/lib/stats/h2h";
 
 import { ClubCrest } from "../ClubCrest";
 import { GameTabLink } from "../GameTabs";
+import { MatchRow } from "../MatchRow";
 import { ScoreBoxes } from "../ScoreBoxes";
 import { Card } from "./parts";
 
@@ -16,12 +18,22 @@ import { Card } from "./parts";
 const RECORDS_SINCE = seasonLabel("E2000");
 
 /**
- * Head-to-head of the two clubs: the all-time record (since 2000-01), the
- * latest meetings with season and phase, and before the game the meetings of
- * this season still to come. The game on the page is never counted. Only this
- * season's games link to a page: older ones have none on the site.
+ * Head to head tab: this season's games between the two clubs (played and
+ * still to come, the same rows as the games pages, each a link), the
+ * all-time record (since 2000-01, this season included) and the last
+ * meetings of earlier seasons, which have no page on the site. The game on
+ * the page is never counted. Empty sections are left out.
  */
-export function HeadToHead({ game, h2h }: { game: GameDetail; h2h: H2H }) {
+export function HeadToHead({
+  game,
+  h2h,
+  seasonGames,
+}: {
+  game: GameDetail;
+  h2h: H2H;
+  /** The other games of the pair this season (`seasonMeetings`), by date. */
+  seasonGames: ScheduledGame[];
+}) {
   const teams = new Map<string, TeamSummary>([
     [game.home.team.code, game.home.team],
     [game.away.team.code, game.away.team],
@@ -29,50 +41,44 @@ export function HeadToHead({ game, h2h }: { game: GameDetail; h2h: H2H }) {
   // Every meeting is between these two clubs; the fallback is only a guard.
   const team = (code: string): TeamSummary =>
     teams.get(code) ?? { code, name: code, shortName: code, crestUrl: null };
-  const upcoming = game.played ? [] : h2h.upcoming;
+  const earlier = h2h.recent.filter((m) => !m.thisSeason);
 
   return (
-    <Card title="Head to head">
-      {h2h.total === 0 ? (
-        <p className="text-ink-muted">
-          No other EuroLeague meeting on record (results since {RECORDS_SINCE}).
-        </p>
-      ) : (
-        <>
+    <div className="space-y-6">
+      {seasonGames.length > 0 && (
+        <Card title="This season">
+          <ul className="-mx-5 divide-y divide-line overflow-hidden border-y border-line sm:mx-0 sm:max-w-xl sm:rounded-lg sm:border-0 sm:ring-1 sm:ring-line">
+            {seasonGames.map((g) => (
+              <li key={g.gameCode}>
+                <MatchRow game={g} showDate />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Card title="All-time">
+        {h2h.total === 0 ? (
+          <p className="text-ink-muted">
+            No other EuroLeague meeting on record (results since {RECORDS_SINCE}).
+          </p>
+        ) : (
           <Record h2h={h2h} home={game.home.team} away={game.away.team} />
-          <ul className="space-y-1 border-t border-line pt-4">
-            {h2h.recent.map((m) => (
+        )}
+      </Card>
+
+      {earlier.length > 0 && (
+        <Card title="Last meetings">
+          <ul className="space-y-1">
+            {earlier.map((m) => (
               <li key={`${m.season}-${m.gameCode}`}>
                 <MeetingRow meeting={m} team={team} />
               </li>
             ))}
           </ul>
-        </>
+        </Card>
       )}
-
-      {upcoming.length > 0 && (
-        <div className="space-y-1 border-t border-line pt-4">
-          <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-            Later this season
-          </h3>
-          <ul>
-            {upcoming.map((g) => (
-              <li key={g.gameCode}>
-                <Link
-                  href={`/games/${g.gameCode}`}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded px-2 py-1.5 hover:bg-canvas"
-                >
-                  <span className="text-sm text-ink-muted">{formatDayMonth(g.date)}</span>
-                  <span className="font-display text-lg font-bold">
-                    {g.home.shortName} vs {g.away.shortName}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
+    </div>
   );
 }
 
@@ -162,7 +168,8 @@ export function HeadToHeadSummary({ game, h2h }: { game: GameDetail; h2h: H2H })
         </span>
         <ClubCrest team={away} labelled />
       </span>
-      <span className="min-w-0 flex-1 text-sm text-ink-muted">
+      {/* min width: in a narrow column the text wraps under the record */}
+      <span className="min-w-[14rem] flex-1 text-sm text-ink-muted">
         {last ? (
           <>
             Last meeting:{" "}

@@ -8,7 +8,7 @@ import { LEADER_CATEGORIES, type LeaderCategory, leadersFor } from "@/lib/stats/
 
 import { LeaderSwitch } from "./LeaderSwitch";
 
-/** Home order, with the short chip labels used below `lg`. */
+/** Home order, with the short chip labels. */
 const HOME_CATEGORIES: { key: LeaderCategory["key"]; short: string }[] = [
   { key: "points", short: "PTS" },
   { key: "rebounds", short: "REB" },
@@ -20,11 +20,17 @@ const HOME_CATEGORIES: { key: LeaderCategory["key"]; short: string }[] = [
 
 /**
  * Top 5 in six categories (`leadersFor`, from the players the page already
- * has). Every list is rendered here; `LeaderSwitch` shows all six as a 3 × 2
- * grid from `lg` and one at a time, picked with chips, below it. The rank is
- * the real order, so the rows are numbered.
+ * has). Every list is rendered here; `LeaderSwitch` shows one at a time,
+ * picked with chips (`compact`: at every width; otherwise all six as a 3 × 2
+ * grid from `lg`). The rank is the real order, so the rows are numbered.
  */
-export function SeasonLeaders({ players }: { players: Player[] }) {
+export function SeasonLeaders({
+  players,
+  compact = false,
+}: {
+  players: Player[];
+  compact?: boolean;
+}) {
   const categories = HOME_CATEGORIES.map(({ key, short }) => {
     const { label } = LEADER_CATEGORIES.find((c) => c.key === key)!;
     return {
@@ -34,7 +40,7 @@ export function SeasonLeaders({ players }: { players: Player[] }) {
       panel: <LeaderList players={leadersFor(players, key, 5)} statKey={key} />,
     };
   });
-  return <LeaderSwitch categories={categories} />;
+  return <LeaderSwitch categories={categories} compact={compact} />;
 }
 
 function LeaderList({

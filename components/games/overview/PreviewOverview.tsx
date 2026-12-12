@@ -8,27 +8,33 @@ import { formatStat, ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { better, LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
+import { formatRecord, type StandingRow } from "@/lib/stats/standings";
 
 import { ClubsHeader } from "../ClubsHeader";
 import { type LeaderEntry, LeaderTable } from "../LeaderTable";
 import { HeadToHeadSummary } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
+import { StandingsCard } from "./StandingsCard";
 
 /**
- * Overview pred utakmicu: kako timovi stoje u sezoni (sa rangom u ligi),
- * njihovi lideri, forma, ko nedostaje, red-sažetak međusobnih duela (vodi na
- * tab Head to head). Sve iz keša: sezonski (`getGamePreview`) i istorija
+ * Preview pred utakmicu. Računar: levo forma, poređenje sezone (mesto na
+ * tabeli pa svih 11 stavki sa rangom u ligi), lideri timova i ko nedostaje
+ * (samo ako neko nedostaje); desno red-sažetak međusobnih duela (vodi na tab
+ * H2H), podaci o utakmici i kompaktna tabela sa oba tima. Telefon: jedna
+ * kolona, tim redom. Sve iz keša: sezonski (`getGamePreview`) i istorija
  * (`getHeadToHead`).
  */
 export function PreviewOverview({
   game,
   preview,
   h2h,
+  standings,
 }: {
   game: GameDetail;
   preview: GamePreview;
   h2h: HeadToHeadData;
+  standings: StandingRow[];
 }) {
   const home = game.home.team;
   const away = game.away.team;
@@ -46,55 +52,59 @@ export function PreviewOverview({
         }
       : null;
   const absent = preview.home.absent.length > 0 || preview.away.absent.length > 0;
+  const place = (code: string) => {
+    const i = standings.findIndex((r) => r.team.code === code);
+    return i < 0 ? null : { rank: i + 1, row: standings[i] };
+  };
 
   return (
-    <>
-      <Card
-        title="Season comparison"
-        aside={<p className="text-sm text-ink-muted">Per game, rank in the league</p>}
-      >
-        {/* Narrower than the card on desktop, so the eye can jump across a row */}
-        <div className="mx-auto max-w-3xl space-y-1">
-          <ClubsHeader home={home} away={away} />
-          <ul className="divide-y divide-line">
-            {preview.stats.map((stat) => (
-              <StatRow key={stat.key} stat={stat} />
-            ))}
-          </ul>
-        </div>
-      </Card>
-
-      <Card
-        title="Team leaders"
-        aside={<p className="text-sm text-ink-muted">Per game</p>}
-      >
-        <LeaderTable
-          home={home}
-          away={away}
-          rows={LEADER_KEYS.map(({ key, label }) => {
-            const h = preview.home.leaders.find((l) => l.key === key);
-            const a = preview.away.leaders.find((l) => l.key === key);
-            return {
-              key,
-              label,
-              home: entry(h),
-              away: entry(a),
-              // Compared at display precision, so 14.3 vs 14.3 is a tie.
-              better: better(
-                h ? Number(formatStat(h.value)) : null,
-                a ? Number(formatStat(a.value)) : null,
-              ),
-            };
-          })}
-        />
-      </Card>
-
-      <div className={`grid items-start gap-6 ${absent ? "lg:grid-cols-2" : ""}`}>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0 space-y-6">
         <Card title="Form" aside={<p className="text-sm text-ink-muted">Last 5 games</p>}>
           <div className="space-y-4">
             <FormLine team={home} side={preview.home} />
             <FormLine team={away} side={preview.away} />
           </div>
+        </Card>
+
+        <Card
+          title="Season comparison"
+          aside={<p className="text-sm text-ink-muted">Per game, rank in the league</p>}
+        >
+          <div className="mx-auto max-w-3xl space-y-1">
+            <ClubsHeader home={home} away={away} />
+            <ul className="divide-y divide-line">
+              <StandingsRow home={place(home.code)} away={place(away.code)} />
+              {preview.stats.map((stat) => (
+                <StatRow key={stat.key} stat={stat} />
+              ))}
+            </ul>
+          </div>
+        </Card>
+
+        <Card
+          title="Team leaders"
+          aside={<p className="text-sm text-ink-muted">Per game</p>}
+        >
+          <LeaderTable
+            home={home}
+            away={away}
+            rows={LEADER_KEYS.map(({ key, label }) => {
+              const h = preview.home.leaders.find((l) => l.key === key);
+              const a = preview.away.leaders.find((l) => l.key === key);
+              return {
+                key,
+                label,
+                home: entry(h),
+                away: entry(a),
+                // Compared at display precision, so 14.3 vs 14.3 is a tie.
+                better: better(
+                  h ? Number(formatStat(h.value)) : null,
+                  a ? Number(formatStat(a.value)) : null,
+                ),
+              };
+            })}
+          />
         </Card>
 
         {absent && (
@@ -107,10 +117,52 @@ export function PreviewOverview({
         )}
       </div>
 
-      <HeadToHeadSummary game={game} h2h={h2h} />
+      <div className="min-w-0 space-y-6">
+        <HeadToHeadSummary game={game} h2h={h2h} />
+        <MatchInfo game={game} stackFrom="lg" />
+        <StandingsCard rows={standings} highlight={[home.code, away.code]} />
+      </div>
+    </div>
+  );
+}
 
-      <MatchInfo game={game} />
-    </>
+/** Place in the table and the record; the higher place is the better one. */
+function StandingsRow({
+  home,
+  away,
+}: {
+  home: { rank: number; row: StandingRow } | null;
+  away: { rank: number; row: StandingRow } | null;
+}) {
+  if (!home && !away) return null;
+  const h = home?.rank ?? null;
+  const a = away?.rank ?? null;
+  const side = (s: typeof home, isBetter: boolean, align: "left" | "right") => (
+    <div
+      className={`flex items-baseline gap-2 ${align === "right" ? "flex-row-reverse" : ""}`}
+    >
+      <span
+        className={`font-display text-2xl leading-none font-bold tabular-nums ${isBetter ? "text-ink" : "text-ink-faint"}`}
+      >
+        {s ? ordinal(s.rank) : "—"}
+      </span>
+      {s && (
+        <span
+          className={`text-xs tabular-nums ${isBetter ? "font-semibold text-accent-ink" : "text-ink-muted"}`}
+        >
+          {formatRecord(s.row)}
+        </span>
+      )}
+    </div>
+  );
+  return (
+    <li className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
+      {side(home, h != null && (a == null || h < a), "left")}
+      <span className="w-24 text-center text-xs font-semibold tracking-wide text-ink-muted uppercase sm:w-32">
+        Standings
+      </span>
+      {side(away, a != null && (h == null || a < h), "right")}
+    </li>
   );
 }
 
@@ -155,14 +207,18 @@ function FormLine({ team, side }: { team: TeamSummary; side: PreviewSide }) {
       {side.form.length === 0 ? (
         <span className="text-sm text-ink-muted">No games yet</span>
       ) : (
-        <ol className="flex gap-1.5" aria-label={`${team.shortName}, last games`}>
+        <ol
+          className="flex gap-1"
+          aria-label={`${team.shortName}, last games (newest last)`}
+        >
           {side.form.map((r) => (
             <li key={r.gameCode}>
               <Link
                 href={`/games/${r.gameCode}`}
                 title={`${r.result === "W" ? "Won" : "Lost"} ${r.teamScore}–${r.opponentScore} ${r.isHome ? "vs" : "at"} ${r.opponent.shortName}`}
-                className={`flex h-8 w-8 items-center justify-center rounded font-display text-base font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none ${
-                  r.result === "W" ? "bg-win" : "bg-loss"
+                // The same solid marks as the standings table, newest on the right.
+                className={`flex size-7 items-center justify-center rounded-[4px] font-display text-[15px] leading-none font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none ${
+                  r.result === "W" ? "bg-form-win" : "bg-form-loss"
                 }`}
               >
                 {r.result}

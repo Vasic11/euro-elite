@@ -14,8 +14,10 @@ import { SEASON_LABEL } from "@/lib/euroleague/config";
 /**
  * Home: the round first. Server component; every number comes from the season
  * entry, the MVP entry and (player of the round) the last round's game entries.
- * Phone: one column. lg: round | player of the round + MVP | standings, with
- * the season leaders across the full width below.
+ * Phone: one column (round, player of the round, MVP, standings, season
+ * leaders). lg: round + player of the round | the rest. xl: round + player
+ * of the round | MVP race | standings + season leaders (compact: chips and
+ * one list).
  */
 export default async function HomePage() {
   const [rounds, star, players, standings, monthRace, nextMonth, seasonRace] =
@@ -54,37 +56,49 @@ export default async function HomePage() {
       </header>
 
       {/* grid-cols-1 = minmax(0, 1fr): without it the implicit column is sized
-          by its widest child and can grow past a phone screen */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
-        {roundPanels.length > 0 && (
-          <section aria-label="Games of the round" className="min-w-0">
-            <PanelSwitch label="Round" panels={roundPanels} />
-          </section>
-        )}
-
+          by its widest child and can grow past a phone screen.
+          Phone: one column. lg: two (the compact table and the MVP names need
+          ~370px, too much for a third of a 1024px screen). xl: three; the
+          right group is `contents` there, so MVP and the standings column
+          become grid columns of their own, and the phone order never changes. */}
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3">
         <div className="min-w-0 space-y-10">
+          {roundPanels.length > 0 && (
+            <section aria-label="Games of the round" className="min-w-0">
+              <PanelSwitch label="Round" panels={roundPanels} />
+            </section>
+          )}
           {star && (
             <HomeSection title="Player of the round">
               <PlayerOfRound star={star} />
             </HomeSection>
           )}
-          <HomeSection title="MVP race">
-            <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
-          </HomeSection>
         </div>
 
-        <HomeSection
-          title="Standings"
-          link={{ href: "/standings", label: "Full table" }}
-          className="min-w-0"
-        >
-          <StandingsTable rows={standings} compact limit={10} />
-        </HomeSection>
-      </div>
+        <div className="min-w-0 space-y-10 xl:contents">
+          <HomeSection title="MVP race" className="min-w-0">
+            <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
+          </HomeSection>
 
-      <HomeSection title="Season leaders" link={{ href: "/players", label: "All stats" }}>
-        <SeasonLeaders players={players} />
-      </HomeSection>
+          <div className="min-w-0 space-y-10">
+            <HomeSection
+              title="Standings"
+              link={{ href: "/standings", label: "Full table" }}
+              className="min-w-0"
+            >
+              <StandingsTable rows={standings} compact limit={10} />
+            </HomeSection>
+
+            <HomeSection
+              title="Season leaders"
+              link={{ href: "/players", label: "All stats" }}
+              className="min-w-0"
+            >
+              <SeasonLeaders players={players} compact />
+            </HomeSection>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
