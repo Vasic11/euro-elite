@@ -19,6 +19,7 @@ import type { StatRow } from "@/lib/stats/boxScore";
 import { type BoxColumnKey, boxCell } from "@/lib/stats/gameView";
 
 import { ClubCrest } from "./ClubCrest";
+import { resetSheet, useSheetDrag } from "./useSheetDrag";
 
 /** One player who got on the court, with his whole line in this game. */
 export type PanelPlayer = {
@@ -43,7 +44,8 @@ const PanelContext = createContext<Open | null>(null);
  * with `showModal()`: the browser makes it a modal dialog, keeps the focus
  * inside, makes the page behind it inert and closes it on Escape. A click on
  * the dimmed backdrop closes it too, and the focus goes back to the row
- * that opened it.
+ * that opened it. On a phone it is a bottom sheet that can also be dragged
+ * down by its header to close (`useSheetDrag`).
  */
 export function PlayerPanelProvider({
   players,
@@ -58,6 +60,7 @@ export function PlayerPanelProvider({
   const titleId = useId();
   const byCode = useMemo(() => new Map(players.map((p) => [p.personCode, p])), [players]);
   const player = code ? byCode.get(code) : undefined;
+  useSheetDrag(dialog);
 
   const open = useCallback<Open>((personCode, from) => {
     trigger.current = from;
@@ -85,6 +88,7 @@ export function PlayerPanelProvider({
   );
 
   function onClose() {
+    resetSheet(dialog.current);
     document.documentElement.style.overflow = "";
     setCode(null);
     trigger.current?.focus();
@@ -102,7 +106,7 @@ export function PlayerPanelProvider({
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="m-0 mt-auto w-full max-w-none overscroll-contain rounded-t-2xl bg-paper p-0 text-ink shadow-2xl ring-1 ring-line transition-[opacity,translate] duration-200 ease-out backdrop:bg-black/50 motion-reduce:transition-none lg:m-auto lg:max-w-lg lg:rounded-2xl starting:open:translate-y-6 starting:open:opacity-0"
+        className="m-0 mt-auto w-full max-w-none overscroll-contain rounded-t-2xl bg-paper p-0 text-ink shadow-2xl ring-1 ring-line transition-[opacity,translate] duration-200 ease-out backdrop:bg-black/50 backdrop:opacity-[var(--sheet-fade,1)] motion-reduce:transition-none lg:m-auto lg:max-w-lg lg:rounded-2xl starting:open:translate-y-6 starting:open:opacity-0"
       >
         {player && <PanelContent player={player} titleId={titleId} />}
       </dialog>
@@ -183,129 +187,139 @@ function PanelContent({ player, titleId }: { player: PanelPlayer; titleId: strin
   const cell = (key: BoxColumnKey) => boxCell(row, key);
 
   return (
-    <div className="max-h-[85dvh] overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 lg:max-h-[80vh] lg:pt-6">
-      {/* Grab handle: a phone sheet's usual look */}
-      <span
-        aria-hidden
-        className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line lg:hidden"
-      />
+    <div className="flex max-h-[85dvh] flex-col lg:max-h-[80vh]">
+      {/* The header is the drag area on a phone: touch-action none only here,
+          so the stats below scroll as usual */}
+      <div
+        data-sheet-drag
+        // SHEET_DRAG_ATTR in useSheetDrag
+        className="shrink-0 px-5 pt-3 pb-1 select-none max-lg:touch-none sm:px-6 lg:pt-6 lg:select-auto"
+      >
+        {/* Grab handle: a phone sheet's usual look */}
+        <span
+          aria-hidden
+          className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line lg:hidden"
+        />
 
-      <div className="flex items-start gap-3">
-        <ProfileLink player={player}>
-          <PlayerAvatar
-            imageUrl={player.imageUrl}
-            name={player.name}
-            teamCode={player.team.code}
-          />
-          <h2
-            id={titleId}
-            className={`min-w-0 font-display text-2xl leading-tight font-extrabold uppercase ${
-              player.hasProfile
-                ? "underline-offset-4 group-hover:text-accent-ink group-hover:underline"
-                : ""
-            }`}
-          >
-            {player.name}
-          </h2>
-        </ProfileLink>
-        <form method="dialog">
-          <button
-            type="submit"
-            data-panel-close
-            aria-label="Close"
-            className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-              <path
-                d="M3 3l10 10M13 3L3 13"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </form>
-      </div>
-
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-        <ClubCrest team={player.team} className="size-5" width={40} />
-        <span className="font-semibold text-ink">{player.team.shortName}</span>
-        {player.dorsal != null && <span>#{player.dorsal}</span>}
-        <span className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={`h-3 w-1 rounded-full ${player.started ? "bg-accent" : "bg-line"}`}
-          />
-          {player.started ? "Starter" : "Bench"}
-        </span>
-      </p>
-
-      <dl className="mt-5 grid grid-cols-5 divide-x divide-line rounded-lg bg-canvas py-3 text-center">
-        {MAIN.map(({ key, label }) => (
-          <div key={key} className="flex flex-col-reverse gap-1">
-            <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
-            <dd
-              className={`font-display text-2xl leading-none font-extrabold tabular-nums ${
-                key === "pir" ? "text-accent-ink" : ""
+        <div className="flex items-start gap-3">
+          <ProfileLink player={player}>
+            <PlayerAvatar
+              imageUrl={player.imageUrl}
+              name={player.name}
+              teamCode={player.team.code}
+            />
+            <h2
+              id={titleId}
+              className={`min-w-0 font-display text-2xl leading-tight font-extrabold uppercase ${
+                player.hasProfile
+                  ? "underline-offset-4 group-hover:text-accent-ink group-hover:underline"
+                  : ""
               }`}
             >
-              {cell(key).text}
-            </dd>
-          </div>
-        ))}
-      </dl>
+              {player.name}
+            </h2>
+          </ProfileLink>
+          <form method="dialog">
+            <button
+              type="submit"
+              data-panel-close
+              aria-label="Close"
+              className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+                <path
+                  d="M3 3l10 10M13 3L3 13"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </form>
+        </div>
 
-      <dl className="mt-4 grid grid-cols-3 gap-3">
-        {SHOOTING.map(({ key, label }) => {
-          const c = cell(key);
-          return (
-            <div key={key} className="rounded-lg px-3 py-2.5 ring-1 ring-line">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+          <ClubCrest team={player.team} className="size-5" width={40} />
+          <span className="font-semibold text-ink">{player.team.shortName}</span>
+          {player.dorsal != null && <span>#{player.dorsal}</span>}
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className={`h-3 w-1 rounded-full ${player.started ? "bg-accent" : "bg-line"}`}
+            />
+            {player.started ? "Starter" : "Bench"}
+          </span>
+        </p>
+      </div>
+
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+        <dl className="mt-2 grid grid-cols-5 divide-x divide-line rounded-lg bg-canvas py-3 text-center">
+          {MAIN.map(({ key, label }) => (
+            <div key={key} className="flex flex-col-reverse gap-1">
               <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
-              <dd className="font-display text-xl leading-tight font-bold tabular-nums">
-                {c.text}
+              <dd
+                className={`font-display text-2xl leading-none font-extrabold tabular-nums ${
+                  key === "pir" ? "text-accent-ink" : ""
+                }`}
+              >
+                {cell(key).text}
               </dd>
-              <dd className="text-xs text-ink-muted tabular-nums">{c.pct}</dd>
             </div>
-          );
-        })}
-      </dl>
+          ))}
+        </dl>
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-[repeat(5,auto)] sm:justify-between">
-        {PAIRS.map(({ label, keys, names }) => (
-          <div
-            key={label}
-            className="flex items-baseline justify-between gap-3 border-b border-line py-2 sm:flex-col sm:border-0"
-          >
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          {SHOOTING.map(({ key, label }) => {
+            const c = cell(key);
+            return (
+              <div key={key} className="rounded-lg px-3 py-2.5 ring-1 ring-line">
+                <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
+                <dd className="font-display text-xl leading-tight font-bold tabular-nums">
+                  {c.text}
+                </dd>
+                <dd className="text-xs text-ink-muted tabular-nums">{c.pct}</dd>
+              </div>
+            );
+          })}
+        </dl>
+
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-[repeat(5,auto)] sm:justify-between">
+          {PAIRS.map(({ label, keys, names }) => (
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-3 border-b border-line py-2 sm:flex-col sm:border-0"
+            >
+              <dt className="text-xs font-semibold text-ink-muted">
+                <abbr title={names} className="no-underline">
+                  {label}
+                </abbr>
+              </dt>
+              <dd className="font-display text-lg font-bold tabular-nums">
+                {cell(keys[0]).text} / {cell(keys[1]).text}
+              </dd>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 sm:flex-col sm:border-0">
             <dt className="text-xs font-semibold text-ink-muted">
-              <abbr title={names} className="no-underline">
-                {label}
+              <abbr title="Plus-minus" className="no-underline">
+                +/−
               </abbr>
             </dt>
             <dd className="font-display text-lg font-bold tabular-nums">
-              {cell(keys[0]).text} / {cell(keys[1]).text}
+              {cell("pm").text}
             </dd>
           </div>
-        ))}
-        <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 sm:flex-col sm:border-0">
-          <dt className="text-xs font-semibold text-ink-muted">
-            <abbr title="Plus-minus" className="no-underline">
-              +/−
-            </abbr>
-          </dt>
-          <dd className="font-display text-lg font-bold tabular-nums">
-            {cell("pm").text}
-          </dd>
-        </div>
-      </dl>
+        </dl>
 
-      {player.hasProfile && (
-        <Link
-          href={`/players/${player.personCode}`}
-          className="mt-5 flex h-11 items-center justify-center rounded-full bg-accent font-display text-lg font-bold text-on-accent transition-colors outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
-        >
-          Open player profile
-        </Link>
-      )}
+        {player.hasProfile && (
+          <Link
+            href={`/players/${player.personCode}`}
+            className="mt-5 flex h-11 items-center justify-center rounded-full bg-accent font-display text-lg font-bold text-on-accent transition-colors outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+          >
+            Open player profile
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
