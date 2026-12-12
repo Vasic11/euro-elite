@@ -13,11 +13,14 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  fill = false,
 }: {
   label: string;
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** Full width, equal options and smaller text, so four fit a 320px phone. */
+  fill?: boolean;
 }) {
   // Svaka grupa ima svoj layoutId, da se jastučići dve grupe ne mešaju.
   const id = useId();
@@ -26,7 +29,9 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex shrink-0 items-center gap-0.5 rounded-full bg-canvas p-1"
+      className={`items-center gap-0.5 rounded-full bg-canvas p-1 ${
+        fill ? "grid w-full auto-cols-fr grid-flow-col" : "flex shrink-0"
+      }`}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -37,9 +42,9 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`relative rounded-full px-3.5 py-1.5 font-display text-base font-semibold transition-colors ${
-              selected ? "text-ink" : "text-ink-muted hover:text-ink"
-            }`}
+            className={`relative rounded-full py-1.5 font-display font-semibold transition-colors ${
+              fill ? "min-w-0 truncate px-2 text-[15px]" : "px-3.5 text-base"
+            } ${selected ? "text-ink" : "text-ink-muted hover:text-ink"}`}
           >
             {selected && (
               <motion.span

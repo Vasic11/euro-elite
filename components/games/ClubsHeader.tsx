@@ -6,7 +6,8 @@ import type { TeamSummary } from "@/lib/euroleague/types";
  * Home on the left, away on the right: the header of every "one row per stat"
  * comparison of the game center (season comparison, leaders, team stats).
  * One component, so they all look the same: crest 48 px on a phone and 64 px
- * on desktop, short name on a phone, full name on desktop.
+ * on desktop, short name below `lg` and full name from `lg`, as in the
+ * standings table.
  */
 export function ClubsHeader({ home, away }: { home: TeamSummary; away: TeamSummary }) {
   return (
@@ -38,8 +39,8 @@ function Club({ team, align }: { team: TeamSummary; align: "left" | "right" }) {
           {align === "left" ? "Home" : "Away"}
         </span>
         <span className="block font-display text-lg leading-tight font-extrabold uppercase sm:text-2xl">
-          <span className="sm:hidden">{team.shortName}</span>
-          <span className="hidden sm:inline">{team.name}</span>
+          <span className="lg:hidden">{team.shortName}</span>
+          <span className="hidden lg:inline">{team.name}</span>
         </span>
       </span>
     </div>

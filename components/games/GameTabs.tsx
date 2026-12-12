@@ -29,12 +29,16 @@ export function openGameTab(id: string) {
   const tab = document.querySelector<HTMLElement>(`[role="tab"][data-tab="${id}"]`);
   if (!tab) return;
   const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  tab.closest('[role="tablist"]')?.scrollIntoView({
+  // The tab bar sticks on a phone, so scroll its (non-sticky) wrapper instead.
+  tab.closest("[data-game-tabs]")?.scrollIntoView({
     block: "start",
     behavior: smooth ? "smooth" : "auto",
   });
   tab.focus({ preventScroll: true });
 }
+
+/** Hashes of the tabs before the redesign, so old links still open them. */
+const ALIASES: Record<string, string> = { "box-score": "box", "team-stats": "stats" };
 
 /**
  * A link to a tab. A real `href="#id"`, so it works before hydration and
@@ -72,14 +76,17 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-const readHash = () => window.location.hash.slice(1);
+const readHash = () => {
+  const hash = window.location.hash.slice(1);
+  return ALIASES[hash] ?? hash;
+};
 // On the server (and during hydration) there is no hash: the first tab shows.
 const noHash = () => "";
 
 /**
  * Game center tabs. Every panel is already rendered on the server (the page
  * stays static, one ISR entry); this only picks which one is visible. The
- * active tab lives in the hash (#box-score), so a link opens it directly; the
+ * active tab lives in the hash (#box), so a link opens it directly; the
  * first tab has no hash. Keyboard as in WAI-ARIA tabs: arrows, Home and End.
  */
 export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
@@ -88,6 +95,7 @@ export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
   const baseId = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const reduceMotion = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
 
   function select(tab: GameTab) {
     const url =
@@ -101,6 +109,14 @@ export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
       block: "nearest",
       inline: "nearest",
     });
+    // Deep in a long panel with the bar stuck on top: start the new panel at
+    // its top instead of somewhere in its middle.
+    const el = root.current;
+    if (el) {
+      const offset = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (el.getBoundingClientRect().top < offset - 1)
+        el.scrollIntoView({ block: "start" });
+    }
   }
 
   function onKeyDown(e: KeyboardEvent, index: number) {
@@ -122,15 +138,20 @@ export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    // scroll-mt: when a link scrolls here, stay clear of the navbar and the
+    // sticky Back button under it (64 + 8 + 36 = 108 px); on a phone, of the
+    // navbar and the score bar (64 + 44 = 108 px), where the tab bar sticks.
+    <div
+      ref={root}
+      data-game-tabs
+      className="scroll-mt-28 space-y-6 max-lg:scroll-mt-[6.75rem]"
+    >
       <div
         role="tablist"
         aria-label={label}
         // overflow-y-hidden: the indicator sits 1px over the border, which
         // would otherwise give the scroll container a vertical scrollbar.
-        // scroll-mt: when a summary link scrolls here, stay clear of the navbar
-        // and the sticky Back button under it (64 + 8 + 36 = 108 px).
-        className="flex scroll-mt-28 gap-1 overflow-x-auto overflow-y-hidden border-b border-line"
+        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line max-lg:sticky max-lg:top-[6.75rem] max-lg:z-30 max-lg:bg-canvas"
       >
         {tabs.map((tab, i) => {
           const selected = tab === active;

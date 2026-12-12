@@ -1,23 +1,31 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+
 import { BoxScore } from "@/components/games/BoxScore";
-import { GameHeader } from "@/components/games/GameHeader";
+import { BoxScoreMobile, type MobileBoxTeam } from "@/components/games/BoxScoreMobile";
+import { finalLabel, GAME_HEADER_ID, GameHeader } from "@/components/games/GameHeader";
 import { type GameTab, GameTabs } from "@/components/games/GameTabs";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
 import { HeadToHead } from "@/components/games/overview/HeadToHead";
 import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
-import { TeamStats } from "@/components/games/TeamStats";
+import { type PanelPlayer, PlayerPanelProvider } from "@/components/games/PlayerPanel";
+import { StickyScoreBar } from "@/components/games/StickyScoreBar";
+import { TeamStatistics } from "@/components/games/TeamStatistics";
 import { BackButton } from "@/components/ui/BackButton";
 import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
 import { getHeadToHead } from "@/lib/data/h2h";
 import { getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/previewSample";
+import { getSeason } from "@/lib/data/season";
 import { getStandings } from "@/lib/data/standings";
 import type { GameDetail } from "@/lib/data/types";
-import { gameState, teamBox } from "@/lib/stats/game";
+import { formatTime } from "@/lib/euroleague/format";
+import { statRow } from "@/lib/stats/boxScore";
+import { gameState, type TeamBox, teamBox } from "@/lib/stats/game";
+import { seasonMeetings } from "@/lib/stats/gameCenter";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
-import { rankMap } from "@/lib/stats/standings";
+import type { StandingRow } from "@/lib/stats/standings";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -54,25 +62,62 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Game center: /games/[code]. A played game has tabs (Overview, Box score,
- * Team stats, Head to head), a scheduled one Preview and Head to head; the
- * active tab is in the URL hash (#h2h). Live will be a third state.
+ * Statistics, H2H), a scheduled one Preview and H2H; the active tab is in the
+ * URL hash (#box, #stats, #h2h). Everything comes from three cache entries:
+ * the game (game-v3), the season and the pair's history. Live will be a
+ * third state.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
   const game = await getGame(code);
   if (!game) notFound();
 
-  const [standings, h2h] = await Promise.all([getStandings(), getHeadToHead(game)]);
+  const [standings, h2h, season] = await Promise.all([
+    getStandings(),
+    getHeadToHead(game),
+    getSeason(),
+  ]);
   const state = gameState(game);
+  const final = state === "final";
+  const seasonGames = seasonMeetings(
+    game.home.team.code,
+    game.away.team.code,
+    season.schedule,
+    game.gameCode,
+  );
+  const places = new Map<string, { rank: number; row: StandingRow }>(
+    standings.map((row, i) => [row.team.code, { rank: i + 1, row }]),
+  );
+  const periods = Math.max(game.home.partials.length, game.away.partials.length);
+
+  const h2hTab: GameTab = {
+    id: "h2h",
+    label: "H2H",
+    panel: <HeadToHead game={game} h2h={h2h} seasonGames={seasonGames} />,
+  };
 
   return (
     <div className="space-y-6">
-      <BackButton fallback="/games" />
+      <BackButton fallback="/games" stickyFrom="lg" />
 
-      <GameHeader game={game} state={state} ranks={rankMap(standings)} />
+      <GameHeader game={game} state={state} standings={places} />
+      <StickyScoreBar
+        headerId={GAME_HEADER_ID}
+        home={{
+          team: game.home.team,
+          score: final ? game.home.score : null,
+          won: final && game.home.score > game.away.score,
+        }}
+        away={{
+          team: game.away.team,
+          score: final ? game.away.score : null,
+          won: final && game.away.score > game.home.score,
+        }}
+        status={final ? finalLabel(periods).short : formatTime(game.date)}
+      />
 
-      {state === "final" ? (
-        <FinalGameCenter game={game} h2h={h2h} />
+      {final ? (
+        <FinalGameCenter game={game} h2h={h2h} h2hTab={h2hTab} standings={standings} />
       ) : (
         <GameTabs
           label="Game sections"
@@ -85,10 +130,11 @@ export default async function GamePage({ params }: Props) {
                   game={game}
                   preview={await getGamePreview(game)}
                   h2h={h2h}
+                  standings={standings}
                 />
               ),
             },
-            h2hTab(game, h2h),
+            h2hTab,
           ]}
         />
       )}
@@ -96,49 +142,109 @@ export default async function GamePage({ params }: Props) {
   );
 }
 
-/** The Head to head tab, the same before and after the game. */
-function h2hTab(game: GameDetail, h2h: HeadToHeadData): GameTab {
+/** One team's box score as the phone table needs it (serializable props). */
+function mobileBox(game: GameDetail, box: TeamBox, isHome: boolean): MobileBoxTeam {
   return {
-    id: "h2h",
-    label: "Head to head",
-    shortLabel: "H2H",
-    panel: <HeadToHead game={game} h2h={h2h} />,
+    team: (isHome ? game.home : game.away).team,
+    played: box.played.map((p) => ({
+      personCode: p.personCode,
+      name: p.name,
+      dorsal: p.dorsal,
+      started: p.line.started,
+      row: statRow([p.line], "totals")!,
+    })),
+    dnp: box.dnp.map((p) => ({
+      personCode: p.personCode,
+      name: p.name,
+      dorsal: p.dorsal,
+    })),
+    total: box.total,
   };
 }
 
 /**
  * The tabs of a played game. All four panels render here, on the server,
- * into the same static page; `GameTabs` only picks which one is visible.
+ * into the same static page; `GameTabs` only picks which one is visible. The
+ * box score is rendered twice: the full table from `lg`, the phone version
+ * (one team and one group of columns at a time) below it.
  */
-async function FinalGameCenter({ game, h2h }: { game: GameDetail; h2h: HeadToHeadData }) {
+async function FinalGameCenter({
+  game,
+  h2h,
+  h2hTab,
+  standings,
+}: {
+  game: GameDetail;
+  h2h: HeadToHeadData;
+  h2hTab: GameTab;
+  standings: StandingRow[];
+}) {
   // Same cached season data as every other page: no query of its own.
   const players = await getPlayers();
   const profiles = new Set(players.map((p) => p.code));
   const headshots = new Map(players.map((p) => [p.code, p.imageUrl]));
+  const boxes = [teamBox(game.players, true), teamBox(game.players, false)] as const;
+
+  const panelPlayers: PanelPlayer[] = game.players
+    .filter((p) => p.line.seconds > 0)
+    .map((p) => ({
+      personCode: p.personCode,
+      name: p.name,
+      dorsal: p.dorsal,
+      started: p.line.started,
+      team: (p.isHome ? game.home : game.away).team,
+      imageUrl: headshots.get(p.personCode) ?? null,
+      hasProfile: profiles.has(p.personCode),
+      row: statRow([p.line], "totals")!,
+    }));
+
   return (
-    <GameTabs
-      label="Game sections"
-      tabs={[
-        {
-          id: "overview",
-          label: "Overview",
-          panel: <FinalOverview game={game} headshots={headshots} h2h={h2h} />,
-        },
-        {
-          id: "box-score",
-          label: "Box score",
-          panel: [game.home, game.away].map((side, i) => (
-            <BoxScore
-              key={side.team.code}
-              team={side.team}
-              box={teamBox(game.players, i === 0)}
-              profiles={profiles}
-            />
-          )),
-        },
-        { id: "team-stats", label: "Team stats", panel: <TeamStats game={game} /> },
-        h2hTab(game, h2h),
-      ]}
-    />
+    <PlayerPanelProvider players={panelPlayers}>
+      <GameTabs
+        label="Game sections"
+        tabs={[
+          {
+            id: "overview",
+            label: "Overview",
+            panel: (
+              <FinalOverview
+                game={game}
+                headshots={headshots}
+                h2h={h2h}
+                standings={standings}
+              />
+            ),
+          },
+          {
+            id: "box",
+            label: "Box score",
+            panel: (
+              <>
+                <div className="hidden space-y-6 lg:block">
+                  {[game.home, game.away].map((side, i) => (
+                    <BoxScore
+                      key={side.team.code}
+                      team={side.team}
+                      box={boxes[i]}
+                      profiles={profiles}
+                    />
+                  ))}
+                </div>
+                <div className="lg:hidden">
+                  <BoxScoreMobile
+                    teams={[
+                      mobileBox(game, boxes[0], true),
+                      mobileBox(game, boxes[1], false),
+                    ]}
+                  />
+                </div>
+              </>
+            ),
+          },
+          { id: "stats", label: "Statistics", panel: <TeamStatistics game={game} /> },
+          h2hTab,
+        ]}
+      />
+    </PlayerPanelProvider>
   );
 }

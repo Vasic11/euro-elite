@@ -121,7 +121,7 @@ function numPadding(compact: boolean, last: boolean): string {
  * 10th the play-in. `compact` (home page, games pages) keeps only W-L and the
  * last five, with the change of place under the rank; it has fixed columns and
  * never scrolls sideways; under 360px it drops the crests so names stay whole.
- * `highlight` marks one club.
+ * `highlight` marks one club, or several (both clubs of a game).
  */
 export function StandingsTable({
   rows,
@@ -130,12 +130,15 @@ export function StandingsTable({
   limit,
 }: {
   rows: StandingRow[];
-  highlight?: string;
+  highlight?: string | string[];
   compact?: boolean;
   limit?: number;
 }) {
   const shown = limit ? rows.slice(0, limit) : rows;
   const columns = compact ? COMPACT : FULL;
+  const highlighted = new Set(
+    highlight == null ? [] : Array.isArray(highlight) ? highlight : [highlight],
+  );
 
   return (
     <div className="overflow-hidden rounded-lg bg-paper ring-1 ring-line">
@@ -188,7 +191,7 @@ export function StandingsTable({
             {shown.map((row, i) => {
               const rank = i + 1;
               const isLast = rank === shown.length;
-              const isHighlighted = row.team.code === highlight;
+              const isHighlighted = highlighted.has(row.team.code);
               // Borders live on the cells (border-separate keeps the sticky column clean).
               const line = isLast
                 ? ""

@@ -25,7 +25,17 @@ const NAVBAR_PX = 64;
  * scrolls off the top; `fixed`, so the content never shifts, and with
  * prefers-reduced-motion it only fades.
  */
-export function BackButton({ fallback }: { fallback: string }) {
+export function BackButton({
+  fallback,
+  stickyFrom,
+}: {
+  fallback: string;
+  /**
+   * "lg": the sticky copy only from `lg` (the game page has its own score bar
+   * under the navbar on a phone). Default: on every width.
+   */
+  stickyFrom?: "lg";
+}) {
   const router = useRouter();
   const anchor = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -78,7 +88,9 @@ export function BackButton({ fallback }: { fallback: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: offset }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="pointer-events-none fixed inset-x-0 top-16 z-40"
+            className={`pointer-events-none fixed inset-x-0 top-16 z-40 ${
+              stickyFrom === "lg" ? "max-lg:hidden" : ""
+            }`}
           >
             <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-8">
               <Link

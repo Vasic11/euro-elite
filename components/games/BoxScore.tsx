@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
+import { PlayerButton } from "@/components/games/PlayerPanel";
 import { StatTable } from "@/components/players/stats/StatTable";
 import { clubColor } from "@/lib/euroleague/clubColors";
-import { splitName } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { statRow } from "@/lib/stats/boxScore";
 import type { GamePlayerLine, TeamBox } from "@/lib/stats/game";
@@ -14,8 +14,9 @@ type Item = { kind: "player"; player: GamePlayerLine } | { kind: "team" };
 /**
  * Box score jednog tima: svi igrači koji su igrali (starteri prvi, označeni
  * narandžastom crticom), red "Team" sa zbirom, a ispod ko nije ulazio u igru.
- * Igrač je link na profil samo ako profil postoji (igrač koji je otišao iz
- * lige ga nema).
+ * Ime igrača otvara njegov panel (`PlayerButton`); u "Did not play" ime je link
+ * na profil samo ako profil postoji. Prikazuje se od `lg`; ispod je
+ * `BoxScoreMobile`.
  */
 export function BoxScore({
   team,
@@ -27,17 +28,15 @@ export function BoxScore({
   /** Codes of players who have a profile page. */
   profiles: Set<string>;
 }) {
-  const playerName = (p: GamePlayerLine, children: ReactNode) =>
-    profiles.has(p.personCode) ? (
-      <Link
-        href={`/players/${p.personCode}`}
-        className="font-semibold hover:text-accent-ink hover:underline"
-      >
-        {children}
-      </Link>
-    ) : (
-      <span className="font-semibold">{children}</span>
-    );
+  // The name opens the player's panel (his whole line and a profile link).
+  const playerName = (p: GamePlayerLine, children: ReactNode) => (
+    <PlayerButton
+      code={p.personCode}
+      className="rounded font-semibold hover:text-accent-ink hover:underline"
+    >
+      {children}
+    </PlayerButton>
+  );
 
   const items: Item[] = [
     ...box.played.map((player): Item => ({ kind: "player", player })),
@@ -83,7 +82,6 @@ export function BoxScore({
               cell: (i) => {
                 if (i.kind === "team") return <span className="pl-10">Team</span>;
                 const p = i.player;
-                const { first, last } = splitName(p.name);
                 return (
                   <span className="flex items-center gap-2">
                     <span
@@ -95,16 +93,7 @@ export function BoxScore({
                     <span className="w-5 shrink-0 text-right font-display text-base text-ink-faint tabular-nums">
                       {p.dorsal ?? ""}
                     </span>
-                    {playerName(
-                      p,
-                      <>
-                        {/* Initial and last name on a phone, so the stats get the room */}
-                        <span className="sm:hidden">
-                          {first ? `${first[0]}. ${last}` : last}
-                        </span>
-                        <span className="hidden sm:inline">{p.name}</span>
-                      </>,
-                    )}
+                    {playerName(p, p.name)}
                     {p.line.started && <span className="sr-only">(starter)</span>}
                   </span>
                 );
