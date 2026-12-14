@@ -64,15 +64,28 @@ export function FormSection({
   return (
     <section
       aria-labelledby="form-heading"
-      className="space-y-5 rounded-lg bg-paper p-5 ring-1 ring-line sm:p-6"
+      className="relative space-y-5 overflow-hidden rounded-lg bg-paper p-5 ring-1 ring-line sm:p-6"
     >
+      {/* Thin stripe in the trend's color; the badge beside the title says it in words. */}
+      <span
+        aria-hidden
+        className={`absolute inset-y-0 left-0 w-1 transition-colors ${trend.stripe}`}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="form-heading"
-          className="font-display text-2xl leading-none font-extrabold uppercase"
-        >
-          Form
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <h2
+            id="form-heading"
+            className="font-display text-2xl leading-none font-extrabold uppercase"
+          >
+            Form
+          </h2>
+          <span
+            className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-display text-sm leading-none font-bold uppercase transition-colors ${trend.badge}`}
+          >
+            <TrendArrow trend={form.trend} className="size-3.5" />
+            {trend.label}
+          </span>
+        </div>
         <Segmented
           label="Number of games"
           value={String(window)}
@@ -95,7 +108,7 @@ export function FormSection({
           </dd>
         </div>
         <div className="flex flex-col-reverse border-t-2 border-line pt-2">
-          <dt className="text-xs text-ink-muted">{trend.label}</dt>
+          <dt className="text-xs text-ink-muted">vs season</dt>
           <dd
             className={`flex items-center gap-1 font-display text-4xl leading-none font-bold transition-colors ${trend.className}`}
           >
@@ -119,7 +132,7 @@ export function FormSection({
             className="absolute inset-x-0 z-10 border-t border-dashed border-ink/55"
             style={{ top: `${at(seasonPir)}%` }}
           />
-          <ol className="absolute inset-0 flex justify-around gap-1">
+          <ol className="absolute inset-0 flex justify-around gap-0.5 sm:gap-1">
             {columns.map((c, i) => {
               const played = c.kind === "played";
               const opponent = played ? c.game.opponent : c.opponent;
@@ -168,7 +181,7 @@ export function FormSection({
                     ) : (
                       <span
                         aria-hidden
-                        className="absolute left-1/2 -translate-x-1/2 font-display text-xs font-semibold text-ink-faint"
+                        className="absolute left-1/2 -translate-x-1/2 font-display text-[10px] font-semibold tracking-tight text-ink-faint sm:text-xs"
                         style={{ bottom: `calc(${100 - zero}% + 3px)` }}
                       >
                         DNP
@@ -197,12 +210,12 @@ export function FormSection({
         </div>
         <ol
           aria-hidden
-          className="mt-1.5 flex justify-around gap-1 border-t border-line pt-1.5"
+          className="mt-1.5 flex justify-around gap-0.5 border-t border-line pt-1.5 sm:gap-1"
         >
           {columns.map((c) => (
             <li
               key={c.round}
-              className="flex flex-1 flex-col items-center gap-0.5 text-[11px] leading-tight text-ink-muted"
+              className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[10px] leading-tight text-ink-muted sm:text-[11px]"
             >
               <ClubCrest
                 team={c.kind === "played" ? c.game.opponent : c.opponent}
@@ -210,6 +223,10 @@ export function FormSection({
                 width={40}
               />
               R{c.round}
+              <VenueIcon
+                home={c.kind === "played" ? c.game.isHome : c.isHome}
+                className="[&_svg]:size-2.5"
+              />
             </li>
           ))}
         </ol>

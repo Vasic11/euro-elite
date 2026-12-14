@@ -1,14 +1,31 @@
 import type { Trend } from "@/lib/stats/form";
 
 /**
- * Label and color of a form trend. Not in `FormSection` (a client module): a
- * Server Component (the profile header) importing a value from a "use client"
- * file gets a client reference, not the object.
+ * Label and colors of a form trend: text, the Form card's left stripe and its
+ * badge. The label is always written out, so color never carries it alone.
  */
-export const TREND_UI: Record<Trend, { label: string; className: string }> = {
-  up: { label: "In form", className: "text-win" },
-  down: { label: "Cold", className: "text-loss" },
-  steady: { label: "Steady", className: "text-ink-muted" },
+export const TREND_UI: Record<
+  Trend,
+  { label: string; className: string; stripe: string; badge: string }
+> = {
+  up: {
+    label: "In form",
+    className: "text-win",
+    stripe: "bg-win",
+    badge: "bg-win/12 text-win",
+  },
+  down: {
+    label: "Cold",
+    className: "text-loss",
+    stripe: "bg-loss",
+    badge: "bg-loss/12 text-loss",
+  },
+  steady: {
+    label: "Steady",
+    className: "text-ink-muted",
+    stripe: "bg-ink-muted/50",
+    badge: "bg-ink-muted/12 text-ink-muted",
+  },
 };
 
 /** Arrow beside the difference; steady has none (no dot standing in for one). */

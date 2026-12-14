@@ -91,16 +91,18 @@ export function PlayerPanel({
 
       {/*
         full: space above the head, the photo starts a little under the top.
-        portrait: every API photo is 3:4, head from ~4% of its height, the
-        shorts' waistband at ~85% and sometimes an empty strip at the bottom.
-        A 3:4 box 115% of the panel's height, 3.5% from the top, puts the head
-        at ~8% and the waist on the bottom edge (the strip falls below it).
-        Sized from the panel's height, so it is the same frame on any width.
+        portrait (profile header): every API photo is 3:4, head from ~4% of
+        its height, the shorts' waistband at ~88%, sometimes an empty strip
+        below; 95% of figures leave >= 8% free on each side. A 3:4 box sized
+        from the panel's height puts the head near the top and the waist on
+        the bottom edge: 110% from `sm` (a 3:4 panel, ~5% cut per side, only
+        empty space), 105% on a phone, where the panel is narrower than 3:4
+        and a bigger zoom would cut the shoulders.
       */}
       <div
         className={
           portrait
-            ? "absolute top-[3.5%] left-1/2 aspect-[3/4] h-[115%] -translate-x-1/2"
+            ? "absolute top-[2%] left-1/2 aspect-[3/4] h-[105%] -translate-x-1/2 sm:top-[3%] sm:h-[110%]"
             : `absolute inset-x-0 bottom-0 ${hero ? "top-[4%]" : "top-[5%]"}`
         }
       >

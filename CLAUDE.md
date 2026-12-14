@@ -116,9 +116,10 @@ form, game log and stat tables read a small per-player entry,
 units per render; its tabs Overview / Game log / Stats / Info reuse `GameTabs`
 with `stickUnder="navbar"`, hashes `#log`, `#stats`, `#info`; a stuck tab bar on a phone
 shows `BackIcon` (`back` prop) and hides the floating Back pill via `data-tabs-stuck` on `<html>`;
-"Next game" comes from the season schedule, no extra read: a card of the
-Overview below `lg`, the header's right part with the form mark from `lg`;
-the Form card's window adds DNP columns from `roundSlots` via `formColumns`); the game page reads one ~10 KB entry per game,
+the Overview's "Next game" comes from the season schedule, no extra read; from
+`lg` the header's right part shows PIR/PTS/REB/AST with ranks, same source as
+the Season card; the Form card is colored by trend and its window adds DNP
+columns from `roundSlots` via `formColumns`); the game page reads one ~10 KB entry per game,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:

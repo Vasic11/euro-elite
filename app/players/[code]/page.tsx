@@ -39,7 +39,6 @@ import {
   statRow,
 } from "@/lib/stats/boxScore";
 import { type CareerStint, formatStintDate } from "@/lib/stats/career";
-import { computeForm, DEFAULT_FORM_WINDOW } from "@/lib/stats/form";
 import { roundSlots } from "@/lib/stats/formRounds";
 import { teamGames } from "@/lib/stats/standings";
 import {
@@ -102,14 +101,15 @@ export default async function PlayerPage({ params }: Props) {
   // The current club's next game, from the schedule already in the season entry.
   const next = teamGames(player.team.code, season.schedule).upcoming[0];
   const log = games ? gameLogFromGames(games) : [];
-  // The header's form mark: the Form card's default window.
-  const form = player.averages
-    ? computeForm(
-        log.map((g) => g.pir),
-        DEFAULT_FORM_WINDOW,
-        player.averages.pir,
+  const ranks = seasonRanks(season.totals, code);
+  // The header's four numbers, from the same source as the Season card.
+  const row = games?.length
+    ? statRow(
+        games.map((g) => g.line),
+        "averages",
       )
     : null;
+  const numbers = row ? row.values : (player.averages ?? null);
   const clubs = career.length > 1 ? career : [currentStint(player, roster)];
   const info = <InfoTab player={player} clubs={clubs} />;
 
@@ -134,11 +134,7 @@ export default async function PlayerPage({ params }: Props) {
         label: "Overview",
         panel: (
           <>
-            <SeasonNumbers
-              row={null}
-              averages={player.averages}
-              ranks={seasonRanks(season.totals, code)}
-            />
+            <SeasonNumbers row={null} averages={player.averages} ranks={ranks} />
             <Message>
               Game-by-game stats are unavailable right now. Season averages above are up
               to date.
@@ -169,11 +165,7 @@ export default async function PlayerPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <BackButton fallback="/players" />
-      <PlayerHeader
-        player={player}
-        next={next}
-        form={form && { ...form, window: DEFAULT_FORM_WINDOW }}
-      />
+      <PlayerHeader player={player} numbers={numbers} ranks={ranks} />
       <GameTabs
         label="Player sections"
         tabs={tabs}
@@ -248,9 +240,8 @@ function playedTabs(
             </div>
           </div>
           <div className="contents lg:col-span-4 lg:block lg:space-y-6">
-            {/* From `lg` the next game is in the header. */}
             {next && (
-              <div className="order-3 lg:hidden">
+              <div className="order-3">
                 <NextGame game={next} teamCode={player.team.code} />
               </div>
             )}
