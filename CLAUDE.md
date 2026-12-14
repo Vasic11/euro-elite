@@ -114,7 +114,9 @@ every render reads this entry); `getSeason` expands it back to `SeasonData`;
 form, game log and stat tables read a small per-player entry,
 `getPlayerGamesFromDb` (the player page reads only these two entries, ~23
 units per render; its tabs Overview / Game log / Stats / Info reuse `GameTabs`
-with `stickUnder="navbar"`, hashes `#log`, `#stats`, `#info`); the game page reads one ~10 KB entry per game,
+with `stickUnder="navbar"`, hashes `#log`, `#stats`, `#info`; a stuck tab bar on a phone
+shows `BackIcon` (`back` prop) and hides the floating Back pill via `data-tabs-stuck` on `<html>`;
+the Overview's "Next game" comes from the season schedule, no extra read); the game page reads one ~10 KB entry per game,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:

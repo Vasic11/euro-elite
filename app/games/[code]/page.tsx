@@ -11,7 +11,7 @@ import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
 import { type PanelPlayer, PlayerPanelProvider } from "@/components/games/PlayerPanel";
 import { StickyScoreBar } from "@/components/games/StickyScoreBar";
 import { TeamStatistics } from "@/components/games/TeamStatistics";
-import { BackButton } from "@/components/ui/BackButton";
+import { BackButton, BackIcon } from "@/components/ui/BackButton";
 import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
 import { getHeadToHead } from "@/lib/data/h2h";
@@ -121,6 +121,7 @@ export default async function GamePage({ params }: Props) {
       ) : (
         <GameTabs
           label="Game sections"
+          back={<BackIcon fallback="/games" />}
           tabs={[
             {
               id: "preview",
@@ -208,6 +209,7 @@ async function FinalGameCenter({
     <PlayerPanelProvider players={panelPlayers}>
       <GameTabs
         label="Game sections"
+        back={<BackIcon fallback="/games" />}
         tabs={[
           {
             id: "overview",

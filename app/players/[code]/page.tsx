@@ -8,6 +8,7 @@ import { FormSection } from "@/components/players/form/FormSection";
 import { GameLog } from "@/components/players/log/GameLog";
 import {
   LastGame,
+  NextGame,
   PirThroughSeason,
   ProfileCard,
   RecentGames,
@@ -20,7 +21,7 @@ import {
   SplitsTable,
   StatsTab,
 } from "@/components/players/stats/StatsTab";
-import { BackButton } from "@/components/ui/BackButton";
+import { BackButton, BackIcon } from "@/components/ui/BackButton";
 import { getPlayerGames } from "@/lib/data/games";
 import { getPlayer, getPlayerCareer, getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, previewSample } from "@/lib/data/previewSample";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/stats/boxScore";
 import { type CareerStint, formatStintDate } from "@/lib/stats/career";
 import { roundSlots } from "@/lib/stats/formRounds";
+import { teamGames } from "@/lib/stats/standings";
 import {
   per36,
   playedGames,
@@ -157,7 +159,12 @@ export default async function PlayerPage({ params }: Props) {
     <div className="space-y-6">
       <BackButton fallback="/players" />
       <PlayerHeader player={player} />
-      <GameTabs label="Player sections" tabs={tabs} stickUnder="navbar" />
+      <GameTabs
+        label="Player sections"
+        tabs={tabs}
+        stickUnder="navbar"
+        back={<BackIcon fallback="/players" />}
+      />
     </div>
   );
 }
@@ -180,6 +187,8 @@ function playedTabs(
   const splits = playerSplits(games, topClubs);
   const log = gameLogFromGames(games);
   const slots = roundSlots(log, roster, season.schedule);
+  // The current club's next game, from the schedule already in the season entry.
+  const next = teamGames(player.team.code, season.schedule).upcoming[0];
 
   if (!averages || !totals || played.length === 0) {
     // In the season totals but no line with minutes here: nothing per game to show.
@@ -217,24 +226,29 @@ function playedTabs(
             <div className="order-2">
               <LastGame game={played[0]} />
             </div>
-            <div className="order-4">
+            <div className="order-5">
               <RecentGames games={played} seasonLabel={SEASON_LABEL} />
             </div>
-            <div className="order-5">
+            <div className="order-6">
               <PirThroughSeason slots={slots} seasonPir={seasonPir} />
             </div>
           </div>
           <div className="contents lg:col-span-4 lg:block lg:space-y-6">
-            <div className="order-3">
+            {next && (
+              <div className="order-3">
+                <NextGame game={next} teamCode={player.team.code} />
+              </div>
+            )}
+            <div className="order-4">
               <FormSection games={log} seasonPir={seasonPir} />
             </div>
-            <div className="order-6">
+            <div className="order-7">
               <Shooting totals={totals} />
             </div>
-            <div className="order-7">
+            <div className="order-8">
               <SplitsTable splits={splits} compact />
             </div>
-            <div className="order-8">
+            <div className="order-9">
               <CareerTimeline career={clubs} headingId="overview-clubs-heading" />
             </div>
           </div>

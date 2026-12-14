@@ -10,6 +10,7 @@ import { VenueIcon } from "@/components/players/log/VenueIcon";
 import { Rank } from "@/components/players/stats/StatsTab";
 import { formatGameDate, formatStat } from "@/lib/euroleague/format";
 import type { SeasonAverages } from "@/lib/euroleague/types";
+import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { formatMinutes, type PlayerGameLine, type StatRow } from "@/lib/stats/boxScore";
 import type { RoundSlot } from "@/lib/stats/formRounds";
 import { type RankKey, type SeasonRanks, topRanks } from "@/lib/stats/playerView";
@@ -270,6 +271,49 @@ export function LastGame({ game: g }: { game: PlayerGameLine }) {
             </div>
           ))}
         </dl>
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * The current club's next scheduled game: opponent, venue, day and time
+ * (Belgrade) and round; the whole card links to the game page.
+ */
+export function NextGame({
+  game: g,
+  teamCode,
+}: {
+  game: ScheduledGame;
+  teamCode: string;
+}) {
+  const home = g.home.code === teamCode;
+  const opponent = home ? g.away : g.home;
+  const when = formatGameDate(g.date);
+  return (
+    <section aria-labelledby="next-game-heading">
+      <Link
+        href={`/games/${g.gameCode}`}
+        aria-label={`Next game. ${home ? "Home" : "Away"} against ${opponent.name}, round ${g.round}, ${when}`}
+        className="group block space-y-3 rounded-lg bg-paper p-5 ring-1 ring-line transition-shadow hover:ring-accent sm:p-6"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2
+            id="next-game-heading"
+            className="font-display text-2xl leading-none font-extrabold uppercase"
+          >
+            Next game
+          </h2>
+          <p className="text-sm text-ink-muted">Round {g.round}</p>
+        </div>
+        <p className="flex min-w-0 items-center gap-2 font-semibold">
+          <VenueIcon home={home} />
+          <ClubCrest team={opponent} className="size-8 shrink-0" width={64} />
+          <span className="flex min-w-0 font-display text-xl group-hover:text-accent-ink">
+            <ClubName team={opponent} />
+          </span>
+        </p>
+        <p className="text-sm font-semibold tabular-nums">{when}</p>
       </Link>
     </section>
   );
