@@ -79,11 +79,22 @@ export function FormSection({
           >
             Form
           </h2>
+          {/* The widest label sits invisible in the same grid cell, so the badge
+              is always as wide as "In form" and the switcher never moves. */}
           <span
-            className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-display text-sm leading-none font-bold uppercase transition-colors ${trend.badge}`}
+            className={`inline-grid rounded-sm px-1.5 py-0.5 font-display text-sm leading-none font-bold uppercase transition-colors ${trend.badge}`}
           >
-            <TrendArrow trend={form.trend} className="size-3.5" />
-            {trend.label}
+            <span
+              aria-hidden
+              className="invisible col-start-1 row-start-1 inline-flex items-center gap-1"
+            >
+              <TrendArrow trend="up" className="size-3.5" />
+              {TREND_UI.up.label}
+            </span>
+            <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
+              <TrendArrow trend={form.trend} className="size-3.5" />
+              {trend.label}
+            </span>
           </span>
         </div>
         <Segmented
