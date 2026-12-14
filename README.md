@@ -20,12 +20,28 @@ npm run dev
 | `npm run typecheck`           | TypeScript provera                                                                                               |
 | `npm run format`              | Prettier formatiranje                                                                                            |
 | `npm test`                    | Vitest testovi                                                                                                   |
+| `npm run shots`               | screenshot-ovi (Playwright, Chromium) na 320/390/1280/1920 × light/dark + provera prelaza, grešaka i slika       |
 | `npm run db:generate`         | nova SQL migracija iz `lib/db/schema.ts`                                                                         |
 | `npm run db:migrate`          | primeni migracije na bazu (direktni `DATABASE_URL`)                                                              |
 | `npm run db:studio`           | Drizzle Studio: pregled tabela u browseru                                                                        |
 | `npm run db:last-sync`        | poslednjih 5 sync-ova iz `sync_runs` (status, starost, izmenjeni redovi, keš)                                    |
 | `npm run db:backfill-history` | rezultati prošlih sezona (E2000 →) u `history_games`, za H2H; `-- E2025` samo jedna sezona, `--dry-run` bez baze |
 | `npm run db:*:prod`           | `db:migrate:prod`, `db:studio:prod`, `db:last-sync:prod`, `db:backfill-history:prod`: isto, ali na PROD bazi     |
+
+### Screenshot-ovi (`npm run shots`)
+
+Jednom: `npx playwright install chromium`. Zatim, dok radi `npm run dev`:
+
+```bash
+npm run shots                                              # sve stranice, širine i teme
+npm run shots -- --page /players/012597 --width 390,1280   # brza provera jedne stranice
+```
+
+Slike idu u `screenshots/<širina>-<tema>/` (`<ime>.png` cela stranica, `<ime>.top.png` prvi ekran),
+izveštaj u `screenshots/report.json`; folder je u `.gitignore`. Exit code 1 znači da neka stranica
+ima horizontalni prelaz, grešku u konzoli, pokvarenu sliku ili pogrešan HTTP status. Lista stranica
+je u `scripts/shots-pages.mjs`; animacije su isključene (`reducedMotion`), pa gestove i dalje
+proveravamo na pravom telefonu.
 
 ### Dve baze: dev i prod
 
@@ -154,6 +170,7 @@ lib/images/cdnLoader.ts       next/image loader: CDN (imgproxy) menja veličinu,
 app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel Schedules (i ručni workflow)
 scripts/last-sync.mjs         npm run db:last-sync
 scripts/backfill-history.mjs  npm run db:backfill-history (čist deo: history-rows.mjs, testovi)
+scripts/screenshots.mjs       npm run shots (čist deo: shots-pages.mjs sa listom stranica, testovi)
 drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git)
 ```
 
