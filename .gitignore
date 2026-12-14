@@ -48,3 +48,6 @@ next-env.d.ts
 # Claude Code: personal, not shared
 CLAUDE.local.md
 .claude/settings.local.json
+
+# npm run shots output (screenshots + report.json)
+/screenshots/

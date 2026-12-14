@@ -29,8 +29,17 @@ learn through the work.
 - Before saying a task is done, run all four checks (same as CI):
   `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`.
   Run `npm run format` after edits (Prettier + Tailwind class sorting).
-- For UI work, run `npm run dev` and look at the page (browser tools or ask for
-  a screenshot) on desktop and ~390px mobile width.
+- After every UI change, with `npm run dev` running, run `npm run shots` for
+  the pages you changed, at least 390 and 1280 in both themes, e.g.
+  `npm run shots -- --page /players/012597 --width 390,1280` (in Git Bash
+  prefix `MSYS_NO_PATHCONV=1`, otherwise `/path` becomes a Windows path).
+  Read the PNGs in `screenshots/<width>-<theme>/` (`<name>.top.png` = first
+  screen, readable; `<name>.png` = full page) and the problems it prints
+  (overflow, console/page errors, broken images, status). Fix the obvious
+  ones **before** asking the owner for a screenshot, and say in the report
+  what you saw. Pages live in `scripts/shots-pages.mjs`; add new routes there.
+  Touch gestures (dragging a panel, sticky bars during a real scroll) and
+  motion still need a check on a real phone (screenshots use reduced motion).
 - Commits: Conventional Commits (`feat(players): …`). On this project keep the
   Claude `Co-Authored-By` trailer. On *other* projects ask how to sign first.
 - Small, reviewable PRs. Update `README.md` when structure or data flow changes.
@@ -61,6 +70,7 @@ learn through the work.
 | `npm run build` | production build (prerenders ~430 pages, hits the real API) |
 | `npm run lint` / `typecheck` / `test` / `format:check` | CI checks |
 | `npm run format` | fix formatting |
+| `npm run shots` | headless Chromium screenshots (320/390/1280/1920, light/dark) + layout checks against `BASE_URL` (default :3000, dev server must run); `-- --page <path> --width 390,1280 --theme dark` to narrow |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations (direct `DATABASE_URL`) and table browser, DEV DB |
 | `npm run db:last-sync` / `db:backfill-history` | last syncs / past seasons for H2H, DEV DB |
 | `npm run db:migrate:prod` / `db:studio:prod` / `db:last-sync:prod` / `db:backfill-history:prod` | same on PROD via `scripts/prod-db.mjs` (banner + 5 s wait); **owner only** |
@@ -89,7 +99,8 @@ lib/db/         Drizzle schema (7 tables), getDb(), queries.ts (season read), he
 lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync)
 scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs
                 (`npm run db:backfill-history`, pure part history-rows.mjs),
-                prod-db.mjs (`:prod` wrapper, pure part db-target.mjs)
+                prod-db.mjs (`:prod` wrapper, pure part db-target.mjs),
+                screenshots.mjs (`npm run shots`, pure part shots-pages.mjs)
 drizzle/        generated SQL migrations, committed
 .github/        ci.yml (checks on every push), health.yml (daily /api/health),
                 sync.yml (manual "Run workflow" → /api/cron/sync),

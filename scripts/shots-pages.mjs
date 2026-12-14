@@ -1,0 +1,161 @@
+/**
+ * Pure part of `npm run shots` (scripts/screenshots.mjs): which pages, widths
+ * and themes to capture, and how CLI flags narrow that down. No browser here,
+ * so it is tested in shots-pages.test.ts.
+ */
+
+/** Placeholder in a path, replaced by the default game day read from /games. */
+export const DEFAULT_DAY = ":default";
+
+/**
+ * Pages to capture. `name` is the file name (screenshots/<width>-<theme>/<name>.png),
+ * `hash` opens a tab, `status` is the expected HTTP status (default 200).
+ * Add a page here and it is checked at every width and theme.
+ */
+export const PAGES = [
+  { name: "home", path: "/" },
+  { name: "games", path: "/games" },
+  { name: "games-date", path: `/games/date/${DEFAULT_DAY}` },
+  { name: "games-team-par", path: "/games/team/par" },
+  { name: "game-144", path: "/games/144" },
+  { name: "game-144-box", path: "/games/144", hash: "box" },
+  { name: "game-144-stats", path: "/games/144", hash: "stats" },
+  { name: "players", path: "/players" },
+  { name: "player-012597", path: "/players/012597" },
+  { name: "player-012597-log", path: "/players/012597", hash: "log" },
+  { name: "player-012597-stats", path: "/players/012597", hash: "stats" },
+  { name: "player-012597-info", path: "/players/012597", hash: "info" },
+  { name: "teams", path: "/teams" },
+  { name: "team-par", path: "/teams/par" },
+  { name: "standings", path: "/standings" },
+  { name: "mvp", path: "/mvp" },
+  { name: "stats", path: "/stats" },
+  { name: "more", path: "/more" },
+  { name: "not-found", path: "/this-page-does-not-exist", status: 404 },
+];
+
+/** Phone widths get touch + mobile viewport (like a real phone), desktop does not. */
+export const WIDTHS = [
+  { width: 320, height: 640, mobile: true },
+  { width: 390, height: 844, mobile: true },
+  { width: 1280, height: 900, mobile: false },
+  { width: 1920, height: 1080, mobile: false },
+];
+
+export const THEMES = ["light", "dark"];
+
+export const DEFAULT_BASE = "http://localhost:3000";
+
+const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--base <url>]
+  --page   repeatable; a path matches all its tabs (/players/012597), a name only one (player-012597-log)
+  --width  repeatable or comma list, one of ${WIDTHS.map((w) => w.width).join(", ")}
+  --theme  light or dark (default: both)
+  --base   server URL (default: BASE_URL env or ${DEFAULT_BASE})`;
+
+/**
+ * Parses CLI flags. Returns `{ pages, widths, themes, base, help }` (empty
+ * arrays = no filter) or throws an Error with a readable message.
+ */
+export function parseArgs(argv, env = {}) {
+  const out = {
+    pages: [],
+    widths: [],
+    themes: [],
+    base: env.BASE_URL || DEFAULT_BASE,
+    help: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--help" || arg === "-h") {
+      out.help = true;
+      continue;
+    }
+    const [flag, inline] = arg.split(/=(.*)/s, 2);
+    const value = inline ?? argv[++i];
+    if (!["--page", "--width", "--theme", "--base"].includes(flag)) {
+      throw new Error(`Unknown argument "${arg}".\n${USAGE}`);
+    }
+    if (value === undefined || value.startsWith("--")) {
+      throw new Error(`${flag} needs a value.\n${USAGE}`);
+    }
+    if (flag === "--page") out.pages.push(value);
+    if (flag === "--base") out.base = value.replace(/\/+$/, "");
+    if (flag === "--theme") {
+      if (!THEMES.includes(value))
+        throw new Error(`Unknown theme "${value}" (light or dark).`);
+      out.themes.push(value);
+    }
+    if (flag === "--width") {
+      for (const part of value.split(",")) {
+        const width = Number(part.trim());
+        if (!WIDTHS.some((w) => w.width === width)) {
+          throw new Error(
+            `Unknown width "${part}" (one of ${WIDTHS.map((w) => w.width).join(", ")}).`,
+          );
+        }
+        out.widths.push(width);
+      }
+    }
+  }
+  return out;
+}
+
+export { USAGE };
+
+/** Does a `--page` filter pick this page? Path (with or without #hash) or name. */
+export function pageMatches(page, filter) {
+  if (filter === page.name) return true;
+  const [path, hash] = filter.split("#");
+  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (normalized !== page.path) return false;
+  return hash === undefined || hash === (page.hash ?? "");
+}
+
+/**
+ * Every page × width × theme run the filters allow, grouped width → theme → page.
+ * @param {{ pages?: string[], widths?: number[], themes?: string[] }} [filters]
+ */
+export function selectRuns({ pages = [], widths = [], themes = [] } = {}) {
+  const chosenPages = pages.length
+    ? PAGES.filter((p) => pages.some((f) => pageMatches(p, f)))
+    : PAGES;
+  const chosenWidths = widths.length
+    ? WIDTHS.filter((w) => widths.includes(w.width))
+    : WIDTHS;
+  const chosenThemes = themes.length ? THEMES.filter((t) => themes.includes(t)) : THEMES;
+  const runs = [];
+  for (const viewport of chosenWidths) {
+    for (const theme of chosenThemes) {
+      for (const page of chosenPages) runs.push({ page, viewport, theme });
+    }
+  }
+  return runs;
+}
+
+/**
+ * Shortens a console/page error for the report: the first line, plus the
+ * `+`/`-` lines of a React hydration diff (they say which attribute or text
+ * differs; the advice text in between does not).
+ */
+export function summarizeError(text, maxDiffLines = 8) {
+  const lines = text.split("\n");
+  const first = lines[0].trim().slice(0, 240);
+  const diff = lines
+    // diff lines are "+   attr=…" (sign, then indentation); advice bullets are "- Text"
+    .filter((l) => /^[+-]\s{2,}\S/.test(l))
+    .map((l) =>
+      l
+        .replace(/^([+-])\s+/, "$1 ")
+        .trimEnd()
+        .slice(0, 160),
+    )
+    .filter((l, i, all) => all.indexOf(l) === i) // the same attribute often differs on many elements
+    .slice(0, maxDiffLines);
+  return diff.length ? `${first}\n      ${diff.join("\n      ")}` : first;
+}
+
+/** URL for a page, with the default day filled in (hash appended for tabs). */
+export function pageUrl(base, page, defaultDay) {
+  const path = page.path.replace(DEFAULT_DAY, defaultDay ?? "");
+  return `${base}${path}${page.hash ? `#${page.hash}` : ""}`;
+}
