@@ -17,6 +17,7 @@ export function PlayerPanel({
   player,
   sizes,
   size = "card",
+  frame = "full",
   priority = false,
   decorative = false,
 }: {
@@ -24,11 +25,19 @@ export function PlayerPanel({
   player: Pick<Player, "name" | "imageUrl" | "jerseyNumber" | "team">;
   sizes: string;
   size?: "card" | "hero";
+  /**
+   * `full`: the whole photo, from the top of the head. `portrait` (profile
+   * header): zoomed so the head sits ~8% under the top and the frame is cut
+   * at the waist, the same for every player.
+   */
+  frame?: "full" | "portrait";
   priority?: boolean;
   /** Inside a link that already names the player (see `PlayerImage`). */
   decorative?: boolean;
 }) {
   const hero = size === "hero";
+  // Without a photo the silhouette keeps its own framing.
+  const portrait = frame === "portrait" && player.imageUrl != null;
 
   return (
     <div
@@ -80,14 +89,28 @@ export function PlayerPanel({
         </span>
       )}
 
-      {/* Prostor iznad glave: slika počinje malo ispod vrha ploče */}
-      <div className={`absolute inset-x-0 bottom-0 ${hero ? "top-[4%]" : "top-[5%]"}`}>
+      {/*
+        full: space above the head, the photo starts a little under the top.
+        portrait: every API photo is 3:4, head from ~4% of its height, the
+        shorts' waistband at ~85% and sometimes an empty strip at the bottom.
+        A 3:4 box 115% of the panel's height, 3.5% from the top, puts the head
+        at ~8% and the waist on the bottom edge (the strip falls below it).
+        Sized from the panel's height, so it is the same frame on any width.
+      */}
+      <div
+        className={
+          portrait
+            ? "absolute top-[3.5%] left-1/2 aspect-[3/4] h-[115%] -translate-x-1/2"
+            : `absolute inset-x-0 bottom-0 ${hero ? "top-[4%]" : "top-[5%]"}`
+        }
+      >
         <PlayerImage
           src={player.imageUrl}
           name={player.name}
           sizes={sizes}
           decorative={decorative}
           priority={priority}
+          position={portrait ? "bottom" : "top"}
           className="drop-shadow-[0_10px_18px_rgb(0_0_0/0.3)] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
       </div>

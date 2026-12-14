@@ -30,7 +30,8 @@ import { getStandings } from "@/lib/data/standings";
 import type { RosterEntry } from "@/lib/data/types";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { ageFrom, POSITION_LABEL } from "@/lib/euroleague/format";
-import type { Player } from "@/lib/euroleague/types";
+import type { GameLogEntry, Player } from "@/lib/euroleague/types";
+import type { ScheduledGame } from "@/lib/stats/aggregate";
 import {
   gameLogFromGames,
   type PlayerGameLine,
@@ -38,6 +39,7 @@ import {
   statRow,
 } from "@/lib/stats/boxScore";
 import { type CareerStint, formatStintDate } from "@/lib/stats/career";
+import { computeForm, DEFAULT_FORM_WINDOW } from "@/lib/stats/form";
 import { roundSlots } from "@/lib/stats/formRounds";
 import { teamGames } from "@/lib/stats/standings";
 import {
@@ -97,6 +99,17 @@ export default async function PlayerPage({ params }: Props) {
   }
 
   const roster = season.roster.filter((e) => e.personCode === code);
+  // The current club's next game, from the schedule already in the season entry.
+  const next = teamGames(player.team.code, season.schedule).upcoming[0];
+  const log = games ? gameLogFromGames(games) : [];
+  // The header's form mark: the Form card's default window.
+  const form = player.averages
+    ? computeForm(
+        log.map((g) => g.pir),
+        DEFAULT_FORM_WINDOW,
+        player.averages.pir,
+      )
+    : null;
   const clubs = career.length > 1 ? career : [currentStint(player, roster)];
   const info = <InfoTab player={player} clubs={clubs} />;
 
@@ -149,16 +162,18 @@ export default async function PlayerPage({ params }: Props) {
     const topClubs = new Set(
       (await getStandings()).slice(0, TOP_CLUBS).map((r) => r.team.code),
     );
-    tabs.push(
-      ...playedTabs(player, player.averages.pir, games, season, roster, clubs, topClubs),
-    );
+    tabs.push(...playedTabs(player, games, log, next, season, roster, clubs, topClubs));
   }
   tabs.push({ id: "info", label: "Info", panel: info });
 
   return (
     <div className="space-y-6">
       <BackButton fallback="/players" />
-      <PlayerHeader player={player} />
+      <PlayerHeader
+        player={player}
+        next={next}
+        form={form && { ...form, window: DEFAULT_FORM_WINDOW }}
+      />
       <GameTabs
         label="Player sections"
         tabs={tabs}
@@ -172,23 +187,22 @@ export default async function PlayerPage({ params }: Props) {
 /** Overview, Game log and Stats of a player with games. */
 function playedTabs(
   player: Player,
-  seasonPir: number,
   games: PlayerGameLine[],
+  log: GameLogEntry[],
+  next: ScheduledGame | undefined,
   season: Awaited<ReturnType<typeof getSeason>>,
   roster: RosterEntry[],
   clubs: CareerStint[],
   topClubs: ReadonlySet<string>,
 ): GameTab[] {
+  const seasonPir = player.averages!.pir;
   const played = playedGames(games).toReversed(); // newest first
   const lines = games.map((g) => g.line);
   const averages = statRow(lines, "averages");
   const totals = statRow(lines, "totals");
   const ranks = seasonRanks(season.totals, player.code);
   const splits = playerSplits(games, topClubs);
-  const log = gameLogFromGames(games);
   const slots = roundSlots(log, roster, season.schedule);
-  // The current club's next game, from the schedule already in the season entry.
-  const next = teamGames(player.team.code, season.schedule).upcoming[0];
 
   if (!averages || !totals || played.length === 0) {
     // In the season totals but no line with minutes here: nothing per game to show.
@@ -234,13 +248,14 @@ function playedTabs(
             </div>
           </div>
           <div className="contents lg:col-span-4 lg:block lg:space-y-6">
+            {/* From `lg` the next game is in the header. */}
             {next && (
-              <div className="order-3">
+              <div className="order-3 lg:hidden">
                 <NextGame game={next} teamCode={player.team.code} />
               </div>
             )}
             <div className="order-4">
-              <FormSection games={log} seasonPir={seasonPir} />
+              <FormSection games={log} slots={slots} seasonPir={seasonPir} />
             </div>
             <div className="order-7">
               <Shooting totals={totals} />

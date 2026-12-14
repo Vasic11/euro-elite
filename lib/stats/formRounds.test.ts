@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameLogEntry, TeamSummary } from "@/lib/euroleague/types";
 
 import type { ScheduledGame } from "./aggregate";
-import { roundSlots, slotGameCode, type Stint } from "./formRounds";
+import { formColumns, roundSlots, slotGameCode, type Stint } from "./formRounds";
 
 const team = (code: string): TeamSummary => ({
   code,
@@ -84,7 +84,12 @@ describe("roundSlots", () => {
   it("a round his club played without him is DNP (0 seconds or not in the box score)", () => {
     const slots = roundSlots([entry(1, 5), entry(3, 9)], [stint(PAR)], schedule);
     expect(kinds(slots)).toEqual(["played", "dnp", "played", "dnp", "dnp"]);
-    expect(slots[1]).toMatchObject({ kind: "dnp", club: PAR });
+    expect(slots[1]).toMatchObject({
+      kind: "dnp",
+      club: PAR,
+      opponent: OLY,
+      isHome: true,
+    });
   });
 
   it("rounds before he signed are away, not DNP", () => {
@@ -144,5 +149,37 @@ describe("roundSlots", () => {
 
   it("is empty without games or stints", () => {
     expect(roundSlots([], [], schedule)).toEqual([]);
+  });
+});
+
+describe("formColumns", () => {
+  const slots = (kinds: ("p" | "d" | "a")[]) =>
+    roundSlots(
+      kinds.flatMap((k, i) => (k === "p" ? [entry(i + 1, i)] : [])),
+      [stint(PAR)],
+      schedule,
+    ).map((s, i) => (kinds[i] === "a" ? { round: s.round, kind: "away" as const } : s));
+
+  it("the last N games he played, with the DNPs between and after them", () => {
+    const cols = formColumns(slots(["p", "p", "d", "p", "d"]), 2);
+    expect(cols.map((c) => `${c.kind}${c.round}`)).toEqual([
+      "played2",
+      "dnp3",
+      "played4",
+      "dnp5",
+    ]);
+  });
+
+  it("never starts on a DNP and leaves out rounds away from a club", () => {
+    const cols = formColumns(slots(["a", "d", "p", "d", "p"]), 5);
+    expect(cols.map((c) => `${c.kind}${c.round}`)).toEqual([
+      "played3",
+      "dnp4",
+      "played5",
+    ]);
+  });
+
+  it("is empty when he has not played", () => {
+    expect(formColumns(slots(["d", "d"]), 3)).toEqual([]);
   });
 });

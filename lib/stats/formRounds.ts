@@ -11,7 +11,14 @@ import type { ScheduledGame } from "./aggregate";
  */
 export type RoundSlot =
   | { round: number; kind: "played"; game: GameLogEntry }
-  | { round: number; kind: "dnp"; club: TeamSummary; gameCode: number }
+  | {
+      round: number;
+      kind: "dnp";
+      club: TeamSummary;
+      opponent: TeamSummary;
+      isHome: boolean;
+      gameCode: number;
+    }
   | { round: number; kind: "away" };
 
 export type Stint = Pick<
@@ -44,14 +51,25 @@ export function roundSlots(
   const played = new Map(log.map((g) => [g.round, g]));
 
   // Rounds in which one of his clubs played while he was with it.
-  const withClub = new Map<number, { club: TeamSummary; gameCode: number }>();
+  const withClub = new Map<
+    number,
+    { club: TeamSummary; opponent: TeamSummary; isHome: boolean; gameCode: number }
+  >();
   for (const game of schedule) {
     if (!game.played) continue;
     const at = Date.parse(game.date);
-    for (const side of [game.home, game.away]) {
+    for (const [side, opponent, isHome] of [
+      [game.home, game.away, true],
+      [game.away, game.home, false],
+    ] as const) {
       const stint = own.find((s) => s.club.code === side.code && covers(s, at));
       if (stint && !withClub.has(game.round))
-        withClub.set(game.round, { club: side, gameCode: game.gameCode });
+        withClub.set(game.round, {
+          club: side,
+          opponent,
+          isHome,
+          gameCode: game.gameCode,
+        });
     }
   }
 
@@ -73,4 +91,25 @@ export function slotGameCode(slot: RoundSlot): number | null {
   if (slot.kind === "played") return slot.game.gameCode;
   if (slot.kind === "dnp") return slot.gameCode;
   return null;
+}
+
+/**
+ * The columns of the form window: from the `window`-th last game he played to
+ * the last round, so a game he missed in between, or after his last one, shows
+ * as DNP. Rounds he was not with a club are left out. The form numbers still
+ * come from the games he played (`computeForm`).
+ */
+export function formColumns(
+  slots: RoundSlot[],
+  window: number,
+): Exclude<RoundSlot, { kind: "away" }>[] {
+  const columns = slots.filter((s) => s.kind !== "away");
+  let start = columns.length;
+  for (let played = 0; start > 0 && played < window;) {
+    start--;
+    if (columns[start].kind === "played") played++;
+  }
+  // Never open the window on a DNP from before his first game in it.
+  while (start < columns.length && columns[start].kind !== "played") start++;
+  return columns.slice(start);
 }
