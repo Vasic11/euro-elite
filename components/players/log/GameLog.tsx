@@ -62,6 +62,8 @@ export function GameLog({
         </h2>
         <Segmented
           label="Games"
+          // Own full-width row on a phone, so five filters fit 320px.
+          fill="mobile"
           value={filter}
           options={GAME_LOG_FILTERS}
           onChange={setFilter}
