@@ -4,27 +4,14 @@ import { ClubCrest } from "@/components/games/ClubCrest";
 import { MissedGameBadge } from "@/components/players/MissedGameBadge";
 import { OutBadge } from "@/components/players/OutBadge";
 import { PlayerPanel } from "@/components/players/PlayerPanel";
-import { Rank } from "@/components/players/stats/StatsTab";
-import { ageFrom, formatStat, POSITION_LABEL, splitName } from "@/lib/euroleague/format";
+import { ageFrom, POSITION_LABEL, splitName } from "@/lib/euroleague/format";
 import type { Player } from "@/lib/euroleague/types";
-import { type RankKey, type SeasonRanks, topRanks } from "@/lib/stats/playerView";
 
 /**
  * Top of the profile: photo panel, name, club (full name from `lg`, short
  * below, as in the standings) and only the facts we have, no empty "—".
- * From `lg` its right part holds the four main season numbers, with the
- * league rank (top 30) as in the Season card.
  */
-export function PlayerHeader({
-  player,
-  numbers,
-  ranks,
-}: {
-  player: Player;
-  /** The Season card's numbers: from his games when they loaded, else the season averages. */
-  numbers: HeaderValues | null;
-  ranks: SeasonRanks;
-}) {
+export function PlayerHeader({ player }: { player: Player }) {
   const { first, last } = splitName(player.name);
   const age = ageFrom(player.birthDate);
   const facts: [string, string][] = [];
@@ -54,7 +41,7 @@ export function PlayerHeader({
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-4 pr-4 sm:py-6 sm:pr-6">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-4 sm:py-6 sm:pr-6">
         <div>
           {player.outSince ? (
             <OutBadge since={player.outSince} className="mb-2" />
@@ -88,51 +75,6 @@ export function PlayerHeader({
           </dl>
         )}
       </div>
-
-      {numbers && <HeaderNumbers values={numbers} ranks={ranks} />}
     </header>
-  );
-}
-
-type HeaderValues = Record<"pir" | "points" | "rebounds" | "assists", number>;
-
-const HEADER_NUMBERS: {
-  label: string;
-  title: string;
-  key: RankKey;
-  field: keyof HeaderValues;
-}[] = [
-  { label: "PIR", title: "Performance index rating", key: "pir", field: "pir" },
-  { label: "PTS", title: "Points", key: "points", field: "points" },
-  { label: "REB", title: "Rebounds", key: "rebounds", field: "rebounds" },
-  { label: "AST", title: "Assists", key: "assists", field: "assists" },
-];
-
-/** PIR, PTS, REB and AST per game, large, from `lg` only (phones have the Season card first). */
-function HeaderNumbers({ values, ranks }: { values: HeaderValues; ranks: SeasonRanks }) {
-  const top = topRanks(ranks);
-  return (
-    <div className="hidden shrink-0 items-center border-l border-line px-6 lg:flex">
-      <dl className="grid grid-cols-4 gap-x-5">
-        {HEADER_NUMBERS.map((n, i) => (
-          <div
-            key={n.label}
-            className={`flex w-20 flex-col-reverse border-t-2 pt-2 ${i === 0 ? "border-accent" : "border-line"}`}
-          >
-            <dt className="mt-1 flex flex-wrap items-center text-xs text-ink-muted">
-              <abbr title={n.title} className="no-underline">
-                {n.label}
-              </abbr>
-              <Rank rank={top[n.key]} />
-            </dt>
-            <dd
-              className={`font-display text-4xl leading-none font-bold tabular-nums ${i === 0 ? "text-accent-ink" : ""}`}
-            >
-              {formatStat(values[n.field])}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }

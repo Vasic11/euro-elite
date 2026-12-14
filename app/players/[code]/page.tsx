@@ -102,14 +102,6 @@ export default async function PlayerPage({ params }: Props) {
   const next = teamGames(player.team.code, season.schedule).upcoming[0];
   const log = games ? gameLogFromGames(games) : [];
   const ranks = seasonRanks(season.totals, code);
-  // The header's four numbers, from the same source as the Season card.
-  const row = games?.length
-    ? statRow(
-        games.map((g) => g.line),
-        "averages",
-      )
-    : null;
-  const numbers = row ? row.values : (player.averages ?? null);
   const clubs = career.length > 1 ? career : [currentStint(player, roster)];
   const info = <InfoTab player={player} clubs={clubs} />;
 
@@ -165,7 +157,7 @@ export default async function PlayerPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <BackButton fallback="/players" />
-      <PlayerHeader player={player} numbers={numbers} ranks={ranks} />
+      <PlayerHeader player={player} />
       <GameTabs
         label="Player sections"
         tabs={tabs}
