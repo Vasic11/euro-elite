@@ -81,16 +81,22 @@ export function BoxGroupTable({
   extra?: { header: string; className?: string; colClassName?: string };
 }) {
   const shooting = columns.some((c) => SHOOTING.has(c));
-  // Fixed widths for the numbers; the first column takes the rest.
+  // Fixed widths for the numbers (MIN 44 px, the rest 32 px, shooting two
+  // lines of 60 px), so they never touch; the first column takes the rest
+  // and its name is cut before a number column gets squeezed.
   const width = (key: BoxColumnKey) =>
-    SHOOTING.has(key) ? "w-[3.75rem]" : key === "min" ? "w-12" : "w-9";
+    SHOOTING.has(key) ? "w-[3.75rem]" : key === "min" ? "w-11" : "w-8";
 
   return (
     <table className="-mx-1 w-[calc(100%+0.5rem)] table-fixed border-separate border-spacing-0 text-[13px]">
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         <col />
-        {extra && <col className={`w-0 ${extra.colClassName ?? ""}`} />}
+        {/* Hidden cells (`display: none`) do not make a column: the <col>
+            must hide with them, or the next cells slide into its width. */}
+        {extra && (
+          <col className={`${extra.className ?? ""} ${extra.colClassName ?? ""}`} />
+        )}
         {columns.map((c) => (
           <col key={c} className={width(c)} />
         ))}
@@ -127,13 +133,21 @@ export function BoxGroupTable({
         <tbody key={section.key}>
           {section.title && (
             <tr>
+              {/* A colspan makes columns even over hidden cells: the title spans
+                  only the shown ones, the extra column gets its own cell. */}
               <th
                 scope="colgroup"
-                colSpan={columns.length + (extra ? 2 : 1)}
+                colSpan={columns.length + 1}
                 className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
               >
                 {section.title}
               </th>
+              {extra && (
+                <td
+                  className={`border-b border-line bg-canvas ${extra.className ?? ""}`}
+                  aria-hidden
+                />
+              )}
             </tr>
           )}
           {section.rows.map((r) => (

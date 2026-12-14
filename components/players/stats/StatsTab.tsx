@@ -10,7 +10,14 @@ import { ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { formatMinutes, shootingPct, type StatRow } from "@/lib/stats/boxScore";
 import { boxCell, type BoxColumnKey } from "@/lib/stats/gameView";
-import type { PlayerSplits, RankKey, SeasonRanks, Split } from "@/lib/stats/playerView";
+import {
+  type LeagueRank,
+  type PlayerSplits,
+  RANK_LIMIT,
+  type RankKey,
+  type SeasonRanks,
+  type Split,
+} from "@/lib/stats/playerView";
 
 import { ClubName } from "@/components/players/log/GameLogTable";
 import { VenueIcon } from "@/components/players/log/VenueIcon";
@@ -33,13 +40,35 @@ const MODE_NOTE: Record<StatsMode, string> = {
 
 export type ClubItem = { team: TeamSummary | null; row: StatRow };
 
-/** A league rank beside a number: "#4", read as "4th in the league". */
-export function Rank({ rank }: { rank: number | undefined }) {
+/**
+ * A league rank beside a number: "#4", or with the field "#47 / 180". The
+ * top 30 stand out in orange, the rest are quiet. Read as "47th of 180 in
+ * the league".
+ */
+export function Rank({
+  rank,
+  withField = false,
+}: {
+  rank: LeagueRank | undefined;
+  /** Show how many players qualify ("/ 180"). */
+  withField?: boolean;
+}) {
   if (rank == null) return null;
+  const top = rank.rank <= RANK_LIMIT;
   return (
-    <span className="ml-1.5 rounded-sm bg-accent-soft px-1 py-px font-display text-xs font-bold text-accent-ink tabular-nums">
-      <span aria-hidden>#{rank}</span>
-      <span className="sr-only">, {ordinal(rank)} in the league</span>
+    <span
+      className={`ml-1.5 rounded-sm px-1 py-px font-display text-xs font-bold whitespace-nowrap tabular-nums ${
+        top ? "bg-accent-soft text-accent-ink" : "bg-canvas text-ink-muted"
+      }`}
+    >
+      <span aria-hidden>
+        #{rank.rank}
+        {withField && <span className="font-semibold"> / {rank.of}</span>}
+      </span>
+      <span className="sr-only">
+        , {ordinal(rank.rank)}
+        {withField && ` of ${rank.of}`} in the league
+      </span>
     </span>
   );
 }
@@ -222,7 +251,7 @@ export function StatsTab({
                             </span>
                           )}
                           {item.rank && (mode === "averages" || isPctRank(item.rank)) && (
-                            <Rank rank={ranks[item.rank]} />
+                            <Rank rank={ranks[item.rank]} withField />
                           )}
                         </dd>
                       </div>
@@ -235,10 +264,10 @@ export function StatsTab({
         </div>
         {Object.keys(ranks).length > 0 && (
           <p className="text-xs text-ink-muted">
-            <span className="font-display font-bold text-accent-ink">#N</span> is his
-            place in the league per game, shown in the top 30 (players with at least half
-            the games of the busiest player; percentages also need enough attempts per
-            game).
+            <span className="font-display font-bold text-accent-ink">#47 / 180</span> is
+            his place in the league per game, out of the players who qualify: at least
+            half the games of the busiest player, and for a percentage enough attempts per
+            game. The top 30 are in orange.
           </p>
         )}
       </section>
@@ -304,11 +333,14 @@ type SplitColumn = {
   view: SplitView;
   /** In the Overview's short table. */
   short?: boolean;
-  /** Fixed width below `lg` (the phone table never scrolls sideways). */
-  width: string;
-  /** Hidden on a 320px phone, where the label needs the room. */
-  narrowHidden?: boolean;
 };
+
+/**
+ * Below `lg` every number column is 34 px (40 px from 360 px), five per
+ * group, so the label column always has at least ~84 px and its text is
+ * never cut; the numbers are a size smaller on a 320 px phone.
+ */
+const NUMBER_COL = "max-lg:w-[2.125rem] max-lg:min-[360px]:w-10";
 
 const pctCell = (pct: number | null) => (pct == null ? "—" : pct.toFixed(1));
 
@@ -319,15 +351,12 @@ const SPLIT_COLUMNS: SplitColumn[] = [
     cell: (r) => String(r.games),
     view: "basic",
     short: true,
-    width: "max-lg:w-7",
   },
   {
     header: "MIN",
     title: "Minutes",
     cell: (r) => formatMinutes(r.values.seconds),
-    view: "basic",
-    width: "max-lg:w-11",
-    narrowHidden: true,
+    view: "shooting",
   },
   {
     header: "PTS",
@@ -335,7 +364,6 @@ const SPLIT_COLUMNS: SplitColumn[] = [
     cell: (r) => r.values.points.toFixed(1),
     view: "basic",
     short: true,
-    width: "max-lg:w-10",
   },
   {
     header: "REB",
@@ -343,7 +371,6 @@ const SPLIT_COLUMNS: SplitColumn[] = [
     cell: (r) => r.values.rebounds.toFixed(1),
     view: "basic",
     short: true,
-    width: "max-lg:w-10",
   },
   {
     header: "AST",
@@ -351,35 +378,30 @@ const SPLIT_COLUMNS: SplitColumn[] = [
     cell: (r) => r.values.assists.toFixed(1),
     view: "basic",
     short: true,
-    width: "max-lg:w-10",
   },
   {
     header: "2FG%",
     title: "Two-point percentage",
     cell: (r) => pctCell(r.twoPct),
     view: "shooting",
-    width: "max-lg:w-12",
   },
   {
     header: "3FG%",
     title: "Three-point percentage",
     cell: (r) => pctCell(r.threePct),
     view: "shooting",
-    width: "max-lg:w-12",
   },
   {
     header: "FT%",
     title: "Free throw percentage",
     cell: (r) => pctCell(r.ftPct),
     view: "shooting",
-    width: "max-lg:w-12",
   },
   {
     header: "+/−",
     title: "Plus-minus",
     cell: (r) => (r.values.plusMinus > 0 ? "+" : "") + r.values.plusMinus.toFixed(1),
     view: "shooting",
-    width: "max-lg:w-12",
   },
   // Last, after the shooting columns from lg; it closes Basic below lg.
   {
@@ -388,7 +410,6 @@ const SPLIT_COLUMNS: SplitColumn[] = [
     cell: (r) => r.values.pir.toFixed(1),
     view: "basic",
     short: true,
-    width: "max-lg:w-11",
   },
 ];
 
@@ -450,17 +471,16 @@ export function SplitsTable({
       ].filter((g) => g.rows.length > 1);
   const columns = compact ? SPLIT_COLUMNS.filter((c) => c.short) : SPLIT_COLUMNS;
   // Below lg only the chosen group; from lg every column.
-  const show = (c: SplitColumn) =>
-    compact
-      ? ""
-      : `${c.view === view ? "" : "max-lg:hidden"} ${c.narrowHidden ? "max-[359px]:hidden" : ""}`;
+  const show = (c: SplitColumn) => (compact || c.view === view ? "" : "max-lg:hidden");
+  const phoneColumns = columns.filter((c) => c.view === view).length;
   const id = compact ? "splits-short-heading" : "splits-heading";
 
   return (
     <section
       aria-labelledby={id}
-      className={`space-y-4 rounded-lg bg-paper p-5 ring-1 ring-line ${
-        compact ? "sm:p-6" : "sm:p-8"
+      // p-4 on a phone: at 320 px the label column keeps ~86 px.
+      className={`space-y-4 rounded-lg bg-paper ring-1 ring-line ${
+        compact ? "p-5 sm:p-6" : "p-4 sm:p-8"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -490,14 +510,6 @@ export function SplitsTable({
           }`}
         >
           <caption className="sr-only">Splits, per game</caption>
-          {!compact && (
-            <colgroup>
-              <col />
-              {columns.map((c) => (
-                <col key={c.header} className={`${c.width} ${show(c)}`} />
-              ))}
-            </colgroup>
-          )}
           <thead className="font-display text-[13px] font-semibold text-ink-muted">
             <tr>
               <th scope="col" className="border-b border-line py-2 text-left">
@@ -507,7 +519,9 @@ export function SplitsTable({
                 <th
                   key={c.header}
                   scope="col"
-                  className={`border-b border-line px-1 py-2 text-right sm:px-2 ${show(c)} ${
+                  // Widths on the header cells, not <col>: a fixed table still counts
+                  // a hidden <col>, a hidden cell it does not.
+                  className={`border-b border-line px-0.5 py-2 text-right sm:px-2 ${compact ? "" : NUMBER_COL} ${show(c)} ${
                     c.header === "PIR" ? "bg-accent-soft text-ink" : ""
                   }`}
                 >
@@ -522,10 +536,19 @@ export function SplitsTable({
             <tbody key={g.title}>
               {!compact && (
                 <tr>
+                  {/* A colspan makes columns even over hidden cells, so one title
+                      per layout: the phone's group, or every column. */}
+                  <th
+                    scope="colgroup"
+                    colSpan={phoneColumns + 1}
+                    className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase lg:hidden"
+                  >
+                    {g.title}
+                  </th>
                   <th
                     scope="colgroup"
                     colSpan={columns.length + 1}
-                    className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
+                    className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase max-lg:hidden"
                   >
                     {g.title}
                   </th>
@@ -535,14 +558,14 @@ export function SplitsTable({
                 <tr key={s.key}>
                   <th
                     scope="row"
-                    className="truncate border-b border-line py-2 pr-1 text-left font-semibold whitespace-nowrap"
+                    className="border-b border-line py-2 pr-1 text-left font-semibold whitespace-nowrap"
                   >
                     <SplitLabel split={s} />
                   </th>
                   {columns.map((c) => (
                     <td
                       key={c.header}
-                      className={`border-b border-line px-1 py-2 text-right whitespace-nowrap tabular-nums sm:px-2 ${show(c)} ${
+                      className={`border-b border-line px-0.5 py-2 text-right whitespace-nowrap tabular-nums max-[359px]:text-[11px] sm:px-2 ${show(c)} ${
                         c.header === "PIR"
                           ? "bg-accent-soft font-display text-base font-bold"
                           : c.header === "G" || c.header === "MIN"

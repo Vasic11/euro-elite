@@ -12,6 +12,7 @@ import {
   per36,
   playerSplits,
   seasonRanks,
+  topRanks,
 } from "./playerView";
 
 function totals(
@@ -54,13 +55,13 @@ describe("seasonRanks", () => {
       ],
       "D",
     );
-    expect(ranks.points).toBe(4);
+    expect(ranks.points?.rank).toBe(4);
     expect(
       seasonRanks(
         [totals("B", 10, { points: 150 }), totals("C", 10, { points: 150 })],
         "C",
       ).points,
-    ).toBe(1);
+    ).toEqual({ rank: 1, of: 2 });
   });
 
   it("adds up the clubs of a transferred player", () => {
@@ -72,7 +73,7 @@ describe("seasonRanks", () => {
       ],
       "X",
     );
-    expect(ranks.points).toBe(1);
+    expect(ranks.points?.rank).toBe(1);
   });
 
   it("needs the leaders' minimum of games, also from the others", () => {
@@ -81,13 +82,13 @@ describe("seasonRanks", () => {
       {},
     );
     const ranks = seasonRanks([totals("A", 10), totals("X", 4, { points: 400 })], "A");
-    expect(ranks.points).toBe(1);
+    expect(ranks.points?.rank).toBe(1);
   });
 
   it("ranks a percentage only with enough attempts", () => {
     const shooter = totals("S", 10, { threeMade: 15, threeAttempted: 30 });
     const lucky = totals("L", 10, { threeMade: 2, threeAttempted: 2 });
-    expect(seasonRanks([shooter, lucky], "S").threePct).toBe(1);
+    expect(seasonRanks([shooter, lucky], "S").threePct?.rank).toBe(1);
     expect(seasonRanks([shooter, lucky], "L").threePct).toBeUndefined();
     // Never shot a three: no rank at all.
     expect(seasonRanks([shooter, totals("N", 10)], "N").threePct).toBeUndefined();
@@ -105,16 +106,34 @@ describe("seasonRanks", () => {
       // 40:00 a game, but 3 games of 14 is under the minimum (7).
       totals("X", 3, { seconds: 3 * 2400 }),
     ];
-    expect(seasonRanks(list, "T").minutes).toBe(1);
-    expect(seasonRanks(list, "A").minutes).toBe(2);
-    expect(seasonRanks(list, "B").minutes).toBe(3);
+    expect(seasonRanks(list, "T").minutes?.rank).toBe(1);
+    expect(seasonRanks(list, "A").minutes?.rank).toBe(2);
+    expect(seasonRanks(list, "B").minutes?.rank).toBe(3);
     expect(seasonRanks(list, "X").minutes).toBeUndefined();
   });
 
-  it("leaves out places past the limit", () => {
-    const list = [totals("A", 10, { points: 300 }), totals("B", 10, { points: 200 })];
-    expect(seasonRanks(list, "B", 1).points).toBeUndefined();
-    expect(seasonRanks(list, "B", 2).points).toBe(2);
+  it("counts the qualified players of each category, past the top 30 too", () => {
+    const list = [
+      ...Array.from({ length: 40 }, (_, i) =>
+        totals(`P${i}`, 10, { points: 400 - i, threeMade: 10, threeAttempted: 20 }),
+      ),
+      // Too few threes for the percentage: in the points field, not in 3FG%.
+      totals("Z", 10, { points: 1, threeMade: 1, threeAttempted: 2 }),
+      // Too few games: in no field at all.
+      totals("Y", 2, { points: 999 }),
+    ];
+    expect(seasonRanks(list, "Z").points).toEqual({ rank: 41, of: 41 });
+    expect(seasonRanks(list, "Z").threePct).toBeUndefined();
+    expect(seasonRanks(list, "P35").points).toEqual({ rank: 36, of: 41 });
+    expect(seasonRanks(list, "P35").threePct).toEqual({ rank: 1, of: 40 });
+  });
+});
+
+describe("topRanks", () => {
+  it("keeps only the places in the top 30", () => {
+    expect(
+      topRanks({ points: { rank: 30, of: 180 }, assists: { rank: 31, of: 180 } }),
+    ).toEqual({ points: { rank: 30, of: 180 } });
   });
 });
 

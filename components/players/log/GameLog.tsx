@@ -222,7 +222,8 @@ function GameCell({ game: g }: { game: PlayerGameLine }) {
         <ClubCrest team={g.opponent} className="size-5 shrink-0" width={40} />
         <ClubName team={g.opponent} />
       </span>
-      <span className="pl-[1.375rem]">
+      {/* Under the name; flush left on a 320 px phone, so the score fits. */}
+      <span className="pl-[1.375rem] max-[359px]:pl-0">
         <GameMeta game={g} result="below-lg" />
       </span>
     </Link>

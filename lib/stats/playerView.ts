@@ -26,7 +26,10 @@ export type RankKey =
   | "ftPct"
   | "fgPct";
 
-export type SeasonRanks = Partial<Record<RankKey, number>>;
+/** A place in the league and how many players qualify for that category. */
+export type LeagueRank = { rank: number; of: number };
+
+export type SeasonRanks = Partial<Record<RankKey, LeagueRank>>;
 
 type Sums = {
   games: number;
@@ -106,16 +109,14 @@ const RANK_STATS: Record<RankKey, RankStat> = {
 };
 
 /**
- * The player's place in the league per game in each category, only where he
- * is in the top `limit`. Same minimum of games as the leaders lists
- * (`minGamesFor`); a percentage also needs a minimum of attempts per game.
- * Ties share a place (1, 2, 2, 4). The clubs of a transferred player add up.
+ * The player's place in the league per game in each category, and out of how
+ * many qualified players ("#47 / 180"). Same minimum of games as the leaders
+ * lists (`minGamesFor`); a percentage also needs a minimum of attempts per
+ * game, and `of` counts only the players who meet it. Ties share a place
+ * (1, 2, 2, 4). The clubs of a transferred player add up. Nothing for a
+ * category he does not qualify for.
  */
-export function seasonRanks(
-  totals: PlayerClubTotals[],
-  playerCode: string,
-  limit = RANK_LIMIT,
-): SeasonRanks {
+export function seasonRanks(totals: PlayerClubTotals[], playerCode: string): SeasonRanks {
   const byPlayer = new Map<string, Sums>();
   for (const t of totals) {
     const sums =
@@ -139,10 +140,20 @@ export function seasonRanks(
       (stat.attempts(s) > 0 && stat.attempts(s) >= (stat.minPerGame ?? 0) * s.games);
     if (!eligible(me)) continue;
     const mine = stat.value(me);
-    const rank = 1 + qualified.filter((s) => eligible(s) && stat.value(s) > mine).length;
-    if (rank <= limit) ranks[key] = rank;
+    const field = qualified.filter(eligible);
+    ranks[key] = {
+      rank: 1 + field.filter((s) => stat.value(s) > mine).length,
+      of: field.length,
+    };
   }
   return ranks;
+}
+
+/** Only the places in the top `limit` (the Overview's marks). */
+export function topRanks(ranks: SeasonRanks, limit = RANK_LIMIT): SeasonRanks {
+  return Object.fromEntries(
+    Object.entries(ranks).filter(([, r]) => r.rank <= limit),
+  ) as SeasonRanks;
 }
 
 /**

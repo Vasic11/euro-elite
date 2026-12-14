@@ -12,7 +12,7 @@ import { formatGameDate, formatStat } from "@/lib/euroleague/format";
 import type { SeasonAverages } from "@/lib/euroleague/types";
 import { formatMinutes, type PlayerGameLine, type StatRow } from "@/lib/stats/boxScore";
 import type { RoundSlot } from "@/lib/stats/formRounds";
-import type { RankKey, SeasonRanks } from "@/lib/stats/playerView";
+import { type RankKey, type SeasonRanks, topRanks } from "@/lib/stats/playerView";
 
 /** A titled card of the player page. */
 export function ProfileCard({
@@ -172,6 +172,8 @@ export function SeasonNumbers({
         },
       ];
   const games = row?.games ?? averages.games;
+  // Only the top 30 get a mark here; the Stats tab shows every place.
+  const top = topRanks(ranks);
 
   return (
     <ProfileCard
@@ -193,7 +195,7 @@ export function SeasonNumbers({
               <abbr title={n.title} className="no-underline">
                 {n.label}
               </abbr>
-              {n.rank && <Rank rank={ranks[n.rank]} />}
+              {n.rank && <Rank rank={top[n.rank]} />}
             </dt>
             <dd
               className={`font-display text-[1.75rem] leading-none font-bold tabular-nums sm:text-4xl ${
