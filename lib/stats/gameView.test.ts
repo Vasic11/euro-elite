@@ -186,6 +186,20 @@ describe("boxCell", () => {
     expect(boxCell(row, "3fg")).toEqual({ text: "0-0", pct: "—" });
     expect(boxCell(row, "pm")).toEqual({ text: "+7", pct: null });
   });
+
+  it("writes averages with one decimal", () => {
+    const avg = statRow(
+      [
+        line({ points: 17, twoMade: 6, twoAttempted: 8, plusMinus: 7 }),
+        line({ points: 10, twoMade: 3, twoAttempted: 7, plusMinus: -2 }),
+      ],
+      "averages",
+    )!;
+    expect(boxCell(avg, "pts")).toEqual({ text: "13.5", pct: null });
+    expect(boxCell(avg, "2fg")).toEqual({ text: "4.5-7.5", pct: "60.0%" });
+    expect(boxCell(avg, "pm")).toEqual({ text: "+2.5", pct: null });
+    expect(boxCell(avg, "min")).toEqual({ text: "10:00", pct: null });
+  });
 });
 
 describe("periodHeaders", () => {

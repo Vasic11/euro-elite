@@ -9,6 +9,48 @@ import { canGoBackInApp, currentNavigationIndex } from "@/lib/navigation/back";
 
 import { BackArrow, BackLink } from "./BackLink";
 
+/**
+ * A plain click goes back in the browser when the previous page in this tab
+ * is ours (same place, same scroll); otherwise the link opens its list.
+ * New-tab and new-window clicks are left to the browser.
+ */
+function useBackClick() {
+  const router = useRouter();
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    if (!canGoBackInApp(currentNavigationIndex(window))) return; // the Link opens the list
+    event.preventDefault();
+    router.back();
+  };
+}
+
+/**
+ * Back as just the arrow in a 36 px circle: it sits at the start of a stuck
+ * tab bar on a phone (`GameTabs`'s `back`), where the floating pill would
+ * cover the first tab.
+ */
+export function BackIcon({ fallback }: { fallback: string }) {
+  const onClick = useBackClick();
+  return (
+    <Link
+      href={fallback}
+      onClick={onClick}
+      aria-label="Back"
+      className="group flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent ring-1 ring-accent transition-colors outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ink"
+    >
+      <BackArrow className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+    </Link>
+  );
+}
+
 /** Visina navbara (`h-16`); traka se pojavljuje tik ispod njega. */
 const NAVBAR_PX = 64;
 
@@ -38,7 +80,6 @@ export function BackButton({
    */
   floating?: "always" | "gutter";
 }) {
-  const router = useRouter();
   const anchor = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -58,21 +99,7 @@ export function BackButton({
     return () => observer.disconnect();
   }, []);
 
-  function onClick(event: MouseEvent<HTMLAnchorElement>) {
-    // Leave new-tab / new-window clicks to the browser: they open the list.
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return;
-    }
-    if (!canGoBackInApp(currentNavigationIndex(window))) return; // the Link opens the list
-    event.preventDefault();
-    router.back();
-  }
+  const onClick = useBackClick();
 
   const offset = reduceMotion ? 0 : -6;
 
@@ -90,7 +117,9 @@ export function BackButton({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: offset }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className={`pointer-events-none fixed inset-x-0 top-16 z-40 ${
+            // Below lg, once the tab bar is stuck (`data-tabs-stuck` on <html>,
+            // set by GameTabs), the bar's own Back icon takes over.
+            className={`pointer-events-none fixed inset-x-0 top-16 z-40 max-lg:[[data-tabs-stuck]_&]:hidden ${
               floating === "gutter" ? "max-2xl:hidden" : ""
             }`}
           >

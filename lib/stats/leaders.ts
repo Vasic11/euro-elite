@@ -18,6 +18,14 @@ export const LEADER_CATEGORIES: LeaderCategory[] = [
 ];
 
 /**
+ * Najmanje utakmica za listu lidera: polovina od broja utakmica najaktivnijeg
+ * igrača. Isto pravilo koristi i rang na profilu igrača (`seasonRanks`).
+ */
+export function minGamesFor(maxGames: number): number {
+  return Math.ceil(maxGames / 2);
+}
+
+/**
  * Lideri u kategoriji. Uzimamo u obzir samo igrače koji su odigrali bar polovinu
  * utakmica koliko je odigrao najaktivniji igrač; inače bi igrač sa jednom
  * dobrom utakmicom bio "lider" lige.
@@ -28,7 +36,7 @@ export function leadersFor(
   count = 3,
 ): Player[] {
   const maxGames = Math.max(0, ...players.map((p) => p.averages?.games ?? 0));
-  const minGames = Math.ceil(maxGames / 2);
+  const minGames = minGamesFor(maxGames);
 
   return players
     .filter((p) => p.averages && p.averages.games >= minGames)

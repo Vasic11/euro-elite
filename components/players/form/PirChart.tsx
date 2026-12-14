@@ -12,30 +12,30 @@ import { columnClick, gameHref } from "./columnClick";
 const WIDTH = 640;
 const HEIGHT = 220;
 const PAD = { top: 12, right: 8, bottom: 28, left: 30 };
-/** Thin marks: a bar never fills its column, the rest is air. */
-const MAX_BAR = 12;
-const RADIUS = 2;
+/** 2 px line, 8 px dots with a ring of the card color where they sit on the line. */
+const DOT_R = 4;
 /** Above this many rounds only every other round number fits under the axis. */
 const ALL_LABELS_UP_TO = 18;
 const MOBILE_ALL_LABELS_UP_TO = 10;
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-/** Grow from the zero line, one column after another; only once (see `viewport`). */
-const grow: Variants = {
-  hidden: { scaleY: 0 },
+/**
+ * The line fades in once (see `viewport`). Not `pathLength`: its dash
+ * lengths are in user units, while the 2 px stroke is `non-scaling-stroke`,
+ * so a drawn line would stop short of its last dots.
+ */
+const draw: Variants = {
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, transition: { duration: 0.6, ease: EASE_OUT } },
+};
+const pop: Variants = {
+  hidden: { opacity: 0 },
   shown: (i: number) => ({
-    scaleY: 1,
-    transition: { duration: 0.7, ease: EASE_OUT, delay: i * 0.015 },
+    opacity: 1,
+    transition: { duration: 0.2, delay: 0.1 + i * 0.02 },
   }),
 };
-
-/** Rounded end away from the zero line, square on it (negative PIR points down). */
-function barPath(x: number, w: number, y0: number, y1: number) {
-  const r = Math.min(RADIUS, w / 2, Math.abs(y1 - y0));
-  const d = y1 < y0 ? 1 : -1; // 1: grows up
-  return `M${x},${y0} V${y1 + d * r} Q${x},${y1} ${x + r},${y1} H${x + w - r} Q${x + w},${y1} ${x + w},${y1 + d * r} V${y0} Z`;
-}
 
 function niceStep(range: number) {
   const raw = range / 4;
@@ -51,16 +51,15 @@ function slotLabel(slot: RoundSlot) {
 }
 
 /**
- * PIR po kolima. Utakmice iz forme su narandžaste, starije prigušene; PIR 0 je
- * tanka crta sa "0", kolo bez njega u igri "DNP", a kolo kad nije bio u klubu "—".
+ * PIR po kolima: linija sa tačkom za svaku odigranu utakmicu (tačka je link na
+ * utakmicu), prekinuta gde nije igrao; kolo bez njega u igri "DNP", a kolo kad
+ * nije bio u klubu "—". Isprekidana crta je prosek sezone.
  */
 export function PirChart({
   slots,
-  formGameCodes,
   seasonPir,
 }: {
   slots: RoundSlot[];
-  formGameCodes: Set<number>;
   seasonPir: number;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -98,7 +97,6 @@ export function PirChart({
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const band = plotW / slots.length;
-  const barW = Math.min(MAX_BAR, band * 0.45);
   const y = (v: number) => PAD.top + ((yMax - v) / (yMax - yMin)) * plotH;
   const x = (i: number) => PAD.left + i * band;
   const y0 = y(0);
@@ -107,6 +105,19 @@ export function PirChart({
   // On a phone the chart is ~300 px wide: every other round past 10 rounds.
   const mobileHidden = (i: number) =>
     slots.length > MOBILE_ALL_LABELS_UP_TO && i % 2 === 1 && i !== slots.length - 1;
+
+  // One path per run of played rounds: a DNP or a round away breaks the line.
+  const runs: string[] = [];
+  let run: string[] = [];
+  slots.forEach((slot, i) => {
+    if (slot.kind === "played") {
+      run.push(`${x(i) + band / 2},${y(slot.game.pir)}`);
+    } else if (run.length) {
+      runs.push(run.join(" "));
+      run = [];
+    }
+  });
+  if (run.length) runs.push(run.join(" "));
 
   const active = hovered != null ? slots[hovered] : null;
   const activeCode = active ? slotGameCode(active) : null;
@@ -146,7 +157,7 @@ export function PirChart({
           </g>
         ))}
 
-        {/* Hovered/focused column: a light band behind the bar (focus ring is the global :focus-visible). */}
+        {/* Hovered/focused column: a light band behind the dot (focus ring is the global :focus-visible). */}
         {hovered != null && (
           <rect
             x={x(hovered) + 1}
@@ -160,52 +171,8 @@ export function PirChart({
 
         {slots.map((slot, i) => {
           const cx = x(i) + band / 2;
-          const dim = hovered != null && hovered !== i;
           return (
-            <g
-              key={slot.round}
-              className="transition-opacity duration-200"
-              opacity={dim ? 0.5 : 1}
-            >
-              {slot.kind === "played" && slot.game.pir !== 0 && (
-                <motion.path
-                  d={barPath(cx - barW / 2, barW, y0, y(slot.game.pir))}
-                  className="transition-[fill] duration-300"
-                  fill={
-                    formGameCodes.has(slot.game.gameCode)
-                      ? "var(--color-accent)"
-                      : "color-mix(in srgb, var(--color-ink-faint) 45%, transparent)"
-                  }
-                  variants={grow}
-                  custom={i}
-                  // Grow away from the zero line: up for positive PIR, down for negative.
-                  style={{ originY: slot.game.pir > 0 ? 1 : 0 }}
-                />
-              )}
-              {slot.kind === "played" && slot.game.pir === 0 && (
-                <>
-                  <rect
-                    x={cx - barW / 2}
-                    y={y0 - 1}
-                    width={barW}
-                    height={2}
-                    className="transition-[fill] duration-300"
-                    fill={
-                      formGameCodes.has(slot.game.gameCode)
-                        ? "var(--color-accent)"
-                        : "var(--color-ink-faint)"
-                    }
-                  />
-                  <text
-                    x={cx}
-                    y={y0 - 6}
-                    textAnchor="middle"
-                    className="fill-ink-muted text-[11px] font-semibold max-sm:text-[18px]"
-                  >
-                    0
-                  </text>
-                </>
-              )}
+            <g key={slot.round}>
               {slot.kind === "dnp" && (
                 <text
                   x={cx}
@@ -240,7 +207,7 @@ export function PirChart({
           );
         })}
 
-        {/* Zero line and season average sit on top of the bars' bases. */}
+        {/* Zero line and season average, under the line. */}
         <line
           x1={PAD.left}
           x2={WIDTH - PAD.right}
@@ -258,7 +225,39 @@ export function PirChart({
           strokeOpacity={0.55}
         />
 
-        {/* Hit targets: the whole column, wider than the bar. Game columns are links. */}
+        {runs.map((points) => (
+          <motion.polyline
+            key={points}
+            points={points}
+            fill="none"
+            stroke="var(--color-accent)"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            variants={draw}
+          />
+        ))}
+        {slots.map((slot, i) =>
+          slot.kind === "played" ? (
+            <motion.circle
+              key={slot.round}
+              cx={x(i) + band / 2}
+              cy={y(slot.game.pir)}
+              r={hovered === i ? DOT_R + 2 : DOT_R}
+              fill={hovered === i ? "var(--color-accent)" : "var(--color-paper)"}
+              stroke="var(--color-accent)"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+              // The chart shrinks to half its size on a phone: bigger dots there.
+              className="transition-[r,fill] duration-150 max-sm:[r:8px]"
+              variants={pop}
+              custom={i}
+            />
+          ) : null,
+        )}
+
+        {/* Hit targets: the whole column, much bigger than the dot. Game columns are links. */}
         {slots.map((slot, i) => {
           const code = slotGameCode(slot);
           const href = code != null ? gameHref(code) : null;

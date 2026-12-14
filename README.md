@@ -64,7 +64,8 @@ app/                          rute (svaki folder = URL)
   fantasy/page.tsx            /fantasy          "Coming soon"
   more/page.tsx               /more             tema, o projektu, izvor podataka, napomena
   players/page.tsx            /players          svi igrači + filteri
-  players/[code]/page.tsx     /players/:code    profil igrača
+  players/[code]/page.tsx     /players/:code    profil igrača: tabovi Overview / Game log / Stats / Info
+                                                (#log, #stats, #info u URL-u), svi paneli u istoj statičnoj stranici
   games/page.tsx              /games            tekuće kolo (poslednje završeno, ili sledeće kad počne)
   games/round/[n]/page.tsx    /games/round/12   jedno kolo: ‹ Round 12 ▾ ›, utakmice po danima
   games/date/[day]/page.tsx   /games/date/2026-12-10  utakmice jednog dana (Beograd); By date otvara prvi dan >= danas
@@ -89,14 +90,21 @@ components/
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
-  players/                    PlayerCard, PlayerPanel (foto-ploča),, PlayerGrid, PlayerExplorer, RadarChart, PlayerImage
-  players/form/               forma: PlayerForm (server), FormSection, PirChart
+  players/                    PlayerCard, PlayerPanel (foto-ploča), PlayerGrid, PlayerExplorer, PlayerImage,
+                              CareerTimeline (klubovi ove sezone)
+  players/profile/            PlayerHeader, Overview (Season sa rangom, Last game, Last 5, PIR kroz sezonu, Shooting)
+  players/form/               FormSection (Last 3/5/10, stubići su linkovi), PirChart (linija, tačka = utakmica)
+  players/log/                GameLog (filteri, rezime; od xl: GameLogTable sa svim kolonama, ispod: grupe kolona
+                              kao box score, po mesecima), GameLogTable, GameLogGroups (i Last 5 u Overview-u)
+  players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
+                              Splits)
   games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
                               GameRow / GameList (stari red: /standings, /teams), GameHeader (+ Periods, RelativeDay),
                               StickyScoreBar (telefon: traka sa rezultatom posle skrola), BoxScore (lg) +
-                              BoxScoreMobile (tim i grupa kolona, bez skrola u stranu), PlayerPanel (<dialog> sa
+                              BoxScoreMobile (tim i grupa kolona, bez skrola u stranu; BoxGroupTable i ScrollShadow
+                              deli sa game log-om igrača), PlayerPanel (<dialog> sa
                               linijom igrača), GameTabs (klijent: bira vidljiv panel, svi paneli su već u HTML-u),
                               TeamStatistics
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle: BestOnTeam, TeamComparison,
@@ -128,7 +136,8 @@ lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i 
 
 lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača,
                               teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats),
-                              mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola)
+                              mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola),
+                              playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
@@ -253,7 +262,7 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
 
 Prosek PIR-a u poslednjih N odigranih utakmica (podrazumevano 5) poredi se sa prosekom sezone. Igrač je **In form** ili **Cold** kad je razlika najmanje 15% proseka, a ne manje od 1 PIR (poređenje na jednoj decimali, kao na ekranu). Utakmice na kojima nije ulazio u igru se ne računaju.
 
-Grafikon po kolima (`lib/stats/formRounds.ts`, iz postojećeg sezonskog keša): stubić za odigranu utakmicu (PIR 0 je tanka crta sa "0"), **DNP** kad je njegov klub igrao bez njega, **—** kad u tom kolu nije bio u klubu (stigao kasnije ili otišao). Istaknuti brojevi se jednom odbroje kad uđu u ekran (`components/ui/CountUp.tsx`); u HTML-u je uvek pravi broj.
+Kartica Form pokazuje stubić PIR-a za svaku od poslednjih 3/5/10 utakmica (link na utakmicu) sa crtom proseka sezone. Grafikon "PIR through the season" (`lib/stats/formRounds.ts`, iz postojećeg sezonskog keša): linija sa tačkom za svaku odigranu utakmicu (tačka je link), prekinuta gde nije igrao; **DNP** kad je njegov klub igrao bez njega, **—** kad u tom kolu nije bio u klubu (stigao kasnije ili otišao). Istaknuti brojevi se jednom odbroje kad uđu u ekran (`components/ui/CountUp.tsx`); u HTML-u je uvek pravi broj.
 
 ## Odakle dolaze brojke
 

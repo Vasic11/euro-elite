@@ -11,61 +11,71 @@ function period({ from, to, current }: CareerStint): string {
 }
 
 /**
- * Klubovi igrača ove sezone, od prvog do sadašnjeg, povezani narandžastom
- * linijom transfera. Uspravno na telefonu, vodoravno od `sm`. Stranica je
- * prikazuje samo kada je igrač promenio klub (`career.length > 1`).
+ * Klubovi igrača ove sezone, od prvog do sadašnjeg, jedan ispod drugog i
+ * povezani narandžastom linijom transfera (`careerStints`). Bez transfera
+ * samo sadašnji klub. Stoji u uskoj desnoj koloni Overview-a i u Info tabu.
  */
-export function CareerTimeline({ career }: { career: CareerStint[] }) {
+export function CareerTimeline({
+  career,
+  headingId,
+}: {
+  career: CareerStint[];
+  /** The page shows it twice (Overview and Info): each needs its own id. */
+  headingId: string;
+}) {
   return (
     <section
-      aria-labelledby="career-heading"
-      className="rounded-lg bg-paper p-6 ring-1 ring-line sm:p-8"
+      aria-labelledby={headingId}
+      className="space-y-5 rounded-lg bg-paper p-5 ring-1 ring-line sm:p-6"
     >
-      <h2 id="career-heading" className="font-display text-2xl font-extrabold uppercase">
-        Career this season
+      <h2
+        id={headingId}
+        className="font-display text-2xl leading-none font-extrabold uppercase"
+      >
+        {career.length > 1 ? "Clubs this season" : "Club this season"}
       </h2>
 
-      <ol className="mt-6 flex flex-col gap-6 sm:flex-row sm:gap-0">
+      <ol className="flex flex-col gap-5">
         {career.map((stint, i) => (
           <li
             key={`${stint.club.code}-${stint.from ?? i}`}
-            className="relative flex gap-4 sm:flex-1 sm:flex-col sm:gap-3"
+            className="relative flex items-center gap-4"
           >
-            {/* Linija do sledećeg kluba: niz levu ivicu na telefonu, desno od grba od sm. */}
+            {/* Transfer line down to the next club. */}
             {i < career.length - 1 && (
               <span
                 aria-hidden
-                className="absolute top-14 -bottom-6 left-7 w-0.5 -translate-x-1/2 bg-accent sm:top-7 sm:right-0 sm:bottom-auto sm:left-16 sm:h-0.5 sm:w-auto sm:translate-x-0 sm:-translate-y-1/2"
+                className="absolute top-12 -bottom-5 left-6 w-0.5 -translate-x-1/2 bg-accent"
               />
             )}
 
             <span
-              className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-paper ${
+              className={`relative flex size-12 shrink-0 items-center justify-center rounded-full bg-paper ${
                 stint.current ? "ring-2 ring-accent" : "ring-1 ring-line"
               }`}
             >
               {stint.club.crestUrl ? (
-                <ClubCrest team={stint.club} width={72} className="h-9 w-9" />
+                <ClubCrest team={stint.club} width={64} className="size-8" />
               ) : (
                 <span className="font-display font-bold">{stint.club.code}</span>
               )}
             </span>
 
-            <div className="min-w-0 sm:pr-6">
+            <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Link
                   href={`/teams/${stint.club.code.toLowerCase()}`}
-                  className="font-display text-xl leading-tight font-bold hover:text-accent-ink hover:underline"
+                  className="font-display text-lg leading-tight font-bold hover:text-accent-ink hover:underline"
                 >
                   {stint.club.name}
                 </Link>
-                {stint.current && (
+                {stint.current && career.length > 1 && (
                   <span className="rounded bg-accent-soft px-1.5 py-0.5 font-display text-sm leading-none font-bold text-accent-ink">
                     Current
                   </span>
                 )}
               </p>
-              <p className="mt-1 text-sm text-ink-muted">{period(stint)}</p>
+              <p className="mt-0.5 text-sm text-ink-muted">{period(stint)}</p>
             </div>
           </li>
         ))}
