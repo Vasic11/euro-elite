@@ -22,7 +22,8 @@ import {
   groupByMonth,
 } from "@/lib/stats/playerView";
 
-import { ClubName, GameLogTable, GameMeta, gameLabel } from "./GameLogTable";
+import { ClubName, GameLogTable, GameMeta, gameLabel, ResultBadge } from "./GameLogTable";
+import { VenueIcon } from "./VenueIcon";
 
 /**
  * The Game log tab: filters (All, Wins, Losses, Home, Away) over the games
@@ -171,6 +172,7 @@ export function GameLogGroups({
     list.map((g) => ({
       key: String(g.gameCode),
       lead: <GameCell game={g} />,
+      extra: <ResultBadge game={g} />,
       row: statRow([g.line], "totals")!,
     }));
   const avg = average
@@ -187,6 +189,8 @@ export function GameLogGroups({
       headers={headers}
       columns={BOX_GROUPS.find((g) => g.id === view)!.columns}
       linkedRows
+      // From lg the result has its own column; below it, it is in the game cell.
+      extra={{ header: "Result", className: "max-lg:hidden", colClassName: "lg:w-24" }}
       sections={
         byMonth
           ? groupByMonth(games).map((m) => ({
@@ -202,8 +206,9 @@ export function GameLogGroups({
 }
 
 /**
- * vs/@, crest and club name, then date, round, W/L and score: one link to
- * the game, its overlay covering the row.
+ * Home/away icon, crest and club name, then date and round, and below `lg`
+ * W/L with the score (from `lg` they have their own Result column): one link
+ * to the game, its overlay covering the row.
  */
 function GameCell({ game: g }: { game: PlayerGameLine }) {
   return (
@@ -213,14 +218,12 @@ function GameCell({ game: g }: { game: PlayerGameLine }) {
       className={`flex min-w-0 flex-col gap-0.5 ${STRETCHED_LINK}`}
     >
       <span className="flex min-w-0 items-center gap-1.5 font-semibold group-hover/row:text-accent-ink">
-        <span className="w-4 shrink-0 text-xs font-normal text-ink-faint">
-          {g.isHome ? "vs" : "@"}
-        </span>
+        <VenueIcon home={g.isHome} className="w-4" />
         <ClubCrest team={g.opponent} className="size-5 shrink-0" width={40} />
         <ClubName team={g.opponent} />
       </span>
-      <span className="overflow-hidden pl-[1.375rem]">
-        <GameMeta game={g} />
+      <span className="pl-[1.375rem]">
+        <GameMeta game={g} result="below-lg" />
       </span>
     </Link>
   );

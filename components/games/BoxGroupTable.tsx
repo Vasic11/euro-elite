@@ -30,6 +30,8 @@ export type BoxGroupRow = {
   key: string;
   /** The first cell (a row header). */
   lead: ReactNode;
+  /** The cell of the `extra` column, if the table has one. */
+  extra?: ReactNode;
   row: StatRow;
 };
 
@@ -49,6 +51,7 @@ export function BoxGroupTable({
   footer,
   linkedRows = false,
   headers,
+  extra,
 }: {
   caption: string;
   /** Header of the first column. */
@@ -71,6 +74,11 @@ export function BoxGroupTable({
   linkedRows?: boolean;
   /** Own column headers instead of `BOX_COLUMNS` (e.g. "REB" for "TR"). */
   headers?: Partial<Record<BoxColumnKey, string>>;
+  /**
+   * A text column after the first one (the game log's Result). `className`
+   * goes on its cells (e.g. "max-lg:hidden"), `colClassName` on its `<col>`.
+   */
+  extra?: { header: string; className?: string; colClassName?: string };
 }) {
   const shooting = columns.some((c) => SHOOTING.has(c));
   // Fixed widths for the numbers; the first column takes the rest.
@@ -82,6 +90,7 @@ export function BoxGroupTable({
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         <col />
+        {extra && <col className={`w-0 ${extra.colClassName ?? ""}`} />}
         {columns.map((c) => (
           <col key={c} className={width(c)} />
         ))}
@@ -91,6 +100,14 @@ export function BoxGroupTable({
           <th scope="col" className="border-b border-line py-2 pl-1 text-left">
             {head}
           </th>
+          {extra && (
+            <th
+              scope="col"
+              className={`border-b border-line px-1 py-2 text-left ${extra.className ?? ""}`}
+            >
+              {extra.header}
+            </th>
+          )}
           {columns.map((c) => (
             <th
               key={c}
@@ -112,7 +129,7 @@ export function BoxGroupTable({
             <tr>
               <th
                 scope="colgroup"
-                colSpan={columns.length + 1}
+                colSpan={columns.length + (extra ? 2 : 1)}
                 className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
               >
                 {section.title}
@@ -134,6 +151,13 @@ export function BoxGroupTable({
               >
                 {r.lead}
               </th>
+              {extra && (
+                <td
+                  className={`border-b border-line px-1 py-2 whitespace-nowrap ${extra.className ?? ""}`}
+                >
+                  {r.extra}
+                </td>
+              )}
               {columns.map((c) => (
                 <BoxCell key={c} row={r.row} column={c} tall={shooting} />
               ))}
@@ -150,6 +174,7 @@ export function BoxGroupTable({
             >
               {footer.lead}
             </th>
+            {extra && <td className={extra.className} />}
             {columns.map((c) =>
               footer.blank?.includes(c) ? (
                 <td key={c} className="px-1 py-2 text-right text-ink-faint">

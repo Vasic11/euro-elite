@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
+import { VenueIcon } from "@/components/players/log/VenueIcon";
 import { CountUp } from "@/components/ui/CountUp";
 import { Segmented } from "@/components/ui/Segmented";
 import { formatStat } from "@/lib/euroleague/format";
@@ -184,7 +185,7 @@ export function FormSection({
               className="flex flex-1 flex-col items-center gap-0.5 text-[11px] leading-tight text-ink-muted"
             >
               <span className="flex items-center gap-0.5">
-                {g.isHome ? "vs" : "@"}
+                <VenueIcon home={g.isHome} />
                 <ClubCrest team={g.opponent} className="size-4" width={40} />
               </span>
               R{g.round}

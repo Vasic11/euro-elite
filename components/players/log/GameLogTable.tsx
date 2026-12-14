@@ -1,10 +1,12 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { StatTable } from "@/components/players/stats/StatTable";
+import { STRETCHED_LINK, StatTable } from "@/components/players/stats/StatTable";
 import { formatDayMonth } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { type PlayerGameLine, type StatRow, statRow } from "@/lib/stats/boxScore";
+
+import { VenueIcon } from "./VenueIcon";
 
 type Item = { kind: "game"; game: PlayerGameLine } | { kind: "average"; row: StatRow };
 
@@ -44,15 +46,12 @@ export function ClubName({ team }: { team: TeamSummary }) {
   );
 }
 
-/** Second line of a game cell: "3 Dec · R15", then W/L and the score. */
-export function GameMeta({ game: g }: { game: PlayerGameLine }) {
+/** W/L and the score: never cut, never wrapped. */
+export function ResultBadge({ game: g }: { game: PlayerGameLine }) {
   return (
-    <span className="flex items-center gap-1.5 text-[11px] leading-tight whitespace-nowrap text-ink-muted">
-      <span>
-        {formatDayMonth(g.date)} · R{g.round}
-      </span>
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       <span
-        className={`rounded-sm px-1 font-bold text-white ${g.won ? "bg-win" : "bg-loss"}`}
+        className={`rounded-sm px-1 text-[11px] font-bold text-white ${g.won ? "bg-win" : "bg-loss"}`}
       >
         {g.won ? "W" : "L"}
       </span>
@@ -64,10 +63,36 @@ export function GameMeta({ game: g }: { game: PlayerGameLine }) {
 }
 
 /**
+ * Second line of a game cell: "3 Dec · R15", and W/L with the score when
+ * there is no Result column (`result`: always, or only below `lg`). Short of
+ * room, the date gives way ("…"); the result never does.
+ */
+export function GameMeta({
+  game: g,
+  result = "never",
+}: {
+  game: PlayerGameLine;
+  result?: "never" | "below-lg";
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-ink-muted">
+      <span className="min-w-0 truncate">
+        {formatDayMonth(g.date)} · R{g.round}
+      </span>
+      {result === "below-lg" && (
+        <span className="shrink-0 lg:hidden">
+          <ResultBadge game={g} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
  * Game log with every box score column (`StatTable`), newest first. The first
- * cell has two lines: vs/@ and the opponent (crest and name link to the club),
- * then date, round, W/L and score. The game's link is the minutes cell, its
- * overlay covering the whole row (`rowLink`). An optional last row holds the
+ * cell: home/away icon and the opponent (crest and name link to the club),
+ * under them date and round. The Result column (W/L and score) is the game's
+ * link, its overlay covering the whole row. An optional last row holds the
  * averages of the games shown.
  */
 export function GameLogTable({
@@ -99,11 +124,6 @@ export function GameLogTable({
       getRow={(i) => (i.kind === "game" ? statRow([i.game.line], "totals")! : i.row)}
       variant="games"
       linkedRows
-      rowLink={(i) =>
-        i.kind === "game"
-          ? { href: `/games/${i.game.gameCode}`, label: gameLabel(i.game) }
-          : null
-      }
       emphasize={(i) => i.kind === "average"}
       lead={{
         header: "Game",
@@ -111,13 +131,11 @@ export function GameLogTable({
           i.kind === "average" ? (
             <span className="font-semibold">{average}</span>
           ) : (
-            // vs/@, date and result are plain text: a click there falls
-            // through to the row's game link. Only the opponent opens the club.
-            <span className="flex w-40 flex-col gap-0.5 lg:w-56">
+            // Icon and date are plain text: a click there falls through to
+            // the row's game link. Only the opponent opens the club.
+            <span className="flex w-40 flex-col gap-0.5 lg:w-44">
               <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                <span className="w-4 shrink-0 text-xs font-normal text-ink-faint">
-                  {i.game.isHome ? "vs" : "@"}
-                </span>
+                <VenueIcon home={i.game.isHome} className="w-4" />
                 <Link
                   href={`/teams/${i.game.opponent.code.toLowerCase()}`}
                   aria-label={`${i.game.opponent.name}: club page`}
@@ -137,6 +155,21 @@ export function GameLogTable({
             </span>
           ),
       }}
+      extra={[
+        {
+          header: "Result",
+          cell: (i) =>
+            i.kind === "game" ? (
+              <Link
+                href={`/games/${i.game.gameCode}`}
+                aria-label={gameLabel(i.game)}
+                className={`group-hover/row:text-accent-ink ${STRETCHED_LINK}`}
+              >
+                <ResultBadge game={i.game} />
+              </Link>
+            ) : null,
+        },
+      ]}
     />
   );
 }

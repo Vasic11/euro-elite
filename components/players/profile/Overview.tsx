@@ -6,6 +6,7 @@ import { GameTabLink } from "@/components/games/GameTabs";
 import { PirChart } from "@/components/players/form/PirChart";
 import { GameLogGroups } from "@/components/players/log/GameLog";
 import { ClubName, gameLabel, ResultMark } from "@/components/players/log/GameLogTable";
+import { VenueIcon } from "@/components/players/log/VenueIcon";
 import { Rank } from "@/components/players/stats/StatsTab";
 import { formatGameDate, formatStat } from "@/lib/euroleague/format";
 import type { SeasonAverages } from "@/lib/euroleague/types";
@@ -244,9 +245,7 @@ export function LastGame({ game: g }: { game: PlayerGameLine }) {
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2 font-semibold">
-            <span className="text-sm font-normal text-ink-muted">
-              {g.isHome ? "vs" : "@"}
-            </span>
+            <VenueIcon home={g.isHome} />
             <ClubCrest team={g.opponent} className="size-8 shrink-0" width={64} />
             <span className="flex min-w-0 font-display text-xl group-hover:text-accent-ink">
               <ClubName team={g.opponent} />

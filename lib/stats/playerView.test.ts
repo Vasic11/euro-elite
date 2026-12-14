@@ -93,6 +93,24 @@ describe("seasonRanks", () => {
     expect(seasonRanks([shooter, totals("N", 10)], "N").threePct).toBeUndefined();
   });
 
+  it("ranks minutes per game: seconds of every club over all games, most first", () => {
+    const list = [
+      // 30:00 a game over 10 games.
+      totals("A", 10, { seconds: 10 * 1800 }),
+      // Most seconds in total, but 25:00 a game over 14 games.
+      totals("B", 14, { seconds: 14 * 1500 }),
+      // Transfer: 6 games at 34:00 and 6 at 30:00 -> 32:00 a game.
+      totals("T", 6, { seconds: 6 * 2040, teamCode: "OLD" }),
+      totals("T", 6, { seconds: 6 * 1800, teamCode: "NEW" }),
+      // 40:00 a game, but 3 games of 14 is under the minimum (7).
+      totals("X", 3, { seconds: 3 * 2400 }),
+    ];
+    expect(seasonRanks(list, "T").minutes).toBe(1);
+    expect(seasonRanks(list, "A").minutes).toBe(2);
+    expect(seasonRanks(list, "B").minutes).toBe(3);
+    expect(seasonRanks(list, "X").minutes).toBeUndefined();
+  });
+
   it("leaves out places past the limit", () => {
     const list = [totals("A", 10, { points: 300 }), totals("B", 10, { points: 200 })];
     expect(seasonRanks(list, "B", 1).points).toBeUndefined();

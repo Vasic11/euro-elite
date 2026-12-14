@@ -10,9 +10,10 @@ import { ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { formatMinutes, shootingPct, type StatRow } from "@/lib/stats/boxScore";
 import { boxCell, type BoxColumnKey } from "@/lib/stats/gameView";
-import type { PlayerSplits, RankKey, SeasonRanks } from "@/lib/stats/playerView";
+import type { PlayerSplits, RankKey, SeasonRanks, Split } from "@/lib/stats/playerView";
 
 import { ClubName } from "@/components/players/log/GameLogTable";
+import { VenueIcon } from "@/components/players/log/VenueIcon";
 
 import { StatTable } from "./StatTable";
 
@@ -293,68 +294,138 @@ export function StatsTab({
   );
 }
 
+type SplitView = "basic" | "shooting";
+
 type SplitColumn = {
   header: string;
   title: string;
   cell: (row: StatRow) => string;
-  /** Only in the full table from `lg`. */
-  wide?: boolean;
+  /** The phone's group of columns. */
+  view: SplitView;
+  /** In the Overview's short table. */
+  short?: boolean;
+  /** Fixed width below `lg` (the phone table never scrolls sideways). */
+  width: string;
+  /** Hidden on a 320px phone, where the label needs the room. */
+  narrowHidden?: boolean;
 };
 
 const pctCell = (pct: number | null) => (pct == null ? "—" : pct.toFixed(1));
 
 const SPLIT_COLUMNS: SplitColumn[] = [
-  { header: "G", title: "Games played", cell: (r) => String(r.games) },
+  {
+    header: "G",
+    title: "Games played",
+    cell: (r) => String(r.games),
+    view: "basic",
+    short: true,
+    width: "max-lg:w-7",
+  },
   {
     header: "MIN",
     title: "Minutes",
     cell: (r) => formatMinutes(r.values.seconds),
-    wide: true,
+    view: "basic",
+    width: "max-lg:w-11",
+    narrowHidden: true,
   },
-  { header: "PTS", title: "Points", cell: (r) => r.values.points.toFixed(1) },
+  {
+    header: "PTS",
+    title: "Points",
+    cell: (r) => r.values.points.toFixed(1),
+    view: "basic",
+    short: true,
+    width: "max-lg:w-10",
+  },
   {
     header: "REB",
     title: "Rebounds",
     cell: (r) => r.values.rebounds.toFixed(1),
-    wide: true,
+    view: "basic",
+    short: true,
+    width: "max-lg:w-10",
   },
-  { header: "AST", title: "Assists", cell: (r) => r.values.assists.toFixed(1) },
+  {
+    header: "AST",
+    title: "Assists",
+    cell: (r) => r.values.assists.toFixed(1),
+    view: "basic",
+    short: true,
+    width: "max-lg:w-10",
+  },
   {
     header: "2FG%",
     title: "Two-point percentage",
     cell: (r) => pctCell(r.twoPct),
-    wide: true,
+    view: "shooting",
+    width: "max-lg:w-12",
   },
   {
     header: "3FG%",
     title: "Three-point percentage",
     cell: (r) => pctCell(r.threePct),
-    wide: true,
+    view: "shooting",
+    width: "max-lg:w-12",
   },
   {
     header: "FT%",
     title: "Free throw percentage",
     cell: (r) => pctCell(r.ftPct),
-    wide: true,
+    view: "shooting",
+    width: "max-lg:w-12",
   },
   {
     header: "+/−",
     title: "Plus-minus",
     cell: (r) => (r.values.plusMinus > 0 ? "+" : "") + r.values.plusMinus.toFixed(1),
-    wide: true,
+    view: "shooting",
+    width: "max-lg:w-12",
   },
+  // Last, after the shooting columns from lg; it closes Basic below lg.
   {
     header: "PIR",
     title: "Performance index rating",
     cell: (r) => r.values.pir.toFixed(1),
+    view: "basic",
+    short: true,
+    width: "max-lg:w-11",
   },
 ];
 
+const SPLIT_VIEWS: { value: SplitView; label: string }[] = [
+  { value: "basic", label: "Basic" },
+  { value: "shooting", label: "Shooting" },
+];
+
+/** A split's label; home and away with their icon. */
+function SplitLabel({ split }: { split: Split }) {
+  if (/^\d{4}-\d{2}$/.test(split.key)) {
+    // A month: "Nov 2026" on a phone.
+    const [month, year] = split.label.split(" ");
+    return (
+      <>
+        <span className="sm:hidden">
+          {month.slice(0, 3)} {year}
+        </span>
+        <span className="max-sm:hidden">{split.label}</span>
+      </>
+    );
+  }
+  if (split.key !== "home" && split.key !== "away") return <>{split.label}</>;
+  return (
+    <span className="flex items-center gap-1.5">
+      <VenueIcon home={split.key === "home"} />
+      <span aria-hidden>{split.label}</span>
+    </span>
+  );
+}
+
 /**
  * Splits per game. Full (Stats tab): venue, result, role, opponent and
- * months, every column from `lg`, G, PTS, AST and PIR below it; a group
- * with fewer than two rows says nothing new and is left out. Compact
- * (Overview): home/away and wins/losses, G, PTS, AST, PIR.
+ * months; every column from `lg`, below it a Basic / Shooting switch as in
+ * the box score (fixed widths, no sideways scroll). A group with fewer than
+ * two rows says nothing new and is left out. Compact (Overview): home/away
+ * and wins/losses with G, PTS, REB, AST and PIR.
  */
 export function SplitsTable({
   splits,
@@ -364,6 +435,7 @@ export function SplitsTable({
   /** Only home/away and wins/losses (the Overview's short version). */
   compact?: boolean;
 }) {
+  const [view, setView] = useState<SplitView>("basic");
   const groups = compact
     ? [
         { title: "Venue", rows: splits.venue },
@@ -376,9 +448,12 @@ export function SplitsTable({
         { title: "Opponent", rows: splits.opponent },
         { title: "Month", rows: splits.months },
       ].filter((g) => g.rows.length > 1);
-  const columns = compact ? SPLIT_COLUMNS.filter((c) => !c.wide) : SPLIT_COLUMNS;
-  // Wide columns only from lg in the full table.
-  const show = (c: SplitColumn) => (c.wide ? "max-lg:hidden" : "");
+  const columns = compact ? SPLIT_COLUMNS.filter((c) => c.short) : SPLIT_COLUMNS;
+  // Below lg only the chosen group; from lg every column.
+  const show = (c: SplitColumn) =>
+    compact
+      ? ""
+      : `${c.view === view ? "" : "max-lg:hidden"} ${c.narrowHidden ? "max-[359px]:hidden" : ""}`;
   const id = compact ? "splits-short-heading" : "splits-heading";
 
   return (
@@ -388,14 +463,41 @@ export function SplitsTable({
         compact ? "sm:p-6" : "sm:p-8"
       }`}
     >
-      <h2 id={id} className="font-display text-2xl leading-none font-extrabold uppercase">
-        Splits
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id={id}
+          className="font-display text-2xl leading-none font-extrabold uppercase"
+        >
+          Splits
+        </h2>
+        {!compact && (
+          <div className="lg:hidden">
+            <Segmented
+              label="Columns"
+              value={view}
+              options={SPLIT_VIEWS}
+              onChange={setView}
+            />
+          </div>
+        )}
+      </div>
       {groups.length === 0 ? (
         <p className="text-sm text-ink-muted">Not enough games to split yet.</p>
       ) : (
-        <table className="w-full border-separate border-spacing-0 text-sm">
+        <table
+          className={`w-full border-separate border-spacing-0 text-[13px] sm:text-sm ${
+            compact ? "" : "max-lg:table-fixed"
+          }`}
+        >
           <caption className="sr-only">Splits, per game</caption>
+          {!compact && (
+            <colgroup>
+              <col />
+              {columns.map((c) => (
+                <col key={c.header} className={`${c.width} ${show(c)}`} />
+              ))}
+            </colgroup>
+          )}
           <thead className="font-display text-[13px] font-semibold text-ink-muted">
             <tr>
               <th scope="col" className="border-b border-line py-2 text-left">
@@ -405,7 +507,7 @@ export function SplitsTable({
                 <th
                   key={c.header}
                   scope="col"
-                  className={`border-b border-line px-2 py-2 text-right ${show(c)} ${
+                  className={`border-b border-line px-1 py-2 text-right sm:px-2 ${show(c)} ${
                     c.header === "PIR" ? "bg-accent-soft text-ink" : ""
                   }`}
                 >
@@ -433,14 +535,14 @@ export function SplitsTable({
                 <tr key={s.key}>
                   <th
                     scope="row"
-                    className="border-b border-line py-2 pr-2 text-left font-semibold whitespace-nowrap"
+                    className="truncate border-b border-line py-2 pr-1 text-left font-semibold whitespace-nowrap"
                   >
-                    {s.label}
+                    <SplitLabel split={s} />
                   </th>
                   {columns.map((c) => (
                     <td
                       key={c.header}
-                      className={`border-b border-line px-2 py-2 text-right whitespace-nowrap tabular-nums ${show(c)} ${
+                      className={`border-b border-line px-1 py-2 text-right whitespace-nowrap tabular-nums sm:px-2 ${show(c)} ${
                         c.header === "PIR"
                           ? "bg-accent-soft font-display text-base font-bold"
                           : c.header === "G" || c.header === "MIN"
