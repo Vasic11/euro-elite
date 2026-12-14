@@ -1,0 +1,221 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import {
+  BOX_VIEWS,
+  BoxGroupTable,
+  type BoxView,
+  ScrollShadow,
+} from "@/components/games/BoxGroupTable";
+import { ClubCrest } from "@/components/games/ClubCrest";
+import { STRETCHED_LINK } from "@/components/players/stats/StatTable";
+import { Segmented } from "@/components/ui/Segmented";
+import { formatDayMonth } from "@/lib/euroleague/format";
+import { type PlayerGameLine, statRow } from "@/lib/stats/boxScore";
+import { BOX_GROUPS } from "@/lib/stats/gameView";
+import {
+  filterGameLog,
+  GAME_LOG_FILTERS,
+  type GameLogFilter,
+  gameLogSummary,
+  groupByMonth,
+} from "@/lib/stats/playerView";
+
+import { GameLogTable, gameLabel } from "./GameLogTable";
+
+/**
+ * The Game log tab: filters (All, Wins, Losses, Home, Away) over the games
+ * already on the page, a summary, then every game. From `lg` one table with
+ * every column; below it the box score's phone pattern (one group of
+ * columns, or All scrolling sideways), games grouped by month. Newest first.
+ */
+export function GameLog({
+  games,
+  seasonLabel,
+}: {
+  /** Games he played (seconds > 0), newest first. */
+  games: PlayerGameLine[];
+  seasonLabel: string;
+}) {
+  const [filter, setFilter] = useState<GameLogFilter>("all");
+  const [view, setView] = useState<BoxView>("basic");
+  const shown = filterGameLog(games, filter);
+  const summary = gameLogSummary(shown);
+  const average = filter === "all" ? "Season average" : "Average";
+  const filterLabel = GAME_LOG_FILTERS.find((f) => f.value === filter)!.label;
+
+  return (
+    <section
+      aria-labelledby="log-heading"
+      className="space-y-5 rounded-lg bg-paper p-4 ring-1 ring-line sm:p-6 lg:p-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="log-heading"
+          className="font-display text-2xl leading-none font-extrabold uppercase"
+        >
+          Game log
+        </h2>
+        <Segmented
+          label="Games"
+          value={filter}
+          options={GAME_LOG_FILTERS}
+          onChange={setFilter}
+        />
+      </div>
+
+      {shown.length > 0 && (
+        <dl className="grid grid-cols-3 gap-3 text-sm">
+          <div className="border-t-2 border-line pt-2">
+            <dt className="text-xs text-ink-muted">Team record</dt>
+            <dd className="font-display text-2xl leading-tight font-bold tabular-nums">
+              {summary.wins}–{summary.losses}
+            </dd>
+          </div>
+          {(
+            [
+              ["Best PIR", summary.bestPir, (g: PlayerGameLine) => g.line.pir],
+              ["Most points", summary.bestPoints, (g: PlayerGameLine) => g.line.points],
+            ] as const
+          ).map(([label, game, value]) =>
+            game ? (
+              <div key={label} className="border-t-2 border-line pt-2">
+                <dt className="text-xs text-ink-muted">{label}</dt>
+                <dd>
+                  <Link
+                    href={`/games/${game.gameCode}`}
+                    aria-label={`${label} ${value(game)}: ${gameLabel(game)}`}
+                    className="group/best flex items-baseline gap-1.5"
+                  >
+                    <span className="font-display text-2xl leading-tight font-bold tabular-nums">
+                      {value(game)}
+                    </span>
+                    <span className="truncate text-xs text-ink-muted group-hover/best:text-accent-ink group-hover/best:underline">
+                      {game.isHome ? "vs" : "@"} {game.opponentTvCode}
+                    </span>
+                  </Link>
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+      )}
+
+      {shown.length === 0 ? (
+        <p className="text-sm text-ink-muted">No games in this filter.</p>
+      ) : (
+        <>
+          <div className="hidden lg:block">
+            <GameLogTable
+              caption={`Game log, ${seasonLabel} season, ${filterLabel}`}
+              games={shown}
+              average={average}
+            />
+          </div>
+
+          <div className="space-y-4 lg:hidden">
+            <Segmented
+              label="Columns"
+              fill
+              value={view}
+              options={BOX_VIEWS}
+              onChange={setView}
+            />
+            {view === "all" ? (
+              <ScrollShadow label="Game log, all columns">
+                <GameLogTable
+                  caption={`Game log, ${seasonLabel} season, ${filterLabel}, all columns`}
+                  games={shown}
+                  average="Average"
+                />
+              </ScrollShadow>
+            ) : (
+              <MobileGroups
+                games={shown}
+                view={view}
+                caption={`Game log, ${filterLabel}, ${BOX_VIEWS.find((v) => v.value === view)!.label}`}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** One group of columns, games by month, "Average" at the bottom. */
+export function MobileGroups({
+  games,
+  view,
+  caption,
+  byMonth = true,
+  average = true,
+}: {
+  games: PlayerGameLine[];
+  view: Exclude<BoxView, "all">;
+  caption: string;
+  byMonth?: boolean;
+  average?: boolean;
+}) {
+  const rows = (list: PlayerGameLine[]) =>
+    list.map((g) => ({
+      key: String(g.gameCode),
+      lead: <GameCell game={g} />,
+      row: statRow([g.line], "totals")!,
+    }));
+  const avg = average
+    ? statRow(
+        games.map((g) => g.line),
+        "averages",
+      )
+    : null;
+
+  return (
+    <BoxGroupTable
+      caption={caption}
+      head="Game"
+      columns={BOX_GROUPS.find((g) => g.id === view)!.columns}
+      linkedRows
+      sections={
+        byMonth
+          ? groupByMonth(games).map((m) => ({
+              key: m.key,
+              title: m.label,
+              rows: rows(m.games),
+            }))
+          : [{ key: "games", rows: rows(games) }]
+      }
+      footer={avg ? { lead: "Average", row: avg } : undefined}
+    />
+  );
+}
+
+/** Crest, vs/@ and TV code, then W/L, score and day: one link to the game. */
+function GameCell({ game: g }: { game: PlayerGameLine }) {
+  return (
+    <Link
+      href={`/games/${g.gameCode}`}
+      aria-label={gameLabel(g)}
+      className={`flex min-w-0 items-center gap-1.5 ${STRETCHED_LINK}`}
+    >
+      <ClubCrest team={g.opponent} className="size-5 shrink-0" width={40} />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate font-semibold group-hover/row:text-accent-ink">
+          <span className="font-normal text-ink-faint">{g.isHome ? "vs" : "@"}</span>{" "}
+          {g.opponentTvCode}
+        </span>
+        <span className="block truncate text-[11px] text-ink-muted">
+          <span className={`font-bold ${g.won ? "text-win" : "text-loss"}`}>
+            {g.won ? "W" : "L"}
+          </span>{" "}
+          <span className="tabular-nums">
+            {g.teamScore}–{g.opponentScore}
+          </span>{" "}
+          · {formatDayMonth(g.date)}
+        </span>
+      </span>
+    </Link>
+  );
+}

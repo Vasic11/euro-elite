@@ -1,7 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
+import { CountUp } from "@/components/ui/CountUp";
+import { Segmented } from "@/components/ui/Segmented";
 import { formatStat } from "@/lib/euroleague/format";
 import type { GameLogEntry } from "@/lib/euroleague/types";
 import {
@@ -11,12 +15,6 @@ import {
   type FormWindow,
   type Trend,
 } from "@/lib/stats/form";
-import type { RoundSlot } from "@/lib/stats/formRounds";
-
-import { CountUp } from "@/components/ui/CountUp";
-import { StatTile } from "@/components/ui/StatTile";
-
-import { PirChart } from "./PirChart";
 
 const TREND_UI: Record<Trend, { label: string; className: string }> = {
   up: { label: "In form", className: "text-win" },
@@ -24,13 +22,15 @@ const TREND_UI: Record<Trend, { label: string; className: string }> = {
   steady: { label: "Steady", className: "text-ink-muted" },
 };
 
+const WINDOWS = FORM_WINDOWS.map((w) => ({ value: String(w), label: `Last ${w}` }));
+
 /** Arrow beside the difference; steady has none (no dot standing in for one). */
 function TrendArrow({ trend }: { trend: Trend }) {
   if (trend === "steady") return null;
   return (
     <svg
       viewBox="0 0 16 16"
-      className={`h-6 w-6 shrink-0 self-center ${trend === "down" ? "rotate-180" : ""}`}
+      className={`size-5 shrink-0 self-center ${trend === "down" ? "rotate-180" : ""}`}
       aria-hidden
     >
       <path
@@ -46,21 +46,19 @@ function TrendArrow({ trend }: { trend: Trend }) {
 }
 
 /**
- * Forma igrača: prekidač 3/5/10, poređenje sa prosekom sezone,
- * grafikon po kolima i tabela poslednjih utakmica.
+ * Forma igrača: prozor Last 3 / 5 / 10, prosek PIR u tim utakmicama prema
+ * proseku sezone (In form / Cold / Steady, `computeForm`), i po stubić za
+ * svaku od tih utakmica sa crtom proseka sezone. Stubić je link na utakmicu.
  */
 export function FormSection({
   games,
-  slots,
   seasonPir,
 }: {
+  /** Games he played, by round (`gameLogFromGames`). */
   games: GameLogEntry[];
-  /** One per round: played, DNP or not with the club (`roundSlots`). */
-  slots: RoundSlot[];
   seasonPir: number;
 }) {
   const [window, setWindow] = useState<FormWindow>(DEFAULT_FORM_WINDOW);
-
   const form = useMemo(
     () =>
       computeForm(
@@ -70,60 +68,53 @@ export function FormSection({
       ),
     [games, window, seasonPir],
   );
-  // Utakmice iz forme su istaknute na grafikonu.
-  const formGameCodes = useMemo(
-    () => new Set(games.slice(-window).map((g) => g.gameCode)),
-    [games, window],
-  );
-
   if (!form) return null;
+
+  const recent = games.slice(-window);
   const trend = TREND_UI[form.trend];
+  // The scale always holds 0 and the season average, so the line stays inside.
+  const top = Math.max(1, seasonPir, ...recent.map((g) => g.pir));
+  const bottom = Math.min(0, ...recent.map((g) => g.pir));
+  const at = (v: number) => ((top - v) / (top - bottom)) * 100; // % from the top
+  const zero = at(0);
 
   return (
-    <section className="space-y-8 rounded-lg bg-paper p-6 ring-1 ring-line sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-extrabold uppercase">Current form</h2>
-          <p className="text-sm text-ink-muted">
-            PIR in his last games compared with his season average
-          </p>
-        </div>
-
-        <div
-          role="radiogroup"
-          aria-label="Number of games"
-          className="flex rounded-md bg-canvas p-1"
+    <section
+      aria-labelledby="form-heading"
+      className="space-y-5 rounded-lg bg-paper p-5 ring-1 ring-line sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="form-heading"
+          className="font-display text-2xl leading-none font-extrabold uppercase"
         >
-          {FORM_WINDOWS.map((w) => (
-            <button
-              key={w}
-              type="button"
-              role="radio"
-              aria-checked={w === window}
-              onClick={() => setWindow(w)}
-              className={`rounded px-3.5 py-1.5 font-display text-base font-semibold transition-colors ${
-                w === window
-                  ? "bg-paper text-ink shadow-sm"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              Last {w}
-            </button>
-          ))}
-        </div>
+          Form
+        </h2>
+        <Segmented
+          label="Number of games"
+          value={String(window)}
+          options={WINDOWS}
+          onChange={(v) => setWindow(Number(v) as FormWindow)}
+        />
       </div>
 
-      <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatTile
-          label={`Average PIR, last ${form.games}`}
-          count={{ value: form.formPir }}
-          accent
-        />
-        <StatTile label="Season average PIR" count={{ value: seasonPir }} />
+      <dl className="grid grid-cols-3 gap-4">
+        <div className="flex flex-col-reverse border-t-2 border-accent pt-2">
+          <dt className="text-xs text-ink-muted">PIR, last {form.games}</dt>
+          <dd className="font-display text-4xl leading-none font-bold text-accent-ink">
+            <CountUp value={form.formPir} />
+          </dd>
+        </div>
         <div className="flex flex-col-reverse border-t-2 border-line pt-2">
-          <dt className="text-sm text-ink-muted">{trend.label} compared with season</dt>
+          <dt className="text-xs text-ink-muted">Season PIR</dt>
+          <dd className="font-display text-4xl leading-none font-bold">
+            {formatStat(seasonPir)}
+          </dd>
+        </div>
+        <div className="flex flex-col-reverse border-t-2 border-line pt-2">
+          <dt className="text-xs text-ink-muted">{trend.label}</dt>
           <dd
-            className={`flex items-center gap-1.5 font-display text-5xl leading-none font-bold transition-colors ${trend.className}`}
+            className={`flex items-center gap-1 font-display text-4xl leading-none font-bold transition-colors ${trend.className}`}
           >
             <TrendArrow trend={form.trend} />
             <CountUp value={form.delta} signed />
@@ -132,32 +123,77 @@ export function FormSection({
       </dl>
 
       <div>
-        <PirChart slots={slots} formGameCodes={formGameCodes} seasonPir={seasonPir} />
-        <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-muted">
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-1.5 rounded-[1px] bg-accent" aria-hidden /> Last{" "}
-            {window} games
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-1.5 rounded-[1px] bg-ink-faint/45" aria-hidden />{" "}
-            Earlier games
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-4 border-t border-dashed border-ink/60" aria-hidden />{" "}
-            Season average {formatStat(seasonPir)}
-          </span>
-          {slots.some((s) => s.kind === "dnp") && (
-            <span>
-              <span className="font-display font-semibold text-ink">DNP</span> did not
-              play
-            </span>
-          )}
-          {slots.some((s) => s.kind === "away") && (
-            <span>
-              <span className="font-display font-semibold text-ink">—</span> not with the
-              club
-            </span>
-          )}
+        {/* Room for the numbers above the tallest bar and below a negative one. */}
+        <div className={`relative mt-6 h-32 ${bottom < 0 ? "mb-6" : ""}`}>
+          {/* Zero line and the season average (dashed). */}
+          <span
+            aria-hidden
+            className="absolute inset-x-0 border-t border-ink-faint"
+            style={{ top: `${zero}%` }}
+          />
+          <span
+            aria-hidden
+            className="absolute inset-x-0 z-10 border-t border-dashed border-ink/55"
+            style={{ top: `${at(seasonPir)}%` }}
+          />
+          <ol className="absolute inset-0 flex justify-around gap-1">
+            {recent.map((g) => {
+              const y = at(g.pir);
+              return (
+                <li key={g.gameCode} className="relative flex-1">
+                  <Link
+                    href={`/games/${g.gameCode}`}
+                    aria-label={`Round ${g.round}, ${g.isHome ? "vs" : "at"} ${g.opponent.shortName}: PIR ${g.pir}. Open game`}
+                    title={`R${g.round} ${g.isHome ? "vs" : "at"} ${g.opponent.shortName}: PIR ${g.pir}`}
+                    className="group/bar absolute inset-0 rounded-sm hover:bg-canvas"
+                  >
+                    <span
+                      aria-hidden
+                      className={`absolute left-1/2 w-3 -translate-x-1/2 bg-accent transition-colors group-hover/bar:bg-accent-hover ${
+                        g.pir >= 0 ? "rounded-t-[3px]" : "rounded-b-[3px]"
+                      }`}
+                      style={{
+                        top: `${Math.min(y, zero)}%`,
+                        height: `max(2px, ${Math.abs(zero - y)}%)`,
+                      }}
+                    />
+                    <span
+                      aria-hidden
+                      className="absolute left-1/2 -translate-x-1/2 font-display text-sm font-semibold tabular-nums"
+                      style={
+                        g.pir >= 0
+                          ? { bottom: `calc(${100 - y}% + 2px)` }
+                          : { top: `calc(${y}% + 2px)` }
+                      }
+                    >
+                      {g.pir}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <ol
+          aria-hidden
+          className="mt-1.5 flex justify-around gap-1 border-t border-line pt-1.5"
+        >
+          {recent.map((g) => (
+            <li
+              key={g.gameCode}
+              className="flex flex-1 flex-col items-center gap-0.5 text-[11px] leading-tight text-ink-muted"
+            >
+              <span className="flex items-center gap-0.5">
+                {g.isHome ? "vs" : "@"}
+                <ClubCrest team={g.opponent} className="size-4" width={40} />
+              </span>
+              R{g.round}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
+          <span className="w-4 border-t border-dashed border-ink/60" aria-hidden />
+          Season average {formatStat(seasonPir)}
         </p>
       </div>
     </section>

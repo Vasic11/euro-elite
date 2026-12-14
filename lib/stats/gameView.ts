@@ -112,23 +112,31 @@ export const BOX_GROUPS: { id: BoxGroupId; label: string; columns: BoxColumnKey[
 export type BoxCell = { text: string; pct: string | null };
 
 const pctText = (pct: number | null) => (pct == null ? "—" : `${pct.toFixed(1)}%`);
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-/** One cell of the phone box score, from a totals row (one player or the team). */
+/**
+ * One cell of the phone box score: totals (one player or the team in a game)
+ * as whole numbers, averages (a player's game log) with one decimal.
+ */
 export function boxCell(row: StatRow, key: BoxColumnKey): BoxCell {
   const v = row.values;
-  const plain = (n: number): BoxCell => ({ text: String(Math.round(n)), pct: null });
+  const fmt = (n: number) =>
+    row.mode === "averages" ? n.toFixed(1) : String(Math.round(n));
+  const plain = (n: number): BoxCell => ({ text: fmt(n), pct: null });
+  const madeAtt = (made: number, att: number) => `${fmt(made)}-${fmt(att)}`;
   switch (key) {
     case "min":
       return { text: formatMinutes(v.seconds), pct: null };
     case "pts":
       return plain(v.points);
     case "2fg":
-      return { text: `${v.twoMade}-${v.twoAttempted}`, pct: pctText(row.twoPct) };
+      return { text: madeAtt(v.twoMade, v.twoAttempted), pct: pctText(row.twoPct) };
     case "3fg":
-      return { text: `${v.threeMade}-${v.threeAttempted}`, pct: pctText(row.threePct) };
+      return {
+        text: madeAtt(v.threeMade, v.threeAttempted),
+        pct: pctText(row.threePct),
+      };
     case "ft":
-      return { text: `${v.ftMade}-${v.ftAttempted}`, pct: pctText(row.ftPct) };
+      return { text: madeAtt(v.ftMade, v.ftAttempted), pct: pctText(row.ftPct) };
     case "or":
       return plain(v.offRebounds);
     case "dr":
@@ -150,7 +158,7 @@ export function boxCell(row: StatRow, key: BoxColumnKey): BoxCell {
     case "rv":
       return plain(v.foulsDrawn);
     case "pm":
-      return { text: signed(v.plusMinus), pct: null };
+      return { text: (v.plusMinus > 0 ? "+" : "") + fmt(v.plusMinus), pct: null };
     case "pir":
       return plain(v.pir);
   }

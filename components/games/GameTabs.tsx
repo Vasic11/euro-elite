@@ -89,7 +89,19 @@ const noHash = () => "";
  * active tab lives in the hash (#box), so a link opens it directly; the
  * first tab has no hash. Keyboard as in WAI-ARIA tabs: arrows, Home and End.
  */
-export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
+export function GameTabs({
+  tabs,
+  label,
+  stickUnder = "score-bar",
+}: {
+  tabs: GameTab[];
+  label: string;
+  /**
+   * What the tab bar sticks under on a phone: the game page's score bar, or
+   * just the navbar (the player page).
+   */
+  stickUnder?: "score-bar" | "navbar";
+}) {
   const hash = useSyncExternalStore(subscribe, readHash, noHash);
   const active = tabs.find((t) => t.id === hash) ?? tabs[0];
   const baseId = useId();
@@ -140,18 +152,23 @@ export function GameTabs({ tabs, label }: { tabs: GameTab[]; label: string }) {
   return (
     // scroll-mt: when a link scrolls here, stay clear of the navbar and the
     // sticky Back button under it (64 + 8 + 36 = 108 px); on a phone, of the
-    // navbar and the score bar (64 + 44 = 108 px), where the tab bar sticks.
+    // navbar and the score bar (64 + 44 = 108 px), where the tab bar sticks
+    // (only the navbar, 64 px, with `stickUnder="navbar"`).
     <div
       ref={root}
       data-game-tabs
-      className="scroll-mt-28 space-y-6 max-lg:scroll-mt-[6.75rem]"
+      className={`scroll-mt-28 space-y-6 ${
+        stickUnder === "navbar" ? "max-lg:scroll-mt-16" : "max-lg:scroll-mt-[6.75rem]"
+      }`}
     >
       <div
         role="tablist"
         aria-label={label}
         // overflow-y-hidden: the indicator sits 1px over the border, which
         // would otherwise give the scroll container a vertical scrollbar.
-        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line max-lg:sticky max-lg:top-[6.75rem] max-lg:z-30 max-lg:bg-canvas"
+        className={`flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line max-lg:sticky max-lg:z-30 max-lg:bg-canvas ${
+          stickUnder === "navbar" ? "max-lg:top-16" : "max-lg:top-[6.75rem]"
+        }`}
       >
         {tabs.map((tab, i) => {
           const selected = tab === active;

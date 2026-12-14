@@ -112,7 +112,9 @@ compact (`lib/data/seasonCache.ts`: clubs by code, long lists as tables,
 ~160 KB instead of ~513 KB; Vercel counts every cache read in 8 KB units and
 every render reads this entry); `getSeason` expands it back to `SeasonData`;
 form, game log and stat tables read a small per-player entry,
-`getPlayerGamesFromDb`; the game page reads one ~10 KB entry per game,
+`getPlayerGamesFromDb` (the player page reads only these two entries, ~23
+units per render; its tabs Overview / Game log / Stats / Info reuse `GameTabs`
+with `stickUnder="navbar"`, hashes `#log`, `#stats`, `#info`); the game page reads one ~10 KB entry per game,
 `getGameFromDb` (key `game-v3`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:
@@ -121,7 +123,8 @@ static page, every panel rendered on the server and `GameTabs` only
 toggling which is visible (active tab in the URL hash: `#box`, `#stats`,
 `#h2h`, old `#box-score`/`#team-stats` still work; `GameTabLink` opens a tab
 from inside a panel); the box score renders twice (full table from `lg`,
-`BoxScoreMobile` with one team and one column group below it), a player's
+`BoxScoreMobile` with one team and one column group below it; its `BoxGroupTable`
+and `ScrollShadow` are shared with the player game log), a player's
 name opens `PlayerPanel` (native `<dialog>`), "in N days" is computed in the
 browser (`RelativeDay`), so nothing time-based is frozen into the page; the
 pre-game overview (`getGamePreview`) is computed from the season entry only; the games index `/games`,
