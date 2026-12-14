@@ -24,16 +24,25 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const;
  * The line fades in once (see `viewport`). Not `pathLength`: its dash
  * lengths are in user units, while the 2 px stroke is `non-scaling-stroke`,
  * so a drawn line would stop short of its last dots.
+ *
+ * The markup always starts "hidden", on the server and in the first browser
+ * render alike (`useReducedMotion()` is null on the server, so deciding
+ * `initial` from it breaks hydration). Reduced motion only zeroes the
+ * transition, which runs after hydration: the chart appears at once.
  */
+type Reveal = { i: number; reduce: boolean };
 const draw: Variants = {
   hidden: { opacity: 0 },
-  shown: { opacity: 1, transition: { duration: 0.6, ease: EASE_OUT } },
+  shown: ({ reduce }: Reveal) => ({
+    opacity: 1,
+    transition: reduce ? { duration: 0 } : { duration: 0.6, ease: EASE_OUT },
+  }),
 };
 const pop: Variants = {
   hidden: { opacity: 0 },
-  shown: (i: number) => ({
+  shown: ({ i, reduce }: Reveal) => ({
     opacity: 1,
-    transition: { duration: 0.2, delay: 0.1 + i * 0.02 },
+    transition: reduce ? { duration: 0 } : { duration: 0.2, delay: 0.1 + i * 0.02 },
   }),
 };
 
@@ -69,7 +78,7 @@ export function PirChart({
   const pointer = useRef<string | null>(null);
   const container = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const reduceMotion = useReducedMotion();
+  const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!pinned) return;
@@ -130,7 +139,7 @@ export function PirChart({
         className="w-full font-display tabular-nums"
         role="group"
         aria-label="PIR by round"
-        initial={reduceMotion ? false : "hidden"}
+        initial="hidden"
         whileInView="shown"
         viewport={{ once: true, amount: 0.4 }}
       >
@@ -236,6 +245,7 @@ export function PirChart({
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
             variants={draw}
+            custom={{ i: 0, reduce } satisfies Reveal}
           />
         ))}
         {slots.map((slot, i) =>
@@ -252,7 +262,7 @@ export function PirChart({
               // The chart shrinks to half its size on a phone: bigger dots there.
               className="transition-[r,fill] duration-150 max-sm:[r:8px]"
               variants={pop}
-              custom={i}
+              custom={{ i, reduce } satisfies Reveal}
             />
           ) : null,
         )}
