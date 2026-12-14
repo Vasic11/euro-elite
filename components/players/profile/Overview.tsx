@@ -4,12 +4,8 @@ import type { ReactNode } from "react";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { GameTabLink } from "@/components/games/GameTabs";
 import { PirChart } from "@/components/players/form/PirChart";
-import { MobileGroups } from "@/components/players/log/GameLog";
-import {
-  GameLogTable,
-  gameLabel,
-  ResultMark,
-} from "@/components/players/log/GameLogTable";
+import { GameLogGroups } from "@/components/players/log/GameLog";
+import { ClubName, gameLabel, ResultMark } from "@/components/players/log/GameLogTable";
 import { Rank } from "@/components/players/stats/StatsTab";
 import { formatGameDate, formatStat } from "@/lib/euroleague/format";
 import type { SeasonAverages } from "@/lib/euroleague/types";
@@ -252,8 +248,8 @@ export function LastGame({ game: g }: { game: PlayerGameLine }) {
               {g.isHome ? "vs" : "@"}
             </span>
             <ClubCrest team={g.opponent} className="size-8 shrink-0" width={64} />
-            <span className="truncate font-display text-xl group-hover:text-accent-ink">
-              {g.opponent.shortName}
+            <span className="flex min-w-0 font-display text-xl group-hover:text-accent-ink">
+              <ClubName team={g.opponent} />
             </span>
           </p>
           <p className="shrink-0 font-display text-xl font-bold">
@@ -323,7 +319,7 @@ export function Shooting({ totals }: { totals: StatRow }) {
   );
 }
 
-/** The last five games with every column, and a link to the whole log. */
+/** The last five games, basic columns (MIN, PTS, REB, AST, PIR), and a link to the whole log. */
 export function RecentGames({
   games,
   seasonLabel,
@@ -346,18 +342,16 @@ export function RecentGames({
         </GameTabLink>
       }
     >
-      <div className="hidden lg:block">
-        <GameLogTable caption={`Last games, ${seasonLabel} season`} games={recent} />
-      </div>
-      <div className="lg:hidden">
-        <MobileGroups
-          games={recent}
-          view="basic"
-          caption="Last games"
-          byMonth={false}
-          average={false}
-        />
-      </div>
+      {/* Only the basic columns, at every width: no sideways scroll; every
+          column is one click away in the game log. */}
+      <GameLogGroups
+        games={recent}
+        view="basic"
+        caption={`Last games, ${seasonLabel} season`}
+        byMonth={false}
+        average={false}
+        headers={{ tr: "REB" }}
+      />
     </ProfileCard>
   );
 }

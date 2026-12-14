@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
@@ -204,6 +205,7 @@ export function StatTable<T>({
   emphasize,
   blank,
   linkedRows = false,
+  rowLink,
 }: {
   caption: string;
   items: T[];
@@ -224,6 +226,12 @@ export function StatTable<T>({
    * in with `pointer-events-auto` and sits above the overlay.
    */
   linkedRows?: boolean;
+  /**
+   * With `linkedRows`, when no `extra` cell holds the row's link: the first
+   * stat cell becomes that link (`STRETCHED_LINK`), named by `label`. Null
+   * for a row without one (an averages row).
+   */
+  rowLink?: (item: T) => { href: string; label: string } | null;
 }) {
   const columns = COLUMNS.filter((c) => variant === "season" || !c.seasonOnly);
   const segments = segmentsOf(columns);
@@ -348,20 +356,34 @@ export function StatTable<T>({
                     {c.cell(item)}
                   </td>
                 ))}
-                {columns.map((c) => (
-                  <td
-                    key={c.key}
-                    className={`border-b border-line ${NUM} ${edge(c.key)} ${
-                      c.key === "pir" ? PIR : ""
-                    } ${c.key === "min" ? "text-ink-muted" : ""}`}
-                  >
-                    {blank?.(item, c.key) ? (
-                      <span className="text-ink-faint">—</span>
-                    ) : (
-                      c.cell(row)
-                    )}
-                  </td>
-                ))}
+                {columns.map((c, i) => {
+                  const value = blank?.(item, c.key) ? (
+                    <span className="text-ink-faint">—</span>
+                  ) : (
+                    c.cell(row)
+                  );
+                  const link = i === 0 ? rowLink?.(item) : null;
+                  return (
+                    <td
+                      key={c.key}
+                      className={`border-b border-line ${NUM} ${edge(c.key)} ${
+                        c.key === "pir" ? PIR : ""
+                      } ${c.key === "min" ? "text-ink-muted" : ""}`}
+                    >
+                      {link ? (
+                        <Link
+                          href={link.href}
+                          aria-label={link.label}
+                          className={STRETCHED_LINK}
+                        >
+                          {value}
+                        </Link>
+                      ) : (
+                        value
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             );
           })}

@@ -12,9 +12,8 @@ import {
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { STRETCHED_LINK } from "@/components/players/stats/StatTable";
 import { Segmented } from "@/components/ui/Segmented";
-import { formatDayMonth } from "@/lib/euroleague/format";
 import { type PlayerGameLine, statRow } from "@/lib/stats/boxScore";
-import { BOX_GROUPS } from "@/lib/stats/gameView";
+import { BOX_GROUPS, type BoxColumnKey } from "@/lib/stats/gameView";
 import {
   filterGameLog,
   GAME_LOG_FILTERS,
@@ -23,13 +22,15 @@ import {
   groupByMonth,
 } from "@/lib/stats/playerView";
 
-import { GameLogTable, gameLabel } from "./GameLogTable";
+import { ClubName, GameLogTable, GameMeta, gameLabel } from "./GameLogTable";
 
 /**
  * The Game log tab: filters (All, Wins, Losses, Home, Away) over the games
- * already on the page, a summary, then every game. From `lg` one table with
+ * already on the page, a summary, then every game. From `xl` one table with
  * every column; below it the box score's phone pattern (one group of
  * columns, or All scrolling sideways), games grouped by month. Newest first.
+ * Every column needs ~1030 px: only from `xl` does the table fit the card
+ * without scrolling sideways.
  */
 export function GameLog({
   games,
@@ -92,8 +93,8 @@ export function GameLog({
                     <span className="font-display text-2xl leading-tight font-bold tabular-nums">
                       {value(game)}
                     </span>
-                    <span className="truncate text-xs text-ink-muted group-hover/best:text-accent-ink group-hover/best:underline">
-                      {game.isHome ? "vs" : "@"} {game.opponentTvCode}
+                    <span className="flex min-w-0 gap-1 text-xs text-ink-muted group-hover/best:text-accent-ink group-hover/best:underline">
+                      {game.isHome ? "vs" : "@"} <ClubName team={game.opponent} />
                     </span>
                   </Link>
                 </dd>
@@ -107,7 +108,7 @@ export function GameLog({
         <p className="text-sm text-ink-muted">No games in this filter.</p>
       ) : (
         <>
-          <div className="hidden lg:block">
+          <div className="hidden xl:block">
             <GameLogTable
               caption={`Game log, ${seasonLabel} season, ${filterLabel}`}
               games={shown}
@@ -115,7 +116,7 @@ export function GameLog({
             />
           </div>
 
-          <div className="space-y-4 lg:hidden">
+          <div className="space-y-4 xl:hidden">
             <Segmented
               label="Columns"
               fill
@@ -132,7 +133,7 @@ export function GameLog({
                 />
               </ScrollShadow>
             ) : (
-              <MobileGroups
+              <GameLogGroups
                 games={shown}
                 view={view}
                 caption={`Game log, ${filterLabel}, ${BOX_VIEWS.find((v) => v.value === view)!.label}`}
@@ -145,19 +146,26 @@ export function GameLog({
   );
 }
 
-/** One group of columns, games by month, "Average" at the bottom. */
-export function MobileGroups({
+/**
+ * One group of columns in the box score's fixed table (no sideways scroll):
+ * games by month or as one list, with an optional "Average" row. The phone
+ * game log, and the Overview's last games at every width.
+ */
+export function GameLogGroups({
   games,
   view,
   caption,
   byMonth = true,
   average = true,
+  headers,
 }: {
   games: PlayerGameLine[];
   view: Exclude<BoxView, "all">;
   caption: string;
   byMonth?: boolean;
   average?: boolean;
+  /** Own column headers, e.g. "REB" for total rebounds. */
+  headers?: Partial<Record<BoxColumnKey, string>>;
 }) {
   const rows = (list: PlayerGameLine[]) =>
     list.map((g) => ({
@@ -176,6 +184,7 @@ export function MobileGroups({
     <BoxGroupTable
       caption={caption}
       head="Game"
+      headers={headers}
       columns={BOX_GROUPS.find((g) => g.id === view)!.columns}
       linkedRows
       sections={
@@ -192,29 +201,26 @@ export function MobileGroups({
   );
 }
 
-/** Crest, vs/@ and TV code, then W/L, score and day: one link to the game. */
+/**
+ * vs/@, crest and club name, then date, round, W/L and score: one link to
+ * the game, its overlay covering the row.
+ */
 function GameCell({ game: g }: { game: PlayerGameLine }) {
   return (
     <Link
       href={`/games/${g.gameCode}`}
       aria-label={gameLabel(g)}
-      className={`flex min-w-0 items-center gap-1.5 ${STRETCHED_LINK}`}
+      className={`flex min-w-0 flex-col gap-0.5 ${STRETCHED_LINK}`}
     >
-      <ClubCrest team={g.opponent} className="size-5 shrink-0" width={40} />
-      <span className="min-w-0 leading-tight">
-        <span className="block truncate font-semibold group-hover/row:text-accent-ink">
-          <span className="font-normal text-ink-faint">{g.isHome ? "vs" : "@"}</span>{" "}
-          {g.opponentTvCode}
+      <span className="flex min-w-0 items-center gap-1.5 font-semibold group-hover/row:text-accent-ink">
+        <span className="w-4 shrink-0 text-xs font-normal text-ink-faint">
+          {g.isHome ? "vs" : "@"}
         </span>
-        <span className="block truncate text-[11px] text-ink-muted">
-          <span className={`font-bold ${g.won ? "text-win" : "text-loss"}`}>
-            {g.won ? "W" : "L"}
-          </span>{" "}
-          <span className="tabular-nums">
-            {g.teamScore}–{g.opponentScore}
-          </span>{" "}
-          · {formatDayMonth(g.date)}
-        </span>
+        <ClubCrest team={g.opponent} className="size-5 shrink-0" width={40} />
+        <ClubName team={g.opponent} />
+      </span>
+      <span className="overflow-hidden pl-[1.375rem]">
+        <GameMeta game={g} />
       </span>
     </Link>
   );

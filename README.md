@@ -94,8 +94,8 @@ components/
                               CareerTimeline (klubovi ove sezone)
   players/profile/            PlayerHeader, Overview (Season sa rangom, Last game, Last 5, PIR kroz sezonu, Shooting)
   players/form/               FormSection (Last 3/5/10, stubići su linkovi), PirChart (linija, tačka = utakmica)
-  players/log/                GameLog (filteri, rezime; lg: GameLogTable sa svim kolonama, telefon: grupe kolona
-                              kao box score, po mesecima), GameLogTable
+  players/log/                GameLog (filteri, rezime; od xl: GameLogTable sa svim kolonama, ispod: grupe kolona
+                              kao box score, po mesecima), GameLogTable, GameLogGroups (i Last 5 u Overview-u)
   players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
                               Splits)
   games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
@@ -137,7 +137,7 @@ lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i 
 lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača,
                               teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats),
                               mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola),
-                              playerView (profil igrača: rang u ligi top 30, Per 36, splitovi, filteri game log-a)
+                              playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)

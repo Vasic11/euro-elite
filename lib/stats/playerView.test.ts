@@ -212,6 +212,34 @@ describe("playerSplits", () => {
   it("leaves out an empty side", () => {
     expect(playerSplits([games[0]]).venue.map((s) => s.key)).toEqual(["home"]);
   });
+
+  it("splits starter and bench", () => {
+    const role = playerSplits([
+      game(1, "2026-10-02T18:00:00Z", {}, { started: true, points: 20 }),
+      game(2, "2026-10-09T18:00:00Z", {}, { started: false, points: 6 }),
+      game(3, "2026-10-16T18:00:00Z", {}, { started: false, points: 10 }),
+    ]).role;
+    expect(role.map((s) => [s.label, s.row.games, s.row.values.points])).toEqual([
+      ["Starter", 1, 20],
+      ["Bench", 2, 8],
+    ]);
+    // Never started: no starter row.
+    expect(playerSplits([games[0]]).role.map((s) => s.key)).toEqual(["bench"]);
+  });
+
+  it("splits by the opponent's place in the table, only with a table", () => {
+    const list = [
+      game(1, "2026-10-02T18:00:00Z", { opponent: club("TOP") }, { points: 20 }),
+      game(2, "2026-10-09T18:00:00Z", { opponent: club("LOW") }, { points: 10 }),
+      game(3, "2026-10-16T18:00:00Z", { opponent: club("TOP") }, { points: 30 }),
+    ];
+    const opponent = playerSplits(list, new Set(["TOP"])).opponent;
+    expect(opponent.map((s) => [s.label, s.row.games, s.row.values.points])).toEqual([
+      ["vs top 6", 2, 25],
+      ["vs others", 1, 10],
+    ]);
+    expect(playerSplits(list).opponent).toEqual([]);
+  });
 });
 
 describe("game log helpers", () => {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { STRETCHED_LINK, StatTable } from "@/components/players/stats/StatTable";
+import { StatTable } from "@/components/players/stats/StatTable";
 import { formatDayMonth } from "@/lib/euroleague/format";
+import type { TeamSummary } from "@/lib/euroleague/types";
 import { type PlayerGameLine, type StatRow, statRow } from "@/lib/stats/boxScore";
 
 type Item = { kind: "game"; game: PlayerGameLine } | { kind: "average"; row: StatRow };
@@ -31,10 +32,43 @@ export const gameLabel = (g: PlayerGameLine) =>
   } ${g.opponent.shortName}: game details`;
 
 /**
+ * The club's name as in the standings: short below `lg`, full from it; cut
+ * with "…" only when it really does not fit.
+ */
+export function ClubName({ team }: { team: TeamSummary }) {
+  return (
+    <>
+      <span className="min-w-0 truncate lg:hidden">{team.shortName}</span>
+      <span className="hidden min-w-0 truncate lg:inline">{team.name}</span>
+    </>
+  );
+}
+
+/** Second line of a game cell: "3 Dec · R15", then W/L and the score. */
+export function GameMeta({ game: g }: { game: PlayerGameLine }) {
+  return (
+    <span className="flex items-center gap-1.5 text-[11px] leading-tight whitespace-nowrap text-ink-muted">
+      <span>
+        {formatDayMonth(g.date)} · R{g.round}
+      </span>
+      <span
+        className={`rounded-sm px-1 font-bold text-white ${g.won ? "bg-win" : "bg-loss"}`}
+      >
+        {g.won ? "W" : "L"}
+      </span>
+      <span className="text-ink tabular-nums">
+        {g.teamScore}–{g.opponentScore}
+      </span>
+    </span>
+  );
+}
+
+/**
  * Game log with every box score column (`StatTable`), newest first. The first
- * column is the opponent (crest and TV code link to the club), vs/@, date and
- * round; the result opens the game and its link covers the whole row. An
- * optional last row holds the averages of the games shown.
+ * cell has two lines: vs/@ and the opponent (crest and name link to the club),
+ * then date, round, W/L and score. The game's link is the minutes cell, its
+ * overlay covering the whole row (`rowLink`). An optional last row holds the
+ * averages of the games shown.
  */
 export function GameLogTable({
   caption,
@@ -65,6 +99,11 @@ export function GameLogTable({
       getRow={(i) => (i.kind === "game" ? statRow([i.game.line], "totals")! : i.row)}
       variant="games"
       linkedRows
+      rowLink={(i) =>
+        i.kind === "game"
+          ? { href: `/games/${i.game.gameCode}`, label: gameLabel(i.game) }
+          : null
+      }
       emphasize={(i) => i.kind === "average"}
       lead={{
         header: "Game",
@@ -72,48 +111,32 @@ export function GameLogTable({
           i.kind === "average" ? (
             <span className="font-semibold">{average}</span>
           ) : (
-            // Date, round and vs/@ are plain text: a click there falls through
-            // to the row's game link. Only the opponent opens the club.
-            <span className="flex items-center gap-2 font-semibold">
-              <span className="w-14 shrink-0 text-xs leading-tight font-normal text-ink-muted">
-                <span className="block text-ink">{formatDayMonth(i.game.date)}</span>
-                Round {i.game.round}
-              </span>
-              <span className="w-4 text-xs font-normal text-ink-faint">
-                {i.game.isHome ? "vs" : "@"}
-              </span>
-              <Link
-                href={`/teams/${i.game.opponent.code.toLowerCase()}`}
-                aria-label={`${i.game.opponent.name}: club page`}
-                className="group/opp pointer-events-auto relative z-10 -my-1 flex items-center gap-2 rounded-sm py-1 pr-1 hover:text-accent-ink"
-              >
-                <ClubCrest team={i.game.opponent} width={44} className="size-[22px]" />
-                {/* TV code (full name on hover): every column fits the card. */}
-                <abbr
-                  title={i.game.opponent.name}
-                  className="no-underline group-hover/opp:underline"
+            // vs/@, date and result are plain text: a click there falls
+            // through to the row's game link. Only the opponent opens the club.
+            <span className="flex w-40 flex-col gap-0.5 lg:w-56">
+              <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                <span className="w-4 shrink-0 text-xs font-normal text-ink-faint">
+                  {i.game.isHome ? "vs" : "@"}
+                </span>
+                <Link
+                  href={`/teams/${i.game.opponent.code.toLowerCase()}`}
+                  aria-label={`${i.game.opponent.name}: club page`}
+                  className="pointer-events-auto relative z-10 -my-0.5 flex min-w-0 items-center gap-1.5 rounded-sm py-0.5 pr-1 hover:text-accent-ink hover:underline"
                 >
-                  {i.game.opponentTvCode}
-                </abbr>
-              </Link>
+                  <ClubCrest
+                    team={i.game.opponent}
+                    width={40}
+                    className="size-5 shrink-0"
+                  />
+                  <ClubName team={i.game.opponent} />
+                </Link>
+              </span>
+              <span className="pl-[1.375rem]">
+                <GameMeta game={i.game} />
+              </span>
             </span>
           ),
       }}
-      extra={[
-        {
-          header: "Result",
-          cell: (i) =>
-            i.kind === "game" ? (
-              <Link
-                href={`/games/${i.game.gameCode}`}
-                aria-label={gameLabel(i.game)}
-                className={`group-hover/row:text-accent-ink ${STRETCHED_LINK}`}
-              >
-                <ResultMark game={i.game} />
-              </Link>
-            ) : null,
-        },
-      ]}
     />
   );
 }

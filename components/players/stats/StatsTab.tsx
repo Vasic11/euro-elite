@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ScrollShadow } from "@/components/games/BoxGroupTable";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { Segmented } from "@/components/ui/Segmented";
 import { ordinal } from "@/lib/euroleague/format";
@@ -10,6 +11,8 @@ import type { TeamSummary } from "@/lib/euroleague/types";
 import { formatMinutes, shootingPct, type StatRow } from "@/lib/stats/boxScore";
 import { boxCell, type BoxColumnKey } from "@/lib/stats/gameView";
 import type { PlayerSplits, RankKey, SeasonRanks } from "@/lib/stats/playerView";
+
+import { ClubName } from "@/components/players/log/GameLogTable";
 
 import { StatTable } from "./StatTable";
 
@@ -255,7 +258,9 @@ export function StatsTab({
               {seasonLabel} season, {MODE_NOTE[mode]}
             </p>
           </div>
-          <div className="-mx-5 sm:mx-0">
+          {/* Fits from xl; narrower, it scrolls inside the card with no
+              visible scrollbar and a fade on the right (as the box score). */}
+          <ScrollShadow label={`${seasonLabel} season by club`}>
             <StatTable
               caption={`${seasonLabel} season by club, ${MODE_NOTE[mode]}`}
               items={clubs[mode]}
@@ -272,15 +277,14 @@ export function StatsTab({
                       className="flex items-center gap-2 font-semibold hover:text-accent-ink hover:underline"
                     >
                       <ClubCrest team={i.team} width={44} className="size-[22px]" />
-                      <span className="lg:hidden">{i.team.shortName}</span>
-                      <span className="hidden lg:inline">{i.team.name}</span>
+                      <ClubName team={i.team} />
                     </Link>
                   ) : (
                     "Total"
                   ),
               }}
             />
-          </div>
+          </ScrollShadow>
         </section>
       )}
 
@@ -289,7 +293,69 @@ export function StatsTab({
   );
 }
 
-/** Home / Away, Wins / Losses and months: G, PTS, AST, PIR per game. */
+type SplitColumn = {
+  header: string;
+  title: string;
+  cell: (row: StatRow) => string;
+  /** Only in the full table from `lg`. */
+  wide?: boolean;
+};
+
+const pctCell = (pct: number | null) => (pct == null ? "—" : pct.toFixed(1));
+
+const SPLIT_COLUMNS: SplitColumn[] = [
+  { header: "G", title: "Games played", cell: (r) => String(r.games) },
+  {
+    header: "MIN",
+    title: "Minutes",
+    cell: (r) => formatMinutes(r.values.seconds),
+    wide: true,
+  },
+  { header: "PTS", title: "Points", cell: (r) => r.values.points.toFixed(1) },
+  {
+    header: "REB",
+    title: "Rebounds",
+    cell: (r) => r.values.rebounds.toFixed(1),
+    wide: true,
+  },
+  { header: "AST", title: "Assists", cell: (r) => r.values.assists.toFixed(1) },
+  {
+    header: "2FG%",
+    title: "Two-point percentage",
+    cell: (r) => pctCell(r.twoPct),
+    wide: true,
+  },
+  {
+    header: "3FG%",
+    title: "Three-point percentage",
+    cell: (r) => pctCell(r.threePct),
+    wide: true,
+  },
+  {
+    header: "FT%",
+    title: "Free throw percentage",
+    cell: (r) => pctCell(r.ftPct),
+    wide: true,
+  },
+  {
+    header: "+/−",
+    title: "Plus-minus",
+    cell: (r) => (r.values.plusMinus > 0 ? "+" : "") + r.values.plusMinus.toFixed(1),
+    wide: true,
+  },
+  {
+    header: "PIR",
+    title: "Performance index rating",
+    cell: (r) => r.values.pir.toFixed(1),
+  },
+];
+
+/**
+ * Splits per game. Full (Stats tab): venue, result, role, opponent and
+ * months, every column from `lg`, G, PTS, AST and PIR below it; a group
+ * with fewer than two rows says nothing new and is left out. Compact
+ * (Overview): home/away and wins/losses, G, PTS, AST, PIR.
+ */
 export function SplitsTable({
   splits,
   compact = false,
@@ -298,92 +364,99 @@ export function SplitsTable({
   /** Only home/away and wins/losses (the Overview's short version). */
   compact?: boolean;
 }) {
-  const groups = [
-    { title: "Venue", rows: splits.venue },
-    { title: "Result", rows: splits.result },
-    ...(compact ? [] : [{ title: "Month", rows: splits.months }]),
-  ].filter((g) => g.rows.length > 0);
+  const groups = compact
+    ? [
+        { title: "Venue", rows: splits.venue },
+        { title: "Result", rows: splits.result },
+      ].filter((g) => g.rows.length > 0)
+    : [
+        { title: "Venue", rows: splits.venue },
+        { title: "Result", rows: splits.result },
+        { title: "Role", rows: splits.role },
+        { title: "Opponent", rows: splits.opponent },
+        { title: "Month", rows: splits.months },
+      ].filter((g) => g.rows.length > 1);
+  const columns = compact ? SPLIT_COLUMNS.filter((c) => !c.wide) : SPLIT_COLUMNS;
+  // Wide columns only from lg in the full table.
+  const show = (c: SplitColumn) => (c.wide ? "max-lg:hidden" : "");
+  const id = compact ? "splits-short-heading" : "splits-heading";
 
   return (
     <section
-      aria-labelledby={compact ? "splits-short-heading" : "splits-heading"}
+      aria-labelledby={id}
       className={`space-y-4 rounded-lg bg-paper p-5 ring-1 ring-line ${
         compact ? "sm:p-6" : "sm:p-8"
       }`}
     >
-      <h2
-        id={compact ? "splits-short-heading" : "splits-heading"}
-        className="font-display text-2xl leading-none font-extrabold uppercase"
-      >
+      <h2 id={id} className="font-display text-2xl leading-none font-extrabold uppercase">
         Splits
       </h2>
-      <table
-        className={`w-full border-separate border-spacing-0 text-sm ${compact ? "" : "lg:max-w-2xl"}`}
-      >
-        <caption className="sr-only">Splits, per game</caption>
-        <thead className="font-display text-[13px] font-semibold text-ink-muted">
-          <tr>
-            <th scope="col" className="border-b border-line py-2 text-left">
-              <span className="sr-only">Split</span>
-            </th>
-            {[
-              ["G", "Games played"],
-              ["PTS", "Points"],
-              ["AST", "Assists"],
-              ["PIR", "Performance index rating"],
-            ].map(([h, title]) => (
-              <th
-                key={h}
-                scope="col"
-                className={`border-b border-line px-2 py-2 text-right ${
-                  h === "PIR" ? "bg-accent-soft text-ink" : ""
-                }`}
-              >
-                <abbr title={title} className="no-underline">
-                  {h}
-                </abbr>
+      {groups.length === 0 ? (
+        <p className="text-sm text-ink-muted">Not enough games to split yet.</p>
+      ) : (
+        <table className="w-full border-separate border-spacing-0 text-sm">
+          <caption className="sr-only">Splits, per game</caption>
+          <thead className="font-display text-[13px] font-semibold text-ink-muted">
+            <tr>
+              <th scope="col" className="border-b border-line py-2 text-left">
+                <span className="sr-only">Split</span>
               </th>
-            ))}
-          </tr>
-        </thead>
-        {groups.map((g) => (
-          <tbody key={g.title}>
-            {!compact && (
-              <tr>
+              {columns.map((c) => (
                 <th
-                  scope="colgroup"
-                  colSpan={5}
-                  className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
+                  key={c.header}
+                  scope="col"
+                  className={`border-b border-line px-2 py-2 text-right ${show(c)} ${
+                    c.header === "PIR" ? "bg-accent-soft text-ink" : ""
+                  }`}
                 >
-                  {g.title}
+                  <abbr title={c.title} className="no-underline">
+                    {c.header}
+                  </abbr>
                 </th>
-              </tr>
-            )}
-            {g.rows.map((s) => (
-              <tr key={s.key}>
-                <th
-                  scope="row"
-                  className="border-b border-line py-2 pr-2 text-left font-semibold"
-                >
-                  {s.label}
-                </th>
-                <td className="border-b border-line px-2 py-2 text-right text-ink-muted tabular-nums">
-                  {s.row.games}
-                </td>
-                <td className="border-b border-line px-2 py-2 text-right tabular-nums">
-                  {s.row.values.points.toFixed(1)}
-                </td>
-                <td className="border-b border-line px-2 py-2 text-right tabular-nums">
-                  {s.row.values.assists.toFixed(1)}
-                </td>
-                <td className="border-b border-line bg-accent-soft px-2 py-2 text-right font-display text-base font-bold tabular-nums">
-                  {s.row.values.pir.toFixed(1)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        ))}
-      </table>
+              ))}
+            </tr>
+          </thead>
+          {groups.map((g) => (
+            <tbody key={g.title}>
+              {!compact && (
+                <tr>
+                  <th
+                    scope="colgroup"
+                    colSpan={columns.length + 1}
+                    className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
+                  >
+                    {g.title}
+                  </th>
+                </tr>
+              )}
+              {g.rows.map((s) => (
+                <tr key={s.key}>
+                  <th
+                    scope="row"
+                    className="border-b border-line py-2 pr-2 text-left font-semibold whitespace-nowrap"
+                  >
+                    {s.label}
+                  </th>
+                  {columns.map((c) => (
+                    <td
+                      key={c.header}
+                      className={`border-b border-line px-2 py-2 text-right whitespace-nowrap tabular-nums ${show(c)} ${
+                        c.header === "PIR"
+                          ? "bg-accent-soft font-display text-base font-bold"
+                          : c.header === "G" || c.header === "MIN"
+                            ? "text-ink-muted"
+                            : ""
+                      }`}
+                    >
+                      {c.cell(s.row)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      )}
     </section>
   );
 }

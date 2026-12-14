@@ -172,9 +172,16 @@ export type PlayerSplits = {
   venue: Split[];
   /** Wins, Losses. */
   result: Split[];
+  /** Starter, Bench. */
+  role: Split[];
+  /** vs top 6, vs others (by the current table); empty without a table. */
+  opponent: Split[];
   /** One per month he played, oldest first. */
   months: Split[];
 };
+
+/** Clubs that count as "top" in the opponent split. */
+export const TOP_CLUBS = 6;
 
 function split(key: string, label: string, games: PlayerGameLine[]): Split[] {
   const row = statRow(
@@ -198,8 +205,34 @@ export function monthLabel(key: string): string {
   return monthFormat.format(new Date(`${key}-15T12:00:00Z`));
 }
 
-/** Per-game averages at home and away, in wins and losses, and by month. */
-export function playerSplits(games: PlayerGameLine[]): PlayerSplits {
+/** Two splits of the same games by a yes/no question; an empty side is left out. */
+function pair(
+  played: PlayerGameLine[],
+  test: (g: PlayerGameLine) => boolean,
+  yes: [key: string, label: string],
+  no: [key: string, label: string],
+): Split[] {
+  return [
+    ...split(...yes, played.filter(test)),
+    ...split(
+      ...no,
+      played.filter((g) => !test(g)),
+    ),
+  ];
+}
+
+/**
+ * Per-game averages at home and away, in wins and losses, as a starter and
+ * off the bench, against the top clubs of the table and the others, and by
+ * month. Only games he got on the court.
+ *
+ * @param topClubs codes of the clubs now in the top `TOP_CLUBS`; without them
+ *   there is no opponent split
+ */
+export function playerSplits(
+  games: PlayerGameLine[],
+  topClubs: ReadonlySet<string> = new Set(),
+): PlayerSplits {
   const played = playedGames(games).toSorted((a, b) => a.date.localeCompare(b.date));
   const months = new Map<string, PlayerGameLine[]>();
   for (const g of played) {
@@ -207,30 +240,18 @@ export function playerSplits(games: PlayerGameLine[]): PlayerSplits {
     months.set(key, [...(months.get(key) ?? []), g]);
   }
   return {
-    venue: [
-      ...split(
-        "home",
-        "Home",
-        played.filter((g) => g.isHome),
-      ),
-      ...split(
-        "away",
-        "Away",
-        played.filter((g) => !g.isHome),
-      ),
-    ],
-    result: [
-      ...split(
-        "wins",
-        "Wins",
-        played.filter((g) => g.won),
-      ),
-      ...split(
-        "losses",
-        "Losses",
-        played.filter((g) => !g.won),
-      ),
-    ],
+    venue: pair(played, (g) => g.isHome, ["home", "Home"], ["away", "Away"]),
+    result: pair(played, (g) => g.won, ["wins", "Wins"], ["losses", "Losses"]),
+    role: pair(played, (g) => g.line.started, ["starter", "Starter"], ["bench", "Bench"]),
+    opponent:
+      topClubs.size === 0
+        ? []
+        : pair(
+            played,
+            (g) => topClubs.has(g.opponent.code),
+            ["top", `vs top ${TOP_CLUBS}`],
+            ["others", "vs others"],
+          ),
     months: [...months].flatMap(([key, list]) => split(key, monthLabel(key), list)),
   };
 }

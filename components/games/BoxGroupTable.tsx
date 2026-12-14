@@ -48,6 +48,7 @@ export function BoxGroupTable({
   sections,
   footer,
   linkedRows = false,
+  headers,
 }: {
   caption: string;
   /** Header of the first column. */
@@ -68,6 +69,8 @@ export function BoxGroupTable({
    * whose overlay covers the row.
    */
   linkedRows?: boolean;
+  /** Own column headers instead of `BOX_COLUMNS` (e.g. "REB" for "TR"). */
+  headers?: Partial<Record<BoxColumnKey, string>>;
 }) {
   const shooting = columns.some((c) => SHOOTING.has(c));
   // Fixed widths for the numbers; the first column takes the rest.
@@ -97,7 +100,7 @@ export function BoxGroupTable({
               }`}
             >
               <abbr title={BOX_COLUMNS[c].title} className="no-underline">
-                {BOX_COLUMNS[c].header}
+                {headers?.[c] ?? BOX_COLUMNS[c].header}
               </abbr>
             </th>
           ))}

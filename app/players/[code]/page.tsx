@@ -25,6 +25,7 @@ import { getPlayerGames } from "@/lib/data/games";
 import { getPlayer, getPlayerCareer, getPlayers } from "@/lib/data/players";
 import { isPreviewBuild, previewSample } from "@/lib/data/previewSample";
 import { getSeason } from "@/lib/data/season";
+import { getStandings } from "@/lib/data/standings";
 import type { RosterEntry } from "@/lib/data/types";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
 import { ageFrom, POSITION_LABEL } from "@/lib/euroleague/format";
@@ -37,7 +38,13 @@ import {
 } from "@/lib/stats/boxScore";
 import { type CareerStint, formatStintDate } from "@/lib/stats/career";
 import { roundSlots } from "@/lib/stats/formRounds";
-import { per36, playedGames, playerSplits, seasonRanks } from "@/lib/stats/playerView";
+import {
+  per36,
+  playedGames,
+  playerSplits,
+  seasonRanks,
+  TOP_CLUBS,
+} from "@/lib/stats/playerView";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -136,7 +143,13 @@ export default async function PlayerPage({ params }: Props) {
       },
     );
   } else {
-    tabs.push(...playedTabs(player, player.averages.pir, games, season, roster, clubs));
+    // The current table, for the "vs top 6" split; from the same season entry.
+    const topClubs = new Set(
+      (await getStandings()).slice(0, TOP_CLUBS).map((r) => r.team.code),
+    );
+    tabs.push(
+      ...playedTabs(player, player.averages.pir, games, season, roster, clubs, topClubs),
+    );
   }
   tabs.push({ id: "info", label: "Info", panel: info });
 
@@ -157,13 +170,14 @@ function playedTabs(
   season: Awaited<ReturnType<typeof getSeason>>,
   roster: RosterEntry[],
   clubs: CareerStint[],
+  topClubs: ReadonlySet<string>,
 ): GameTab[] {
   const played = playedGames(games).toReversed(); // newest first
   const lines = games.map((g) => g.line);
   const averages = statRow(lines, "averages");
   const totals = statRow(lines, "totals");
   const ranks = seasonRanks(season.totals, player.code);
-  const splits = playerSplits(games);
+  const splits = playerSplits(games, topClubs);
   const log = gameLogFromGames(games);
   const slots = roundSlots(log, roster, season.schedule);
 
