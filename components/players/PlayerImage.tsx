@@ -18,6 +18,7 @@ export function PlayerImage({
   className = "",
   priority = false,
   decorative = false,
+  position = "top",
 }: {
   src: string | null;
   name: string;
@@ -25,6 +26,8 @@ export function PlayerImage({
   className?: string;
   priority?: boolean;
   decorative?: boolean;
+  /** `bottom` when the box is already cut to the photo's 3:4 (portrait frame). */
+  position?: "top" | "bottom";
 }) {
   if (!src) {
     return <PlayerSilhouette name={name} className={className} decorative={decorative} />;
@@ -37,7 +40,7 @@ export function PlayerImage({
       fill
       sizes={sizes}
       priority={priority}
-      className={`object-cover object-top ${className}`}
+      className={`object-cover ${position === "bottom" ? "object-bottom" : "object-top"} ${className}`}
     />
   );
 }

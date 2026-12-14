@@ -22,13 +22,26 @@ export function PlayerHeader({ player }: { player: Player }) {
   if (player.heightCm) facts.push(["Height", `${player.heightCm} cm`]);
 
   return (
-    <header className="flex items-stretch gap-4 overflow-hidden rounded-lg bg-paper ring-1 ring-line sm:gap-6">
-      {/* 144 px like the home page's player of the round: the same photo widths. */}
-      <div className="relative w-28 shrink-0 sm:w-36">
-        <PlayerPanel player={player} sizes="144px" priority decorative />
+    <header className="flex items-stretch gap-4 overflow-hidden rounded-lg bg-paper ring-1 ring-line sm:min-h-60 sm:gap-6">
+      {/*
+        Photo column in the photo's 3:4 from `sm`: 180 px wide, the header at
+        least 240 px tall. On a phone 144 px (112 under 360 px): the widest
+        that does not push the text onto more lines (the header stays
+        ~225-255 px tall). The zoomed photo is drawn ~200 px wide: 192 px
+        (384 on a 2x screen) from `sm`, 240 px on a phone (the 640/750 px
+        files the player cards use); all are cdnLoader widths.
+      */}
+      <div className="relative w-28 shrink-0 min-[360px]:w-36 sm:w-45">
+        <PlayerPanel
+          player={player}
+          sizes="(min-width: 640px) 192px, 240px"
+          frame="portrait"
+          priority
+          decorative
+        />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-4 pr-4 sm:py-6 sm:pr-6">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-4 sm:py-6 sm:pr-6">
         <div>
           {player.outSince ? (
             <OutBadge since={player.outSince} className="mb-2" />
