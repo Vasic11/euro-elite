@@ -41,6 +41,10 @@ export const PAGES = [
   { name: "team-ist-standings", path: "/teams/ist", hash: "standings" },
   { name: "standings", path: "/standings" },
   { name: "mvp", path: "/mvp" },
+  // Phone: the Season list (the home page's "Full race" link).
+  { name: "mvp-season", path: "/mvp", hash: "season" },
+  // A month without games: the small "Starts with round" card.
+  { name: "mvp-future", path: "/mvp/2027-01" },
   { name: "stats", path: "/stats" },
   { name: "more", path: "/more" },
   { name: "not-found", path: "/this-page-does-not-exist", status: 404 },

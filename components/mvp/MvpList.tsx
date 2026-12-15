@@ -17,15 +17,18 @@ export function MvpList({
   kind,
   limit,
   detailed = false,
+  top: topIndex,
 }: {
   entries: MvpEntry[];
   kind: Kind;
   limit: number;
   /** /mvp shows every number; the home cards only the key ones. */
   detailed?: boolean;
+  /** Index of #1 when the list starts lower (the leader is in `MvpHero`). */
+  top?: number;
 }) {
   const shown = entries.slice(0, limit);
-  const top = shown[0]?.index ?? 1;
+  const top = topIndex ?? shown[0]?.index ?? 1;
 
   return (
     <ol className="divide-y divide-line">
@@ -63,6 +66,7 @@ function Row({
         imageUrl={entry.imageUrl}
         name={entry.name}
         teamCode={entry.team.code}
+        sizeClass={detailed ? "size-11 sm:size-12" : undefined}
       />
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
@@ -76,12 +80,17 @@ function Row({
           )}
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-muted">
-          {/* Detailed: the club on its own line, so the numbers never break mid-row */}
+          {/* Detailed: the club (and its place) on its own line, the numbers on one line under it */}
           <span
             className={`flex min-w-0 items-center gap-1.5 ${detailed ? "basis-full" : ""}`}
           >
             <ClubCrest team={entry.team} width={44} className="h-[18px] w-[18px]" />
-            <span className="truncate">{entry.team.shortName}</span>
+            <span className="truncate">
+              {entry.team.shortName}
+              {detailed && kind === "season" && entry.teamRank && (
+                <span> · {ordinal(entry.teamRank)} in table</span>
+              )}
+            </span>
           </span>
           {stats(entry, kind, detailed).map((s) => (
             <span key={s.label} className="whitespace-nowrap">
@@ -90,7 +99,10 @@ function Row({
             </span>
           ))}
         </span>
-        <span aria-hidden className="mt-2 block h-1 rounded-full bg-canvas">
+        <span
+          aria-hidden
+          className={`block h-1 rounded-full bg-canvas ${detailed ? "mt-1.5" : "mt-2"}`}
+        >
           <span
             className="block h-full rounded-full bg-accent"
             style={{ width: `${(share * 100).toFixed(1)}%` }}
@@ -106,7 +118,7 @@ function Row({
     </>
   );
 
-  const className = "flex items-center gap-3 py-3 sm:gap-4";
+  const className = `flex items-center gap-3 sm:gap-4 ${detailed ? "py-2.5" : "py-3"}`;
   return entry.href ? (
     <Link
       href={entry.href}
@@ -134,5 +146,6 @@ function stats(entry: MvpEntry, kind: Kind, detailed: boolean) {
     value: entry.teamRank ? ordinal(entry.teamRank) : "—",
     label: "in table",
   };
-  return detailed ? [pir, points, games, rank] : [pir, rank];
+  // Detailed: the place is on the club line
+  return detailed ? [pir, points, games] : [pir, rank];
 }
