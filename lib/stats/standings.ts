@@ -4,6 +4,8 @@ import type { ScheduledGame } from "./aggregate";
 
 export type Result = "W" | "L";
 export type WinLoss = { wins: number; losses: number };
+/** The current run of wins or losses: W9 = nine wins in a row. */
+export type Streak = { result: Result; count: number };
 
 export type StandingRow = {
   team: TeamSummary;
@@ -19,6 +21,8 @@ export type StandingRow = {
   overtime: WinLoss;
   /** Last 10 results, oldest first. */
   lastTen: Result[];
+  /** Run of the latest results, from every played game; null before the first. */
+  streak: Streak | null;
   /** Places gained (+) or lost (-) since the previous round; null before round 2. */
   change: number | null;
 };
@@ -66,6 +70,45 @@ export function computeStandings(schedule: ScheduledGame[]): StandingRow[] {
 
 /** Totals of every club in the schedule (also those without a game yet), ranked. */
 function rankTable(schedule: ScheduledGame[], played: ScheduledGame[]): Tally[] {
+  const rows = tally(schedule, played);
+  const byWins = Map.groupBy(rows, (r) => r.wins);
+  return [...byWins.keys()]
+    .sort((a, b) => b - a)
+    .flatMap((wins) => breakTie(byWins.get(wins)!, played));
+}
+
+export type Venue = "home" | "away";
+
+/**
+ * Only home (or away) regular season games of every club: wins, then point
+ * difference, then points scored. Not an official table (the league has no
+ * tiebreak for it), so no head-to-head and no change of place.
+ */
+export function venueTable(schedule: ScheduledGame[], venue: Venue): StandingRow[] {
+  const games = schedule.filter((g) => g.phase === REGULAR_SEASON);
+  const played = games
+    .filter((g) => g.played)
+    .toSorted((a, b) => a.date.localeCompare(b.date));
+  return tally(games, played, venue)
+    .toSorted(
+      (a, b) =>
+        b.wins - a.wins ||
+        b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst) ||
+        b.pointsFor - a.pointsFor ||
+        a.team.shortName.localeCompare(b.team.shortName),
+    )
+    .map((row): StandingRow => ({ ...row, change: null }));
+}
+
+/**
+ * Every club in the schedule with its totals from `played` (oldest first).
+ * With `venue`, only that side of each game counts.
+ */
+function tally(
+  schedule: ScheduledGame[],
+  played: ScheduledGame[],
+  venue?: Venue,
+): Tally[] {
   const rows = new Map<string, Tally>();
   const row = (team: TeamSummary) => {
     let existing = rows.get(team.code);
@@ -81,6 +124,7 @@ function rankTable(schedule: ScheduledGame[], played: ScheduledGame[]): Tally[] 
         away: { wins: 0, losses: 0 },
         overtime: { wins: 0, losses: 0 },
         lastTen: [],
+        streak: null,
         quotients: 0,
       };
       rows.set(team.code, existing);
@@ -110,23 +154,25 @@ function rankTable(schedule: ScheduledGame[], played: ScheduledGame[]): Tally[] 
         venue: "away",
       },
     ] as const;
-    for (const { r, won, pf, pa, venue } of sides) {
+    for (const { r, won, pf, pa, venue: side } of sides) {
+      if (venue && side !== venue) continue;
       const key = won ? "wins" : "losses";
       r.played++;
       r[key]++;
-      r[venue][key]++;
+      r[side][key]++;
       if (g.overtime) r.overtime[key]++;
       r.pointsFor += pf;
       r.pointsAgainst += pa;
       r.quotients += pa > 0 ? pf / pa : 0;
-      r.lastTen = [...r.lastTen, won ? ("W" as const) : ("L" as const)].slice(-10);
+      const result: Result = won ? "W" : "L";
+      r.lastTen = [...r.lastTen, result].slice(-10);
+      r.streak =
+        r.streak?.result === result
+          ? { result, count: r.streak.count + 1 }
+          : { result, count: 1 };
     }
   }
-
-  const byWins = Map.groupBy(rows.values(), (r) => r.wins);
-  return [...byWins.keys()]
-    .sort((a, b) => b - a)
-    .flatMap((wins) => breakTie(byWins.get(wins)!, played));
+  return [...rows.values()];
 }
 
 /**
@@ -179,10 +225,16 @@ function breakTie(group: Tally[], played: ScheduledGame[]): Tally[] {
   );
 }
 
-/** Win percentage like the official table: "78.6%", "50%". */
-export function formatWinPct(row: Pick<StandingRow, "wins" | "played">): string {
-  if (row.played === 0) return "0%";
-  return `${Number(((row.wins / row.played) * 100).toFixed(1))}%`;
+/** Winning percentage, three decimals for every row: ".800", "1.000", ".000". */
+export function formatPct(row: Pick<StandingRow, "wins" | "played">): string {
+  if (row.played === 0) return ".000";
+  const pct = (row.wins / row.played).toFixed(3);
+  return pct.startsWith("0") ? pct.slice(1) : pct;
+}
+
+/** "W9", "L2"; an en dash before the first game. */
+export function formatStreak(streak: Streak | null): string {
+  return streak ? `${streak.result}${streak.count}` : "–";
 }
 
 /** "5-2" */

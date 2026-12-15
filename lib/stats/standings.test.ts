@@ -6,12 +6,14 @@ import fixture from "./__fixtures__/standings-e2026-r14.json";
 import type { ScheduledGame } from "./aggregate";
 import {
   computeStandings,
+  formatPct,
   formatRecord,
-  formatWinPct,
+  formatStreak,
   nextRound,
   recentForm,
   regulationPoints,
   teamGames,
+  venueTable,
 } from "./standings";
 
 const team = (code: string): TeamSummary => ({
@@ -215,7 +217,8 @@ describe("official standings, 2026-27 after round 14", () => {
         code: r.team.code,
         pointsFor: r.pointsFor,
         pointsAgainst: r.pointsAgainst,
-        winPct: formatWinPct(r),
+        // The official table writes "78.6%"; we show ".786", same number.
+        winPct: `${Number(((r.wins / r.played) * 100).toFixed(1))}%`,
         home: formatRecord(r.home),
         away: formatRecord(r.away),
         overtime: formatRecord(r.overtime),
@@ -238,11 +241,91 @@ describe("regulationPoints", () => {
   });
 });
 
-describe("formatWinPct", () => {
-  it("formats like the official table", () => {
-    expect(formatWinPct({ wins: 11, played: 14 })).toBe("78.6%");
-    expect(formatWinPct({ wins: 7, played: 14 })).toBe("50%");
-    expect(formatWinPct({ wins: 0, played: 0 })).toBe("0%");
+describe("formatPct", () => {
+  it("always has three decimals and no leading zero", () => {
+    expect(formatPct({ wins: 12, played: 15 })).toBe(".800");
+    expect(formatPct({ wins: 11, played: 14 })).toBe(".786");
+    expect(formatPct({ wins: 7, played: 14 })).toBe(".500");
+    expect(formatPct({ wins: 0, played: 3 })).toBe(".000");
+  });
+  it("writes a perfect record as 1.000 and no games as .000", () => {
+    expect(formatPct({ wins: 5, played: 5 })).toBe("1.000");
+    expect(formatPct({ wins: 0, played: 0 })).toBe(".000");
+  });
+});
+
+describe("streak", () => {
+  it("counts the latest run over every game, not only the last ten", () => {
+    const games = [game(1, "A", "B", 70, 80)]; // A loses round 1
+    for (let r = 2; r <= 12; r++) games.push(game(r, "A", "B", 90, 80)); // then wins 11
+    const [a, b] = computeStandings(games);
+    expect(a.team.code).toBe("A");
+    expect(a.streak).toEqual({ result: "W", count: 11 });
+    expect(a.lastTen).toHaveLength(10);
+    expect(b.streak).toEqual({ result: "L", count: 11 });
+  });
+  it("restarts when the result changes", () => {
+    const games = [
+      game(1, "A", "B", 90, 80),
+      game(2, "A", "B", 90, 80),
+      game(3, "B", "A", 90, 80),
+    ];
+    const a = computeStandings(games).find((r) => r.team.code === "A")!;
+    expect(a.streak).toEqual({ result: "L", count: 1 });
+  });
+  it("is null before the first game and formats as W9 / L7", () => {
+    const [row] = computeStandings([game(1, "A", "B", 0, 0, { played: false })]);
+    expect(row.streak).toBeNull();
+    expect(formatStreak(null)).toBe("–");
+    expect(formatStreak({ result: "W", count: 9 })).toBe("W9");
+    expect(formatStreak({ result: "L", count: 7 })).toBe("L7");
+  });
+});
+
+describe("venueTable", () => {
+  const games = [
+    game(1, "A", "B", 80, 70), // A home W +10
+    game(1, "C", "D", 90, 60), // C home W +30
+    game(2, "B", "A", 75, 70), // B home W +5, A away L
+    game(2, "D", "C", 60, 80), // C away W
+    game(3, "A", "C", 70, 85), // A home L -15, C away W
+    game(3, "B", "D", 0, 0, { played: false }),
+    game(4, "A", "D", 99, 50, { phase: "PO" }), // playoffs never count
+  ];
+
+  it("counts only home games, ordered by wins, difference, points scored", () => {
+    const home = venueTable(games, "home");
+    expect(home.map((r) => r.team.code)).toEqual(["C", "B", "A", "D"]);
+    const a = home.find((r) => r.team.code === "A")!;
+    expect(a).toMatchObject({
+      played: 2,
+      wins: 1,
+      losses: 1,
+      pointsFor: 150,
+      pointsAgainst: 155,
+    });
+    expect(a.away).toEqual({ wins: 0, losses: 0 });
+    expect(a.streak).toEqual({ result: "L", count: 1 });
+    expect(home.every((r) => r.change === null)).toBe(true);
+  });
+
+  it("counts only away games", () => {
+    const away = venueTable(games, "away");
+    expect(away.map((r) => r.team.code)).toEqual(["C", "A", "B", "D"]); // A lost by 5, B by 10, D by 30
+    expect(away[0]).toMatchObject({ played: 2, wins: 2, losses: 0 });
+  });
+
+  it("breaks a tie in wins and difference by points scored, not head-to-head", () => {
+    const tied = [
+      game(1, "A", "X", 90, 80),
+      game(1, "B", "Y", 100, 90),
+      game(2, "X", "A", 1, 0),
+    ];
+    expect(
+      venueTable(tied, "home")
+        .map((r) => r.team.code)
+        .slice(0, 2),
+    ).toEqual(["B", "A"]);
   });
 });
 

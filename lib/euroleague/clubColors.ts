@@ -30,3 +30,47 @@ const CLUB_COLORS: Record<string, string> = {
 export function clubColor(code: string): string {
   return CLUB_COLORS[code] ?? "#f56e0f";
 }
+
+/** WCAG relative luminance of a "#rrggbb" color. */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two "#rrggbb" colors (1 to 21). */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Text on a club color surface: white if it reads, else the site's dark ink. */
+export const LIGHT_TEXT = "#ffffff";
+const DARK_TEXT = "#14161a";
+/** AA for normal text: every line on the card is at least this. */
+const MIN_CONTRAST = 4.5;
+/** Above this a color is nearly white: the card would vanish on a white page. */
+const MAX_LUMINANCE = 0.8;
+
+export type ClubSurface = { background: string; text: string };
+
+/**
+ * Colors of a card filled with a club color (the MVP leader). All text on it
+ * is one solid color, white when it reaches 4.5:1, otherwise dark. Null when
+ * the color cannot carry text (no choice reaches 4.5:1) or is nearly white;
+ * the card then uses the site's own surface instead.
+ */
+export function surfaceFor(background: string): ClubSurface | null {
+  if (luminance(background) > MAX_LUMINANCE) return null;
+  for (const text of [LIGHT_TEXT, DARK_TEXT]) {
+    if (contrastRatio(text, background) >= MIN_CONTRAST) return { background, text };
+  }
+  return null;
+}
+
+/** `surfaceFor` the club's color. */
+export function clubSurface(code: string): ClubSurface | null {
+  return surfaceFor(clubColor(code));
+}

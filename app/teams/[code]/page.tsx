@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { type GameTab, GameTabs } from "@/components/games/GameTabs";
-import { StandingsTable } from "@/components/standings/StandingsTable";
+import { StandingsBoard } from "@/components/standings/StandingsBoard";
 import { GamesTab } from "@/components/teams/GamesTab";
 import { type DepartedRow, RosterTab } from "@/components/teams/RosterTab";
 import { TeamHeader } from "@/components/teams/TeamHeader";
@@ -169,7 +169,7 @@ export default async function TeamPage({ params }: Props) {
       shortLabel: "Table",
       panel: (
         <div className="space-y-3">
-          <StandingsTable rows={standings} highlight={team.code} />
+          <StandingsBoard all={standings} highlight={team.code} />
           <p className="text-right">
             <Link
               href="/standings"

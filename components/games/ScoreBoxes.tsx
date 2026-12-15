@@ -1,7 +1,7 @@
 /**
  * Final score of a played game in two boxes, home first: the winner's box in
- * accent, the loser's grey. Shared by the schedule (`GameRow`) and the
- * head-to-head list, so a result looks the same everywhere.
+ * accent, the loser's grey. Used by the head-to-head list (the schedule
+ * rows once used it too).
  */
 export function ScoreBoxes({ home, away }: { home: number; away: number }) {
   return (
