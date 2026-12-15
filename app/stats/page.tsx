@@ -1,41 +1,75 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { STATS_LINKS } from "@/components/layout/nav";
-import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  type LeaderBoardData,
+  LeadersBoard,
+  type LeaderRow,
+} from "@/components/stats/LeadersBoard";
+import { StatsShell } from "@/components/stats/StatsShell";
+import { getPlayers } from "@/lib/data/players";
+import { getSeason } from "@/lib/data/season";
+import {
+  formatLeaderValue,
+  LEADER_BOARD_CATEGORIES,
+  leaderBoard,
+  type LeaderMode,
+} from "@/lib/stats/leadersView";
+import { playerSeasons } from "@/lib/stats/playersTableView";
 
 export const metadata: Metadata = {
-  title: "Stats",
-  description: "Players, teams, standings and the MVP race of this EuroLeague season.",
+  title: "Leaders",
+  description:
+    "EuroLeague stat leaders this season: PIR, points, rebounds, assists, shooting and more, per game or totals.",
 };
 
-/** The Stats section on a phone: one place that leads to every stats page. */
-export default function StatsPage() {
+const MODES: LeaderMode[] = ["averages", "totals"];
+
+/** /stats: the Stats section opens on the league leaders. */
+export default async function StatsPage() {
+  const [players, season] = await Promise.all([getPlayers(), getSeason()]);
+  const seasons = playerSeasons(season.totals);
+  const pool = players.flatMap((player) => {
+    const s = seasons.get(player.code);
+    return s ? [{ player, season: s }] : [];
+  });
+
+  const categories = LEADER_BOARD_CATEGORIES.map((category): LeaderBoardData => {
+    const boards = Object.fromEntries(
+      MODES.map((mode) => {
+        const board = leaderBoard(pool, category, mode);
+        const rows = board.entries.map(({ player, value }): LeaderRow => ({
+          code: player.code,
+          name: player.name,
+          imageUrl: player.imageUrl,
+          team: player.team,
+          value: formatLeaderValue(category, mode, value),
+        }));
+        return [mode, { rows, rule: board.rule }];
+      }),
+    ) as LeaderBoardData["boards"];
+    const href = (mode: LeaderMode) => {
+      const params = new URLSearchParams();
+      if (category.column !== "pir") params.set("sort", category.column);
+      if (mode === "totals") params.set("mode", "totals");
+      const query = params.toString();
+      return `/players${query ? `?${query}` : ""}`;
+    };
+    return {
+      id: category.id,
+      short: category.short,
+      label: category.label,
+      href: { averages: href("averages"), totals: href("totals") },
+      boards,
+    };
+  });
+
   return (
-    <div>
-      <PageHeader
-        title="Stats"
-        description="Everything we compute from the box scores."
-      />
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {STATS_LINKS.map((link) => (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              className="group block h-full rounded-lg bg-paper p-5 ring-1 ring-line transition-[box-shadow,translate] duration-200 outline-none hover:-translate-y-px hover:shadow-[0_6px_18px_-10px_rgb(0_0_0/0.35)] hover:ring-ink/20 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-            >
-              <span>
-                <span className="block font-display text-2xl font-bold uppercase transition-colors group-hover:text-accent-ink">
-                  {link.label}
-                </span>
-                <span className="mt-1 block text-sm text-ink-muted">
-                  {link.description}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <StatsShell
+      active="/stats"
+      title="Leaders"
+      description="The top 10 of the season in every category. Per game needs half the games of the most active player."
+    >
+      <LeadersBoard categories={categories} />
+    </StatsShell>
   );
 }

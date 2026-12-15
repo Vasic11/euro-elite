@@ -1,30 +1,32 @@
 import type { Metadata } from "next";
 
-import { TeamCard } from "@/components/teams/TeamCard";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { getTeams } from "@/lib/data/players";
+import { StatsShell } from "@/components/stats/StatsShell";
+import { TeamTable } from "@/components/teams/TeamTable";
+import { getSeason } from "@/lib/data/season";
+import { getStandings } from "@/lib/data/standings";
+import { teamTableLines } from "@/lib/stats/teamView";
 
 export const metadata: Metadata = {
   title: "Teams",
-  description: "All EuroLeague clubs with their head coach, record and roster.",
+  description:
+    "All EuroLeague clubs side by side: record, points, shooting, rebounds and assists, per game or totals.",
 };
 
 export default async function TeamsPage() {
-  const teams = await getTeams();
+  const [season, standings] = await Promise.all([getSeason(), getStandings()]);
+  const { clubs, schedule, totals, squads } = season;
+  const lines = {
+    averages: teamTableLines(clubs, schedule, totals, squads, "averages"),
+    totals: teamTableLines(clubs, schedule, totals, squads, "totals"),
+  };
 
   return (
-    <div>
-      <PageHeader
-        title="Teams"
-        description="Pick a club to see its head coach and full roster by position."
-      />
-      <ul className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-        {teams.map((team) => (
-          <li key={team.code}>
-            <TeamCard team={team} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <StatsShell
+      active="/teams"
+      title="Teams"
+      description="Every club this season, side by side. Sort by any column; a row opens the club."
+    >
+      <TeamTable lines={lines} tableOrder={standings.map((r) => r.team.code)} />
+    </StatsShell>
   );
 }

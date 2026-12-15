@@ -638,6 +638,104 @@ export function teamStatSections(
 }
 
 // ---------------------------------------------------------------------------
+// The league's team table (Stats → Teams)
+
+/** One club's season in the Teams table, per game or as totals. */
+export type TeamTableLine = {
+  team: TeamSummary;
+  mode: StatMode;
+  wins: number;
+  losses: number;
+  /** Played games (points) and games with a box score (the box columns). */
+  games: number;
+  boxed: number;
+  /** Per game or totals; null without a game. Percentages from the summed makes and attempts. */
+  values: Record<
+    | "points"
+    | "pointsAllowed"
+    | "pointDiff"
+    | "pir"
+    | "twoMade"
+    | "twoAttempted"
+    | "threeMade"
+    | "threeAttempted"
+    | "ftMade"
+    | "ftAttempted"
+    | "offRebounds"
+    | "defRebounds"
+    | "rebounds"
+    | "assists"
+    | "steals"
+    | "turnovers"
+    | "blocks"
+    | "foulsCommitted"
+    | "foulsDrawn",
+    number | null
+  >;
+  twoPct: number | null;
+  threePct: number | null;
+  ftPct: number | null;
+};
+
+/**
+ * Every club's season for the Teams table, the same numbers as the club page's
+ * Stats tab (`teamStatSections`): points for and against from the final
+ * scores of every played game (overtime included), the box columns from the
+ * players' totals divided by the games with a box score. Wins and losses
+ * from the final score as well.
+ */
+export function teamTableLines(
+  clubs: TeamSummary[],
+  schedule: ScheduledGame[],
+  totals: DetailedClubTotals[],
+  squads: TeamSquad[],
+  mode: StatMode,
+): TeamTableLine[] {
+  const seasons = clubSeasons(clubs, schedule, totals, squads);
+  return clubs.map((team, i) => {
+    const { games, boxed, sums } = seasons[i];
+    let wins = 0;
+    for (const g of playedGames(schedule, team.code)) if (g.won) wins++;
+    const per = (sum: number, divisor: number) =>
+      divisor === 0 ? null : mode === "totals" ? sum : sum / divisor;
+    const box = (sum: number) => per(sum, boxed);
+    const pts = (sum: number) => per(sum, games);
+    return {
+      team,
+      mode,
+      wins,
+      losses: games - wins,
+      games,
+      boxed,
+      values: {
+        points: pts(sums.points),
+        pointsAllowed: pts(sums.pointsAllowed),
+        pointDiff: pts(sums.points - sums.pointsAllowed),
+        pir: box(sums.pir),
+        twoMade: box(sums.twoMade),
+        twoAttempted: box(sums.twoAttempted),
+        threeMade: box(sums.threeMade),
+        threeAttempted: box(sums.threeAttempted),
+        ftMade: box(sums.ftMade),
+        ftAttempted: box(sums.ftAttempted),
+        offRebounds: box(sums.offRebounds),
+        defRebounds: box(sums.defRebounds),
+        rebounds: box(sums.rebounds),
+        assists: box(sums.assists),
+        steals: box(sums.steals),
+        turnovers: box(sums.turnovers),
+        blocks: box(sums.blocks),
+        foulsCommitted: box(sums.foulsCommitted),
+        foulsDrawn: box(sums.foulsDrawn),
+      },
+      twoPct: boxed > 0 ? shootingPct(sums.twoMade, sums.twoAttempted) : null,
+      threePct: boxed > 0 ? shootingPct(sums.threeMade, sums.threeAttempted) : null,
+      ftPct: boxed > 0 ? shootingPct(sums.ftMade, sums.ftAttempted) : null,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Records, splits and recent games (final scores only)
 
 /** A played game from the club's side, with the final margin (+ won by). */

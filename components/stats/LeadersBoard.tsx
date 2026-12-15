@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { BoxAvatar } from "@/components/games/BoxAvatar";
+import { ClubCrest } from "@/components/games/ClubCrest";
+import { playerHref } from "@/components/players/links";
+import { Segmented } from "@/components/ui/Segmented";
+import type { TeamSummary } from "@/lib/euroleague/types";
+import type { LeaderMode } from "@/lib/stats/leadersView";
+
+export type LeaderRow = {
+  code: string;
+  name: string;
+  imageUrl: string | null;
+  team: TeamSummary;
+  /** Already formatted ("17.3", "45.2%", "28:14"). */
+  value: string;
+};
+
+export type LeaderBoardData = {
+  id: string;
+  short: string;
+  label: string;
+  /** "/players?sort=pts" for "All players by PTS". */
+  href: Record<LeaderMode, string>;
+  boards: Record<LeaderMode, { rows: LeaderRow[]; rule: string | null }>;
+};
+
+const MODES: { value: LeaderMode; label: string }[] = [
+  { value: "averages", label: "Per game" },
+  { value: "totals", label: "Totals" },
+];
+
+/**
+ * The Leaders page: category chips, Per game / Totals and the top 10. Every
+ * list comes ready from the server (all categories × both modes); this only
+ * picks one.
+ */
+export function LeadersBoard({ categories }: { categories: LeaderBoardData[] }) {
+  const [id, setId] = useState(categories[0].id);
+  const [mode, setMode] = useState<LeaderMode>("averages");
+  const category = categories.find((c) => c.id === id)!;
+  const { rows, rule } = category.boards[mode];
+
+  return (
+    <div className="space-y-5">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="radiogroup"
+        aria-label="Category"
+      >
+        {categories.map((c) => {
+          const selected = c.id === id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              title={c.label}
+              onClick={() => setId(c.id)}
+              className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-display text-base font-semibold ring-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                selected
+                  ? "bg-ink text-paper ring-ink"
+                  : "bg-paper text-ink ring-line hover:ring-ink"
+              }`}
+            >
+              {c.short}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="rounded-lg bg-paper ring-1 ring-line">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+          <div>
+            <h2 className="font-display text-2xl font-extrabold uppercase">
+              {category.label}
+            </h2>
+            {rule && <p className="text-xs text-ink-muted">{rule}</p>}
+          </div>
+          <Segmented label="Numbers" value={mode} options={MODES} onChange={setMode} />
+        </div>
+
+        {rows.length === 0 ? (
+          <p className="p-8 text-center text-ink-muted">No player qualifies yet.</p>
+        ) : (
+          <ol>
+            {rows.map((row, i) => (
+              <li key={row.code} className="border-b border-line last:border-b-0">
+                <LeaderLine row={row} rank={i + 1} />
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <div className="border-t border-line p-3">
+          <Link
+            href={category.href[mode]}
+            className="inline-flex items-center gap-1 rounded px-1 font-display text-lg font-semibold text-accent-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            All players by {category.short}
+            <span aria-hidden>→</span>
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** One leader; the first is a larger row on a soft orange band. */
+function LeaderLine({ row, rank }: { row: LeaderRow; rank: number }) {
+  const first = rank === 1;
+  return (
+    <Link
+      href={playerHref(row.code)}
+      className={`group flex min-w-0 items-center gap-3 px-4 outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset ${
+        first ? "bg-accent-soft py-4 hover:bg-accent-soft" : "py-2.5"
+      }`}
+    >
+      <span
+        className={`w-6 shrink-0 text-right font-display font-bold tabular-nums ${
+          first ? "text-2xl text-accent-ink" : "text-lg text-ink-faint"
+        }`}
+      >
+        {rank}
+      </span>
+      <BoxAvatar
+        imageUrl={row.imageUrl}
+        name={row.name}
+        teamCode={row.team.code}
+        className={first ? "size-12!" : ""}
+      />
+      <span className="min-w-0 flex-1">
+        <span
+          className={`block truncate font-semibold group-hover:text-accent-ink ${
+            first ? "font-display text-xl" : ""
+          }`}
+        >
+          {row.name}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+          <ClubCrest team={row.team} className="size-4" width={40} />
+          <span className="truncate">{row.team.shortName}</span>
+        </span>
+      </span>
+      <span
+        className={`shrink-0 font-display font-bold tabular-nums ${
+          first ? "text-3xl" : "text-xl"
+        }`}
+      >
+        {row.value}
+      </span>
+    </Link>
+  );
+}

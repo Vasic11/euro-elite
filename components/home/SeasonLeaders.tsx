@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { playerHref } from "@/components/players/PlayerCard";
+import { playerHref } from "@/components/players/links";
 import { formatStat } from "@/lib/euroleague/format";
 import type { Player } from "@/lib/euroleague/types";
 import { LEADER_CATEGORIES, type LeaderCategory, leadersFor } from "@/lib/stats/leaders";
