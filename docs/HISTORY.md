@@ -292,6 +292,18 @@ of each section.
   all from final scores (`teamSplits`, no new reads). On a phone the splits
   use short labels and drop Win% below 390 px; the group heading is split
   in two cells so a hidden column does not leave an empty one.
+- **Stats redesign (Dec 2026, PR #48 `feat/redesign-stats`, PR #49
+  `feat/redesign-standings-mvp`):** one Stats section (Leaders, Players,
+  Teams, Standings, MVP) with a side menu, `StatsShell` per page instead of
+  a shared layout. Players and Teams are `DataTable` with fixed phone tables
+  (a filter sheet on a phone); `npm run shots` also reports a number wider
+  than its cell. Standings: phone groups Basic / Points / Form, green
+  playoffs and blue play-in zones, All / Home / Away, streak and last five;
+  under 360 px Basic drops GP so full club names fit. MVP: leader card on
+  the club color when it keeps 4.5:1 (`clubSurface`), months in one row,
+  Month / Season on a phone; under 360 px rows 2-10 show only PIR and PTS.
+  Club names are `shortName` everywhere in the UI (crests, tables, MVP);
+  the sponsor name stays only in page titles. No new cache entries.
 
 ## Known risks
 
@@ -343,5 +355,12 @@ of each section.
   served XML for an `Accept: application/json` request. Scripts pause between
   calls, check `content-type` and honor `Retry-After`.
 - The v2 games `winner` field is the season's champion, not the game's winner.
+- In Next 16 the dev server keeps `unstable_cache` entries in
+  `.next/dev/cache` (fetch cache in `.next/dev/cache/fetch-cache`), not
+  `.next/cache`; deleting `.next/cache` does not refresh dev data.
+- Tailwind 4 puts arbitrary `max-[389px]:` rules before `max-lg:`, so
+  `max-lg:w-10 max-[389px]:w-9` always gave 40 px: the narrower phone widths
+  of the standings table never applied until they got `!`. Measure computed
+  widths when a breakpoint width "does nothing".
 - `core.autocrlf=true` + Prettier (LF) makes untouched files show as modified;
   `git add -A` normalizes them away, then check `git diff --cached --stat`.

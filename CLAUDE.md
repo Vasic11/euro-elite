@@ -84,7 +84,9 @@ Next 16 facts already used here: `params`/`searchParams` are Promises,
 `unstable_retry` in `error.tsx`, `template.tsx` for page transitions,
 `generateStaticParams` in a layout, route handlers not cached by default,
 `turbopack.root` set in `next.config.ts` (a stray lockfile in the user's home
-folder confused root detection).
+folder confused root detection), the dev server's cache (`unstable_cache`
+entries) is in `.next/dev/cache`, not `.next/cache`: delete that folder to
+see fresh data in dev.
 
 ## Architecture
 
@@ -161,7 +163,11 @@ Players and Teams tables are `components/stats/DataTable` with columns from
 `lib/stats/tableColumns.ts`; player seasons are summed over clubs
 (`playersTableView.ts`) and sent to the browser packed as number lists; sort
 and mode of `/players` live in the query, read in the browser
-(`useQueryParams`), so the page stays static. Components never use raw API
+(`useQueryParams`), so the page stays static. `/standings` on a phone shows
+one column group at a time (Basic / Points / Form, fixed table, never
+scrolls) plus All / Home / Away tables; `/mvp` puts the leader in `MvpHero`
+and switches Month / Season on a phone. A club's name in the UI is always
+`team.shortName` (the sponsor name only in page titles). Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Preview builds
 prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months

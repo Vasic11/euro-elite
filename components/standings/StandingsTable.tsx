@@ -36,6 +36,8 @@ type Column = {
   groups: StandingsGroup[];
   /** Width on a phone (fixed table below `lg`), a full `max-lg:` class so Tailwind sees it. */
   width: string;
+  /** Extra classes on the header and every cell, e.g. hiding the column on a 320px phone. */
+  narrow?: string;
 };
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -57,7 +59,9 @@ const FULL: Column[] = [
     cellTitle: (r) => `Overtime games: ${formatRecord(r.overtime)}`,
     className: "text-ink-muted",
     groups: ["basic"],
-    width: "max-lg:w-6 max-[389px]:w-[1.375rem]",
+    width: "max-lg:w-6 max-[389px]:w-[1.375rem]!",
+    // Every club has played about as many games: under 360px the name gets the room
+    narrow: "max-[359px]:hidden",
   },
   {
     header: "W",
@@ -109,7 +113,7 @@ const FULL: Column[] = [
     },
     className: "font-semibold",
     groups: ["basic", "points"],
-    width: "max-lg:w-10 max-[389px]:w-9",
+    width: "max-lg:w-10 max-[389px]:w-9!",
   },
   {
     header: "H",
@@ -157,8 +161,9 @@ const FULL: Column[] = [
     title: "Last five games, newest on the right",
     cell: (r) => <FormMarks results={recentForm(r.lastTen)} compact="mobile" />,
     groups: ["basic"],
-    // five 14 px marks 2 px apart (78 px) and the cell padding
-    width: "max-lg:w-[5.625rem] max-[389px]:w-[5.25rem]",
+    // five 14 px marks 2 px apart (78 px) and the cell padding; under 360px
+    // five 12 px marks 1 px apart (64 px), so full club names fit
+    width: "max-lg:w-[5.625rem] max-[389px]:w-[5.25rem]! max-[359px]:w-[4.375rem]!",
   },
 ];
 
@@ -279,7 +284,7 @@ export function StandingsTable({
                 <th
                   key={c.header}
                   scope="col"
-                  className={`border-b border-line py-2.5 text-right ${hidden(c)} ${
+                  className={`border-b border-line py-2.5 text-right ${hidden(c)} ${c.narrow ?? ""} ${
                     compact ? "" : c.width
                   } ${pad(compact ? i === columns.length - 1 : c === lastPhone)} ${
                     !compact && i === columns.length - 1 ? "lg:pr-4" : ""
@@ -394,7 +399,7 @@ export function StandingsTable({
                     <td
                       key={c.header}
                       title={c.cellTitle?.(row)}
-                      className={`py-2.5 text-right whitespace-nowrap tabular-nums ${hidden(c)} ${pad(
+                      className={`py-2.5 text-right whitespace-nowrap tabular-nums ${hidden(c)} ${c.narrow ?? ""} ${pad(
                         compact ? j === columns.length - 1 : c === lastPhone,
                       )} ${!compact && j === columns.length - 1 ? "lg:pr-4" : ""} ${line} ${
                         isHighlighted ? "bg-accent-soft" : "group-hover/row:bg-canvas"
@@ -482,19 +487,24 @@ export function FormMarks({
   results: Result[];
   /**
    * true: 16px marks, so the compact table fits a 320px phone.
-   * "mobile": 14px marks below `lg` (the full table's phone groups), 20px from `lg`.
+   * "mobile": 14px marks below `lg` (the full table's phone groups, 12px under
+   * 360px), 20px from `lg`.
    */
   compact?: boolean | "mobile";
 }) {
   if (results.length === 0) return <span className="text-ink-faint">–</span>;
   const size =
     compact === "mobile"
-      ? "size-3.5 text-[10px] lg:size-5 lg:text-[13px]"
+      ? "size-3.5 text-[10px] max-[359px]:size-3 max-[359px]:text-[9px] lg:size-5 lg:text-[13px]"
       : compact
         ? "size-4 text-[11px] max-[359px]:size-3.5"
         : "size-5 text-[13px]";
   const gap =
-    compact === "mobile" ? "gap-0.5 lg:gap-[3px]" : compact ? "gap-0.5" : "gap-[3px]";
+    compact === "mobile"
+      ? "gap-0.5 max-[359px]:gap-px lg:gap-[3px]"
+      : compact
+        ? "gap-0.5"
+        : "gap-[3px]";
   return (
     <span className={`inline-flex align-middle ${gap}`}>
       {results.map((r, i) => (
