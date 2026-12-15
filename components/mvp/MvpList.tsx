@@ -79,7 +79,11 @@ function Row({
             </span>
           )}
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-muted">
+        <span
+          className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-muted ${
+            detailed ? "max-[359px]:gap-x-1" : ""
+          }`}
+        >
           {/* Detailed: the club (and its place) on its own line, the numbers on one line under it */}
           <span
             className={`flex min-w-0 items-center gap-1.5 ${detailed ? "basis-full" : ""}`}
@@ -92,8 +96,19 @@ function Row({
               )}
             </span>
           </span>
-          {stats(entry, kind, detailed).map((s) => (
-            <span key={s.label} className="whitespace-nowrap">
+          {stats(entry, kind, detailed).map((s, i) => (
+            <span
+              key={s.label}
+              // Under 360px only "PIR · PTS" on one line, not wrapped into 3-4 rows
+              className={`whitespace-nowrap ${
+                detailed ? (s.narrow ? "max-[359px]:hidden" : "max-[359px]:text-xs") : ""
+              }`}
+            >
+              {detailed && i > 0 && !s.narrow && (
+                <span aria-hidden className="mr-1 hidden max-[359px]:inline">
+                  ·
+                </span>
+              )}
               <span className="font-semibold text-ink tabular-nums">{s.value}</span>{" "}
               {s.label}
             </span>
@@ -131,14 +146,22 @@ function Row({
   );
 }
 
-function stats(entry: MvpEntry, kind: Kind, detailed: boolean) {
+/** `narrow`: hidden under 360px. */
+type Stat = { value: string; label: string; narrow?: boolean };
+
+function stats(entry: MvpEntry, kind: Kind, detailed: boolean): Stat[] {
   const pir = { value: formatStat(entry.avgPir), label: "PIR" };
   const points = { value: formatStat(entry.avgPoints), label: "PTS" };
-  const games = { value: `${entry.games}/${entry.teamGames}`, label: "games" };
+  const games = {
+    value: `${entry.games}/${entry.teamGames}`,
+    label: "games",
+    narrow: true,
+  };
   if (kind === "month") {
     const record = {
       value: `${entry.teamWins}-${entry.teamGames - entry.teamWins}`,
       label: "team",
+      narrow: detailed,
     };
     return detailed ? [pir, points, games, record] : [pir, record];
   }
