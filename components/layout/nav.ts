@@ -26,29 +26,44 @@ export const SECTIONS: Section[] = [
   { id: "more", href: "/more", label: "More", prefixes: ["/more"] },
 ];
 
-/** The pages behind "Stats": the desktop dropdown and the /stats hub. */
+/**
+ * The five parts of the Stats section: the desktop dropdown, the section's
+ * side menu (from `lg`) and its tabs on a phone (`shortLabel`).
+ */
 export const STATS_LINKS = [
+  {
+    href: "/stats",
+    label: "Leaders",
+    shortLabel: "Leaders",
+    description: "Top 10 in every category, per game or season totals.",
+  },
   {
     href: "/players",
     label: "Players",
-    description: "Every active player with per-game averages, form and game logs.",
+    shortLabel: "Players",
+    description: "Every player in one sortable table, every box score column.",
   },
   {
     href: "/teams",
     label: "Teams",
-    description: "All clubs with rosters, results, schedule and team numbers.",
+    shortLabel: "Teams",
+    description: "All 20 clubs side by side: record, scoring, shooting, boards.",
   },
   {
     href: "/standings",
     label: "Standings",
+    shortLabel: "Standings",
     description: "The regular season table with home, away and last-10 records.",
   },
   {
     href: "/mvp",
     label: "MVP race",
+    shortLabel: "MVP",
     description: "Our MVP of the Month and Season MVP index, round by round.",
   },
 ] as const;
+
+export type StatsHref = (typeof STATS_LINKS)[number]["href"];
 
 /** `/players` matches `/players` and `/players/123`, never `/playersx`. */
 export function matchesPrefix(pathname: string, prefix: string): boolean {
