@@ -8,7 +8,32 @@ import type { Position } from "./types";
 export function formatPersonName(raw: string): string {
   const [last, first] = raw.split(",").map((part) => part.trim());
   const surname = withSuffix(titleCase(last));
-  return first ? `${titleCase(first)} ${surname}` : surname;
+  return first ? `${keepInitials(first, titleCase(first))} ${surname}` : surname;
+}
+
+/** Two-letter initials that have a vowel, so the rule below would miss them. */
+const VOWEL_INITIALS = new Set(["AJ", "EJ", "OJ", "JA"]);
+
+/**
+ * The API writes every name in capitals, so "TJ" (initials, said letter by
+ * letter) and "TY" (a name) look alike. A two-letter first name without a
+ * vowel cannot be said as a word, so it is initials and stays in capitals:
+ * "SHORTS, TJ" → "TJ Shorts", "CJ", "DJ"; "TY", "AL", "JO" stay names. With
+ * dots ("T.J.") title case already keeps both capitals.
+ */
+function keepInitials(raw: string, titled: string): string {
+  const rawWords = raw.split(/\s+/);
+  return titled
+    .split(/\s+/)
+    .map((word, i) => {
+      const source = rawWords[i] ?? "";
+      const initials =
+        /^\p{L}{2}$/u.test(source) &&
+        source === source.toUpperCase() &&
+        (!/[AEIOUY]/i.test(source) || VOWEL_INITIALS.has(source));
+      return initials ? source : word;
+    })
+    .join(" ");
 }
 
 function titleCase(text: string): string {

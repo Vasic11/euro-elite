@@ -27,6 +27,15 @@ describe("formatPersonName", () => {
     expect(formatPersonName("HORDOV, TOMISLAV ")).toBe("Tomislav Hordov");
   });
 
+  it("keeps initials in capitals, two-letter names in title case", () => {
+    expect(formatPersonName("SHORTS, TJ")).toBe("TJ Shorts");
+    expect(formatPersonName("LEDAY, CJ")).toBe("CJ Leday");
+    expect(formatPersonName("SMITH, AJ")).toBe("AJ Smith");
+    expect(formatPersonName("JONES, T.J.")).toBe("T.J. Jones");
+    expect(formatPersonName("LAWSON, TY")).toBe("Ty Lawson");
+    expect(formatPersonName("HORFORD, AL")).toBe("Al Horford");
+  });
+
   it("ne kvari rimske sufikse", () => {
     expect(formatPersonName("CLARK III, JIMMY")).toBe("Jimmy Clark III");
     expect(formatPersonName("GRIFFIN II, ALAN")).toBe("Alan Griffin II");

@@ -334,9 +334,9 @@ async function loadGame(gameCode: number): Promise<GameDetail | null> {
  * One small cache entry per game (the code is part of the key). Same tag as
  * the season and no expiry, so only a sync with changes refreshes it.
  * Bumped whenever GameDetail changes shape or content rules (v2: capacity,
- * referees, v3: name suffixes like "III").
+ * referees, v3: name suffixes like "III", v4: initials like "TJ").
  */
-export const getGameFromDb = unstable_cache(loadGame, ["game-v3", SEASON_CODE], {
+export const getGameFromDb = unstable_cache(loadGame, ["game-v4", SEASON_CODE], {
   tags: [DB_CACHE_TAG],
 });
 
@@ -414,7 +414,8 @@ export const getCompactSeasonFromDb = unstable_cache(
   // v3: squad dates, v4: stint end dates and last squad date per player and
   // club, v5: regulation points and overtime flag per game for the standings,
   // v6: game phase, v7: name suffixes like "III", v8: compact form, v9: starts
-  // and the detailed box score columns per player and club for the club page).
-  ["season-db-v9", SEASON_CODE],
+  // and the detailed box score columns per player and club for the club page,
+  // v10: initials kept in capitals, "TJ Shorts").
+  ["season-db-v10", SEASON_CODE],
   { tags: [DB_CACHE_TAG] },
 );

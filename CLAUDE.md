@@ -117,7 +117,7 @@ only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 Vercel Runtime Cache writes.
 
 Data flow: API → sync → Neon → `lib/db/queries.ts` (`getCompactSeasonFromDb`:
-the whole season as ONE `unstable_cache` entry, key `season-db-v9`, tag `"db"`,
+the whole season as ONE `unstable_cache` entry, key `season-db-v10`, tag `"db"`,
 with per-player/club totals summed in SQL instead of raw box lines (every box
 score column, for the club page), stored
 compact (`lib/data/seasonCache.ts`: clubs by code, long lists as tables,
@@ -131,7 +131,7 @@ shows `BackIcon` (`back` prop) and hides the floating Back pill via `data-tabs-s
 the Overview's "Next game" comes from the season schedule, no extra read; the
 Form card is colored by trend and its window adds DNP columns from
 `roundSlots` via `formColumns`); the game page reads one ~10 KB entry per game,
-`getGameFromDb` (key `game-v3`: also arena capacity and referees from
+`getGameFromDb` (key `game-v4`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:
 Overview, Box score, Statistics, H2H; scheduled: Preview, H2H) are one

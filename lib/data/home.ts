@@ -45,7 +45,7 @@ export type RoundStar = PlayerOfRound & {
 
 /**
  * Best single-game PIR of the last completed round. Reads the per-game cache
- * entries (`game-v3`) the game pages already use, so no new cache key and, in
+ * entries (`game-v4`) the game pages already use, so no new cache key and, in
  * steady state, no new database query.
  */
 export async function getPlayerOfTheRound(): Promise<RoundStar | null> {
