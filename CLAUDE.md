@@ -174,6 +174,11 @@ prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months
 (`lib/data/previewSample.ts`); club pages are always built in full. Images use a custom
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
 Vercel Image Optimization.
+Home (`/`): season bar, featured game and default round follow the
+browser's clock (`useClock` + pure `lib/stats/homeView.ts`), from the season
+entry; the server only sends the candidate games, so nothing time-based is
+frozen into the static page. No live data: "live" is derived (started, not
+played, < 3 h).
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
 
 Head-to-head history: past seasons (E2000 → last season) are in

@@ -25,10 +25,15 @@ export function PanelSwitch({
 }: {
   label: string;
   panels: SwitchPanel[];
-  /** Id of the panel shown first; the first panel otherwise. */
+  /**
+   * Id of the panel shown first; the first panel otherwise. It is followed
+   * while the user has not picked one, so a parent may change it (the home
+   * page's round follows the clock).
+   */
   initial?: string;
 }) {
-  const [selected, setSelected] = useState(initial ?? panels[0]?.id);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? initial ?? panels[0]?.id;
   const active = panels.find((p) => p.id === selected) ?? panels[0];
   if (!active) return null;
 
@@ -41,7 +46,7 @@ export function PanelSwitch({
             label={label}
             value={active.id}
             options={panels.map((p) => ({ value: p.id, label: p.label }))}
-            onChange={setSelected}
+            onChange={setPicked}
           />
         ) : (
           <p className="font-display text-lg font-semibold">{active.label}</p>

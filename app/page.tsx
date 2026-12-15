@@ -1,27 +1,42 @@
+import { Featured } from "@/components/home/Featured";
+import type { FeaturedStar } from "@/components/home/FeaturedCard";
 import { HomeSection } from "@/components/home/HomeSection";
 import { MvpCard } from "@/components/home/MvpCard";
-import { PanelSwitch, type SwitchPanel } from "@/components/home/PanelSwitch";
+import type { SwitchPanel } from "@/components/home/PanelSwitch";
 import { PlayerOfRound } from "@/components/home/PlayerOfRound";
+import { RoundSwitch } from "@/components/home/RoundSwitch";
+import { SeasonBar } from "@/components/home/SeasonBar";
 import { MatchList } from "@/components/games/MatchList";
 import { SeasonLeaders } from "@/components/home/SeasonLeaders";
 import { StandingsTable } from "@/components/standings/StandingsTable";
-import { type HomeRound, getHomeRounds, getPlayerOfTheRound } from "@/lib/data/home";
+import {
+  type HomeRound,
+  getHomeRounds,
+  getHomeView,
+  getPlayerOfTheRound,
+} from "@/lib/data/home";
 import { getCurrentMonthRace, getNextMonth, getSeasonRace } from "@/lib/data/mvp";
 import { getPlayers } from "@/lib/data/players";
 import { getStandings } from "@/lib/data/standings";
 import { SEASON_LABEL } from "@/lib/euroleague/config";
+import { rankMap } from "@/lib/stats/standings";
 
 /**
- * Home: the round first. Server component; every number comes from the season
- * entry, the MVP entry and (player of the round) the last round's game entries.
- * Phone: one column (round, player of the round, MVP, standings, season
- * leaders). lg: round + player of the round | the rest. xl: round + player
- * of the round | MVP race | standings + season leaders (compact: chips and
- * one list).
+ * Home: where the season is, then the game that matters most right now.
+ * Server component; every number comes from the season entry, the MVP entry
+ * and (player of the round, best player of the featured final) the last
+ * round's game entries. The season bar, the featured card and the open round
+ * follow the browser's clock (`useClock`), because the page is static.
+ *
+ * Phone: one column (bar, featured, round, player of the round, standings,
+ * season leaders, MVP). lg: bar and featured full width, then two columns.
+ * xl: featured (2/3) beside the round (1/3), player of the round under the
+ * featured card, then standings | season leaders | MVP.
  */
 export default async function HomePage() {
-  const [rounds, star, players, standings, monthRace, nextMonth, seasonRace] =
+  const [view, rounds, star, players, standings, monthRace, nextMonth, seasonRace] =
     await Promise.all([
+      getHomeView(),
       getHomeRounds(),
       getPlayerOfTheRound(),
       getPlayers(),
@@ -31,6 +46,7 @@ export default async function HomePage() {
       getSeasonRace(),
     ]);
 
+  const ranks = rankMap(standings);
   const roundPanels = [rounds.last, rounds.next]
     .filter((r): r is HomeRound => r != null)
     .map((r): SwitchPanel => ({
@@ -40,12 +56,22 @@ export default async function HomePage() {
         href: `/games/round/${r.round}`,
         label: `All ${r.games.length} games`,
       },
-      panel: <MatchList games={r.games} showDate />,
+      panel: <MatchList games={r.games} groupByDay ranks={ranks} />,
     }));
 
+  const best = view.gameOfRoundStar;
+  const featuredStar: FeaturedStar | null = best && {
+    name: best.person.name,
+    href: best.href,
+    team: best.team.shortName,
+    pir: best.line.pir,
+    points: best.line.points,
+    rebounds: best.line.rebounds,
+    assists: best.line.assists,
+  };
+
   return (
-    <div className="space-y-6 lg:space-y-10">
-      {/* Compact: on a phone the round is visible without scrolling */}
+    <div className="space-y-6 lg:space-y-8">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="font-display text-4xl leading-none font-extrabold uppercase">
           EuroLeague
@@ -55,48 +81,72 @@ export default async function HomePage() {
         </p>
       </header>
 
+      <SeasonBar
+        renderedAt={view.renderedAt}
+        rounds={view.rounds}
+        upcoming={view.candidates.map((g) => g.date)}
+      />
+
       {/* grid-cols-1 = minmax(0, 1fr): without it the implicit column is sized
           by its widest child and can grow past a phone screen.
-          Phone: one column. lg: two (the compact table and the MVP names need
-          ~370px, too much for a third of a 1024px screen). xl: three; the
-          right group is `contents` there, so MVP and the standings column
-          become grid columns of their own, and the phone order never changes. */}
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3">
-        <div className="min-w-0 space-y-10">
+          The two groups are `contents` at xl, so each block gets its own
+          grid cell there while the phone order (DOM order) never changes.
+          xl rows: the round spans the first two; the middle row is 1fr so
+          the round's extra height goes there, not under the featured card. */}
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3 xl:grid-rows-[auto_1fr_auto]">
+        <div className="min-w-0 lg:col-span-2 xl:col-start-1 xl:row-start-1">
+          <Featured
+            renderedAt={view.renderedAt}
+            rounds={view.rounds}
+            candidates={view.candidates}
+            gameOfRound={view.gameOfRound}
+            star={featuredStar}
+          />
+        </div>
+
+        <div className="min-w-0 space-y-10 xl:contents">
           {roundPanels.length > 0 && (
-            <section aria-label="Games of the round" className="min-w-0">
-              <PanelSwitch label="Round" panels={roundPanels} />
+            <section
+              aria-label="Games of the round"
+              className="min-w-0 xl:col-start-3 xl:row-span-2 xl:row-start-1"
+            >
+              <RoundSwitch
+                renderedAt={view.renderedAt}
+                rounds={view.rounds}
+                panels={roundPanels}
+              />
             </section>
           )}
           {star && (
-            <HomeSection title="Player of the round">
+            <HomeSection
+              title="Player of the round"
+              className="min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2"
+            >
               <PlayerOfRound star={star} />
             </HomeSection>
           )}
         </div>
 
         <div className="min-w-0 space-y-10 xl:contents">
-          <HomeSection title="MVP race" className="min-w-0">
-            <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
+          <HomeSection
+            title="Standings"
+            link={{ href: "/standings", label: "Full table" }}
+            className="min-w-0 xl:col-start-1 xl:row-start-3"
+          >
+            <StandingsTable rows={standings} compact limit={10} />
           </HomeSection>
 
-          <div className="min-w-0 space-y-10">
-            <HomeSection
-              title="Standings"
-              link={{ href: "/standings", label: "Full table" }}
-              className="min-w-0"
-            >
-              <StandingsTable rows={standings} compact limit={10} />
-            </HomeSection>
+          <HomeSection
+            title="Season leaders"
+            link={{ href: "/players", label: "All stats" }}
+            className="min-w-0 xl:col-start-2 xl:row-start-3"
+          >
+            <SeasonLeaders players={players} compact />
+          </HomeSection>
 
-            <HomeSection
-              title="Season leaders"
-              link={{ href: "/players", label: "All stats" }}
-              className="min-w-0"
-            >
-              <SeasonLeaders players={players} compact />
-            </HomeSection>
-          </div>
+          <HomeSection title="MVP race" className="min-w-0 xl:col-start-3 xl:row-start-3">
+            <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
+          </HomeSection>
         </div>
       </div>
     </div>
