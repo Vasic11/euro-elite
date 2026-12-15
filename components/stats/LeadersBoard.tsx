@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { BoxAvatar } from "@/components/games/BoxAvatar";
 import { ClubCrest } from "@/components/games/ClubCrest";
@@ -41,13 +41,29 @@ const MODES: { value: LeaderMode; label: string }[] = [
 export function LeadersBoard({ categories }: { categories: LeaderBoardData[] }) {
   const [id, setId] = useState(categories[0].id);
   const [mode, setMode] = useState<LeaderMode>("averages");
+  const chips = useRef<HTMLDivElement>(null);
+
+  // Keep the chosen chip in view. scrollLeft, not scrollIntoView: that would
+  // scroll the page as well.
+  useEffect(() => {
+    const bar = chips.current;
+    const chip = bar?.querySelector<HTMLElement>("[data-selected]");
+    if (!bar || !chip) return;
+    const b = bar.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    if (c.left < b.left) bar.scrollLeft -= b.left - c.left + 16;
+    else if (c.right > b.right) bar.scrollLeft += c.right - b.right + 16;
+  }, [id]);
   const category = categories.find((c) => c.id === id)!;
   const { rows, rule } = category.boards[mode];
 
   return (
     <div className="space-y-5">
+      {/* One row that scrolls sideways (no scrollbar) and bleeds to the screen
+          edge on a phone; the chosen chip is kept in view */}
       <div
-        className="flex flex-wrap items-center gap-2"
+        ref={chips}
+        className="-mx-4 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 py-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0.5 [&::-webkit-scrollbar]:hidden"
         role="radiogroup"
         aria-label="Category"
       >
@@ -60,8 +76,9 @@ export function LeadersBoard({ categories }: { categories: LeaderBoardData[] }) 
               role="radio"
               aria-checked={selected}
               title={c.label}
+              data-selected={selected || undefined}
               onClick={() => setId(c.id)}
-              className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-display text-base font-semibold ring-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 font-display text-base font-semibold ring-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 selected
                   ? "bg-ink text-paper ring-ink"
                   : "bg-paper text-ink ring-line hover:ring-ink"

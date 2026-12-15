@@ -75,12 +75,16 @@ export function TeamTable({
         header: "Club",
         cell: (l, i) => (
           <span
-            className={`flex min-w-0 items-center gap-2 ${layout === "fit" ? "" : "w-48"}`}
+            className={`flex min-w-0 items-center gap-2 ${layout === "fit" ? "" : "w-40"}`}
           >
-            <span className="w-5 shrink-0 text-right font-display text-sm font-semibold text-ink-faint tabular-nums">
+            <span
+              className={`w-5 shrink-0 text-right font-display text-sm font-semibold text-ink-faint tabular-nums ${
+                layout === "fit" ? "max-[359px]:hidden" : ""
+              }`}
+            >
               {i + 1}
             </span>
-            <ClubCrest team={l.team} className="size-6" width={48} />
+            <ClubCrest team={l.team} className="size-5" width={40} />
             <Link
               href={`/teams/${l.team.code.toLowerCase()}`}
               title={l.team.shortName}
@@ -100,7 +104,7 @@ export function TeamTable({
       <div className="hidden overflow-hidden rounded-lg bg-paper ring-1 ring-line lg:block">
         {table("scroll", COLUMNS)}
       </div>
-      <section className="space-y-4 rounded-lg bg-paper p-4 ring-1 ring-line lg:hidden">
+      <section className="space-y-4 rounded-lg bg-paper p-3 ring-1 ring-line lg:hidden">
         <Segmented
           label="Columns"
           fill

@@ -10,6 +10,7 @@ import { DataTable } from "@/components/stats/DataTable";
 import { useQueryParams } from "@/components/stats/useQueryParams";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
 import { normalizeForSearch, splitName } from "@/lib/euroleague/format";
 import type { Position, TeamSummary } from "@/lib/euroleague/types";
 import type { StatRow } from "@/lib/stats/boxScore";
@@ -102,9 +103,11 @@ export function PlayerTable({
   const [position, setPosition] = useState<Position | "all">("all");
   const [club, setClub] = useState("all");
   const [nation, setNation] = useState("all");
-  const [minGames, setMinGames] = useState<MinGames>("any");
+  // The same rule as the Leaders page: half the games of the most active player.
+  const [minGames, setMinGames] = useState<MinGames>("half");
   const [show, setShow] = useState<Show>("all");
   const [view, setView] = useState<PhoneView>("basic");
+  const [sheetOpen, setSheetOpen] = useState(false);
   // Typing stays smooth: the input updates at once, the filtering when React gets to it.
   const deferredQuery = useDeferredValue(query);
 
@@ -145,6 +148,27 @@ export function PlayerTable({
     ],
     [clubs],
   );
+
+  const minGamesOptions = MIN_GAMES_OPTIONS.map((o) =>
+    o.value === "half"
+      ? { ...o, label: `Half (${minGamesThreshold("half", maxGames)}+)` }
+      : o,
+  );
+  // Filters that differ from the defaults, for "Filters (N)" on a phone.
+  const activeFilters = [
+    position !== "all",
+    club !== "all",
+    nation !== "all",
+    minGames !== "half",
+    show !== "all",
+  ].filter(Boolean).length;
+  function resetFilters() {
+    setPosition("all");
+    setClub("all");
+    setNation("all");
+    setMinGames("half");
+    setShow("all");
+  }
 
   const visible = useMemo(() => {
     const q = normalizeForSearch(deferredQuery.trim());
@@ -213,36 +237,44 @@ export function PlayerTable({
     />
   );
 
+  const count = `${visible.length} ${visible.length === 1 ? "player" : "players"}`;
+
   return (
     <div className="space-y-4">
-      {/* Search, then the filters; they wrap on a phone (a dropdown inside a sideways scroller gets clipped) */}
+      {/* Search, then the filters. From lg they wrap under the search (a
+          dropdown inside a sideways scroller gets clipped); on a phone they
+          live in a bottom sheet behind "Filters (N)", so the table starts
+          near the top of the screen. */}
       <div className="space-y-2 rounded-3xl bg-paper p-2 ring-1 ring-line">
-        <label className="flex h-10 items-center gap-2.5 rounded-full bg-canvas px-4 transition-shadow focus-within:ring-2 focus-within:ring-accent">
-          <svg
-            viewBox="0 0 16 16"
-            className="h-4 w-4 shrink-0 text-ink-faint"
-            aria-hidden
-          >
-            <circle
-              cx="7"
-              cy="7"
-              r="5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
+        <div className="flex items-center gap-2">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-canvas px-4 transition-shadow focus-within:ring-2 focus-within:ring-accent">
+            <SearchIcon />
+            <input
+              type="search"
+              placeholder="Search by player or club"
+              aria-label="Search players"
+              value={query}
+              onChange={(e) => setQueryText(e.target.value)}
+              className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-ink-faint sm:text-sm"
             />
-            <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-          <input
-            type="search"
-            placeholder="Search by player or club"
-            aria-label="Search players"
-            value={query}
-            onChange={(e) => setQueryText(e.target.value)}
-            className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-ink-faint sm:text-sm"
-          />
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
+          </label>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setSheetOpen(true)}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-canvas px-4 font-display text-base font-semibold outline-none hover:bg-line focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+          >
+            <FilterIcon />
+            Filters
+            {activeFilters > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-full bg-accent text-xs leading-none text-on-accent">
+                {activeFilters}
+                <span className="sr-only"> active</span>
+              </span>
+            )}
+          </button>
+        </div>
+        <div className="hidden flex-wrap items-center gap-2 lg:flex">
           <Segmented
             label="Position"
             value={position}
@@ -259,7 +291,7 @@ export function PlayerTable({
           <Dropdown
             label="Min. games"
             value={minGames}
-            options={MIN_GAMES_OPTIONS}
+            options={minGamesOptions}
             onChange={setMinGames}
           />
           <Segmented
@@ -271,6 +303,77 @@ export function PlayerTable({
         </div>
       </div>
 
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Filters"
+        footer={
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={activeFilters === 0}
+              className="h-12 rounded-full px-4 font-display text-lg font-semibold text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(false)}
+              className="h-12 flex-1 rounded-full bg-ink font-display text-lg font-bold text-paper outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Show {count}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <FilterField label="Position">
+            <Segmented
+              label="Position"
+              fill
+              value={position}
+              options={POSITION_OPTIONS}
+              onChange={setPosition}
+            />
+          </FilterField>
+          <FilterField label="Club" htmlFor="filter-club">
+            <NativeSelect
+              id="filter-club"
+              value={club}
+              options={clubOptions}
+              onChange={setClub}
+            />
+          </FilterField>
+          <FilterField label="Nation" htmlFor="filter-nation">
+            <NativeSelect
+              id="filter-nation"
+              value={nation}
+              options={nationOptions}
+              onChange={setNation}
+            />
+          </FilterField>
+          <FilterField label="Min. games">
+            <Segmented
+              label="Min. games"
+              fill
+              value={minGames}
+              options={minGamesOptions}
+              onChange={setMinGames}
+            />
+          </FilterField>
+          <FilterField label="Show">
+            <Segmented
+              label="Show"
+              fill
+              value={show}
+              options={SHOW_OPTIONS}
+              onChange={setShow}
+            />
+          </FilterField>
+        </div>
+      </Sheet>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           label="Numbers"
@@ -279,7 +382,7 @@ export function PlayerTable({
           onChange={(m) => setQuery({ mode: m === "averages" ? null : m })}
         />
         <p className="text-sm text-ink-muted" aria-live="polite">
-          {visible.length} {visible.length === 1 ? "player" : "players"}
+          {count}
         </p>
       </div>
 
@@ -290,7 +393,7 @@ export function PlayerTable({
             {table("scroll", COLUMNS)}
           </div>
           {/* Phone: one group of columns, or All scrolling sideways */}
-          <section className="space-y-4 rounded-lg bg-paper p-4 ring-1 ring-line lg:hidden">
+          <section className="space-y-4 rounded-lg bg-paper p-3 ring-1 ring-line lg:hidden">
             <Segmented
               label="Columns"
               fill
@@ -331,7 +434,13 @@ export function PlayerTable({
   );
 }
 
-/** Rank, photo, name (the row's link) and club under it. */
+/**
+ * Rank, photo with the club's crest on its corner (title: the club), and the
+ * name, the row's link. In a phone group the full name shows when it fits,
+ * otherwise the whole last name (a two-item wrap: the first name drops to a
+ * hidden second line); never initials. Below 360 px the rank and photo make
+ * room, the crest stays.
+ */
 function PlayerLead({
   player: p,
   rank,
@@ -343,28 +452,131 @@ function PlayerLead({
 }) {
   const { first, last } = splitName(p.name);
   return (
-    <span className={`flex min-w-0 items-center ${compact ? "gap-1.5" : "w-52 gap-2"}`}>
-      <span className="w-5 shrink-0 text-right font-display text-sm font-semibold text-ink-faint tabular-nums">
+    <span className={`flex min-w-0 items-center gap-2 ${compact ? "" : "w-44"}`}>
+      <span
+        className={`w-5 shrink-0 text-right font-display text-sm font-semibold text-ink-faint tabular-nums ${
+          compact ? "max-[359px]:hidden" : ""
+        }`}
+      >
         {rank}
       </span>
-      <BoxAvatar
-        imageUrl={p.imageUrl}
-        name={p.name}
-        teamCode={p.teamCode}
-        className={compact ? "max-[359px]:hidden" : ""}
-      />
-      <span className="min-w-0">
-        <Link
-          href={playerHref(p.code)}
-          className="block truncate font-semibold outline-none hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent"
+      <span className="relative flex shrink-0" title={p.team.shortName}>
+        <BoxAvatar
+          imageUrl={p.imageUrl}
+          name={p.name}
+          teamCode={p.teamCode}
+          className={compact ? "max-[359px]:hidden" : ""}
+        />
+        <span
+          className={`flex rounded-full bg-paper p-px ${
+            compact
+              ? "min-[360px]:absolute min-[360px]:-right-1.5 min-[360px]:-bottom-1"
+              : "absolute -right-1.5 -bottom-1"
+          }`}
         >
-          {compact && first ? `${first[0]}. ${last}` : p.name}
-        </Link>
-        <span className="flex min-w-0 items-center gap-1 text-xs text-ink-muted">
-          <ClubCrest team={p.team} className="size-3.5" width={40} />
-          <span className="truncate">{p.team.shortName}</span>
+          <ClubCrest team={p.team} labelled className="size-4" width={40} />
         </span>
       </span>
+      <Link
+        href={playerHref(p.code)}
+        className="min-w-0 flex-1 font-semibold outline-none hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {compact && first ? (
+          // Reversed wrap: the last name is the first line, the first name
+          // sits before it when both fit and drops to the clipped line when not
+          <span className="flex h-[1lh] flex-row-reverse flex-wrap justify-end overflow-hidden">
+            <span className="max-w-full truncate">{last}</span>
+            <span className="pr-[0.25em]">{first}</span>
+          </span>
+        ) : (
+          <span className="block truncate">{p.name}</span>
+        )}
+      </Link>
     </span>
+  );
+}
+
+function FilterField({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  const Label = htmlFor ? "label" : "p";
+  return (
+    <div className="space-y-2">
+      <Label
+        htmlFor={htmlFor}
+        className="block font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
+      >
+        {label}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * In the sheet a long list (20 clubs, ~40 nations) is a native select: the
+ * phone's own picker, and nothing to clip inside the scrolling sheet.
+ */
+function NativeSelect<T extends string>({
+  id,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <span className="relative block">
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="h-11 w-full appearance-none rounded-full bg-canvas pr-10 pl-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <svg
+        viewBox="0 0 16 16"
+        className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink-muted"
+        aria-hidden
+      >
+        <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    </span>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden>
+      <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
+      <path
+        d="M2 4h12M4.5 8h7M7 12h2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }

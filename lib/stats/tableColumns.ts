@@ -25,8 +25,8 @@ export type TableColumn<T> = {
   lowerIsBetter?: boolean;
   /** "pir": the highlighted column; "muted": grey text (minutes, games). */
   tone?: "pir" | "muted";
-  /** Width in the fixed phone tables: s 32 px, m 44 px, l 60 px. */
-  size?: "s" | "m" | "l";
+  /** Width in the fixed phone tables: xs 28, s 32, n 40, m 44, l 60 px. */
+  size?: "xs" | "s" | "n" | "m" | "l";
 };
 
 /** The look of a column, without its numbers. */
@@ -132,6 +132,7 @@ export function playerStatColumns<T>(get: (item: T) => StatRow | null): TableCol
       value: (r) => r.games,
       text: (r) => String(r.games),
       tone: "muted",
+      size: "xs",
     }),
     s({
       key: "gs",
@@ -313,34 +314,27 @@ export function teamColumns(): TableColumn<TeamTableLine>[] {
       text: (l) => pctText(pct(l)),
     },
   ];
+  // No GP: W-L already says how many games each club has played.
   return [
-    {
-      key: "gp",
-      header: "GP",
-      title: "Games played",
-      value: (l) => l.games,
-      text: (l) => String(l.games),
-      tone: "muted",
-    },
     {
       key: "wl",
       header: "W-L",
       title: "Wins and losses",
       value: (l) => l.wins,
       text: (l) => `${l.wins}-${l.losses}`,
-      size: "m",
+      size: "n",
     },
-    count("pts", "PTS", "Points scored (final scores, overtime included)", "points"),
+    count("pts", "PTS", "Points scored (final scores, overtime included)", "points", {
+      size: "n",
+    }),
     count(
       "opp",
       "OPP",
       "Points allowed (final scores, overtime included)",
       "pointsAllowed",
-      {
-        lowerIsBetter: true,
-      },
+      { lowerIsBetter: true, size: "n" },
     ),
-    count("diff", "+/-", "Point difference", "pointDiff", { size: "m" }),
+    count("diff", "+/-", "Point difference", "pointDiff", { size: "n" }),
     ...shot("2", "2FG", "Two-pointers", "twoMade", "twoAttempted", (l) => l.twoPct),
     ...shot(
       "3",
@@ -363,7 +357,7 @@ export function teamColumns(): TableColumn<TeamTableLine>[] {
       lowerIsBetter: true,
     }),
     count("rv", "RV", "Fouls drawn", "foulsDrawn", { group: "FOULS" }),
-    count("pir", "PIR", "Performance index rating", "pir", { tone: "pir" }),
+    count("pir", "PIR", "Performance index rating", "pir", { tone: "pir", size: "m" }),
   ];
 }
 
@@ -420,18 +414,24 @@ export const PHONE_VIEWS: { value: PhoneView; label: string }[] = [
   { value: "all", label: "All" },
 ];
 
+/**
+ * The phone groups. Each one leaves the name column at least ~85 px on a
+ * 320 px phone (the full last name), so Basic has five narrow columns and
+ * minutes moved to Other; every column is still in "All".
+ */
 export const PLAYER_PHONE_GROUPS: Record<Exclude<PhoneView, "all">, readonly string[]> = {
-  basic: ["gp", "min", "pts", "tr", "ast", "pir"],
+  basic: ["gp", "pts", "tr", "ast", "pir"],
   shooting: ["2fg", "3fg", "ft"],
   boards: ["or", "dr", "tr", "stl", "to"],
-  other: ["fv", "ag", "cm", "rv", "pm"],
+  other: ["min", "fv", "cm", "rv", "pm"],
 };
 
+/** Club numbers are wider (90.9, 105.7): four 40 px columns in Basic, PIR in Other. */
 export const TEAM_PHONE_GROUPS: Record<Exclude<PhoneView, "all">, readonly string[]> = {
-  basic: ["wl", "pts", "opp", "diff", "pir"],
+  basic: ["wl", "pts", "opp", "diff"],
   shooting: ["2fg", "3fg", "ft"],
   boards: ["or", "dr", "tr", "ast", "stl"],
-  other: ["gp", "to", "blk", "cm", "rv"],
+  other: ["to", "blk", "cm", "rv", "pir"],
 };
 
 /** Picks columns by key, in the given order (a phone group). */

@@ -27,7 +27,7 @@ export function StatsShell({
   children: ReactNode;
 }) {
   return (
-    <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+    <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
       <nav aria-label="Stats" className="hidden lg:block">
         <div className="sticky top-24">
           <p className="mb-3 px-3 font-display text-sm font-bold tracking-wide text-ink-faint uppercase">

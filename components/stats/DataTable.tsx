@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 
-import { NUM_CELL, STICKY_CELL } from "@/components/ui/tableStyles";
+import { STICKY_CELL } from "@/components/ui/tableStyles";
 import type { SortState } from "@/lib/stats/sortRows";
 import { sortKeyOf, type TableColumn } from "@/lib/stats/tableColumns";
 
@@ -26,14 +26,30 @@ function segmentsOf<T>(columns: TableColumn<T>[]): Segment<T>[] {
   return segments;
 }
 
-const WIDTH = { s: "w-8", m: "w-11", l: "w-[3.75rem]" } as const;
+/** Column widths of the fixed phone tables (`TableColumn.size`). */
+const WIDTH = {
+  xs: "w-7",
+  s: "w-8",
+  n: "w-10",
+  m: "w-11",
+  l: "w-[3.75rem]",
+} as const;
+
+/**
+ * PIR in the wide table: stuck to the right edge, so it stays in view when
+ * the table has to scroll (a 1024 px screen, "All" on a phone). When every
+ * column fits it is simply the last one.
+ */
+const STICKY_RIGHT = "sticky right-0 z-10 shadow-[inset_1px_0_0_var(--color-line)]";
 
 /**
  * The sortable stat table of Players and Teams.
  *
  * - `layout="scroll"`: every column, grouped headers (2FG, REB, ...), the
  *   first column sticks while the numbers scroll sideways inside the card
- *   (desktop, and "All" on a phone inside `ScrollShadow`).
+ *   (desktop, and "All" on a phone inside `ScrollShadow`). Tight cells
+ *   (13 px, 5 px each side) so every column fits a 1280 px screen next to
+ *   the Stats menu; PIR sticks to the right when it does not.
  * - `layout="fit"`: a phone group (Basic, Shooting, ...) in a fixed-width
  *   table: nothing scrolls, the first column takes what is left and cuts the
  *   name before a number gets squeezed.
@@ -101,24 +117,19 @@ export function DataTable<T>({
           active ? (sort.dir === "desc" ? "descending" : "ascending") : undefined
         }
         className={`border-b border-line text-right align-bottom ${
-          fit ? "px-0.5 py-1.5" : "px-1 py-1.5"
-        } ${fit ? "" : edge(c.key)} ${c.tone === "pir" ? "bg-accent-soft text-ink" : ""}`}
+          fit ? "px-0.5 py-1.5" : `px-[5px] py-1.5 ${edge(c.key)}`
+        } ${c.tone === "pir" ? `bg-accent-soft text-ink ${fit ? "" : STICKY_RIGHT}` : ""}`}
       >
         <button
           type="button"
           title={c.title}
           onClick={() => onSort(key, c.lowerIsBetter)}
-          className={`relative inline-flex items-center justify-end gap-0.5 rounded py-1 whitespace-nowrap outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent ${
-            fit ? "px-0" : "px-1"
-          } ${active ? "text-accent-ink" : ""}`}
+          className={`relative inline-flex items-center justify-end rounded py-1 whitespace-nowrap outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent ${
+            active ? "text-accent-ink" : ""
+          }`}
         >
-          {/* In a 32px phone column the arrow hangs to the left of the label */}
-          {active && (
-            <SortArrow
-              dir={sort.dir}
-              className={fit ? "absolute right-full mr-0.5" : ""}
-            />
-          )}
+          {/* The arrow hangs to the left of the label: sorting never widens a column */}
+          {active && <SortArrow dir={sort.dir} className="absolute right-full mr-0.5" />}
           <span>{c.header}</span>
           <span className="sr-only">, {c.title}</span>
         </button>
@@ -142,7 +153,7 @@ export function DataTable<T>({
     <div className={fit ? "" : "overflow-x-auto overscroll-x-contain"}>
       <table
         className={`border-separate border-spacing-0 ${
-          fit ? "w-full table-fixed text-[13px]" : "w-full min-w-max text-sm"
+          fit ? "w-full table-fixed text-[13px]" : "w-full min-w-max text-[13px]"
         }`}
       >
         <caption className="sr-only">{caption}</caption>
@@ -160,7 +171,7 @@ export function DataTable<T>({
               scope="col"
               rowSpan={grouped ? 2 : undefined}
               className={`${leadCell} border-b border-line py-2 text-left align-bottom ${
-                fit ? "pl-1" : "px-3"
+                fit ? "pl-1" : "px-2"
               }`}
             >
               {lead.header}
@@ -171,7 +182,7 @@ export function DataTable<T>({
                   key={s.columns[0].key}
                   scope="colgroup"
                   colSpan={s.columns.length}
-                  className="border-l border-line px-2 pt-2 text-center text-ink"
+                  className="border-l border-line px-[5px] pt-2 text-center text-ink"
                 >
                   <span className="block border-b-2 border-accent pb-1">{s.group}</span>
                 </th>
@@ -192,7 +203,7 @@ export function DataTable<T>({
               <th
                 scope="row"
                 className={`${leadCell} border-b border-line py-2 text-left font-normal ${
-                  fit ? "pl-1" : "px-3"
+                  fit ? "pl-1" : "px-2"
                 }`}
               >
                 {lead.cell(item, index)}
@@ -206,10 +217,10 @@ export function DataTable<T>({
                     className={`border-b border-line ${
                       fit
                         ? `px-1 text-right whitespace-nowrap tabular-nums ${shooting ? "py-1.5" : "py-2"}`
-                        : `${NUM_CELL} ${edge(c.key)}`
+                        : `px-[5px] py-2 text-right whitespace-nowrap tabular-nums ${edge(c.key)}`
                     } ${
                       c.tone === "pir"
-                        ? `bg-accent-soft font-display font-bold ${fit ? "text-[15px]" : "text-base"}`
+                        ? `bg-accent-soft font-display text-[15px] font-bold ${fit ? "" : STICKY_RIGHT}`
                         : c.tone === "muted"
                           ? "text-ink-muted"
                           : ""
