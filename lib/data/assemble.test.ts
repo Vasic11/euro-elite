@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { type BoxLine, totalsFromLines } from "@/lib/stats/aggregate";
+import {
+  type BoxLine,
+  type PlayerClubTotals,
+  totalsFromLines,
+} from "@/lib/stats/aggregate";
 
 import { buildCoaches, buildPlayers, latestActive } from "./assemble";
-import type { RosterEntry } from "./types";
+import { DETAIL_TOTAL_KEYS, type RosterEntry, type SeasonTotals } from "./types";
+
+/** Season totals with the detailed columns at zero: these tests do not use them. */
+const withZeroDetail = (t: PlayerClubTotals): SeasonTotals => ({
+  ...t,
+  ...(Object.fromEntries(DETAIL_TOTAL_KEYS.map((k) => [k, 0])) as Record<
+    (typeof DETAIL_TOTAL_KEYS)[number],
+    number
+  >),
+});
 
 /** A box line of a player in RED's squad who did not get on the court. */
 const boxLine = (playerCode: string): BoxLine => ({
@@ -107,7 +120,7 @@ describe("buildPlayers", () => {
     const totals = totalsFromLines([
       ...dates.slice(0, 4).map((date) => ({ ...boxLine("W"), date })),
       ...dates.map((date) => ({ ...boxLine("X"), date })),
-    ]);
+    ]).map(withZeroDetail);
     const players = buildPlayers({
       roster: [entry({ personCode: "W" }), entry({ personCode: "X", name: "X" })],
       totals,

@@ -89,9 +89,9 @@ app/                          rute (svaki folder = URL)
   games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Statistics / H2H
                                                 (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H
   teams/page.tsx              /teams            svi klubovi
-  teams/[code]/layout.tsx                       zaglavlje kluba, naredna utakmica, tabovi (zajedničko za sve tabove)
-  teams/[code]/page.tsx       /teams/zal        roster po pozicijama
-  teams/[code]/results|schedule|standings       ostali tabovi kao posebne stranice
+  teams/[code]/page.tsx       /teams/zal        klub: tabovi Overview / Roster / Games / Stats / Standings
+                                                (#roster, #games, #stats, #standings); stare podrute
+                                                /results, /schedule, /standings su 308 redirect (next.config.ts)
   standings/page.tsx          /standings        tabela lige i naredno kolo
   mvp/page.tsx                /mvp              MVP trka: tekući mesec, sezona, objašnjenje formule
   mvp/[month]/page.tsx        /mvp/2026-10      jedan mesec (svi meseci iz mape su statični)
@@ -106,7 +106,7 @@ components/
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
-  players/                    PlayerCard, PlayerPanel (foto-ploča), PlayerGrid, PlayerExplorer, PlayerImage,
+  players/                    PlayerCard, PlayerPanel (foto-ploča), PlayerExplorer, PlayerImage,
                               CareerTimeline (klubovi ove sezone)
   players/profile/            PlayerHeader, Overview (Season sa rangom, Last game, Last 5, PIR kroz sezonu, Shooting)
   players/form/               FormSection (Last 3/5/10, stubići su linkovi), PirChart (linija, tačka = utakmica)
@@ -117,7 +117,7 @@ components/
   games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
-                              GameRow / GameList (stari red: /standings, /teams), GameHeader (+ Periods, RelativeDay),
+                              GameRow (stari red: /standings), GameHeader (+ Periods, RelativeDay),
                               StickyScoreBar (telefon: traka sa rezultatom posle skrola), BoxScore (lg) +
                               BoxScoreMobile (tim i grupa kolona, bez skrola u stranu; BoxGroupTable i ScrollShadow
                               deli sa game log-om igrača), PlayerPanel (<dialog> sa
@@ -125,7 +125,10 @@ components/
                               TeamStatistics
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle: BestOnTeam, TeamComparison,
                               StandingsCard, GameLeaders), HeadToHead, MatchInfo
-  teams/TeamAccordion.tsx
+  teams/                      TeamCard (/teams), TeamHeader, TeamOverview (Next game, Last 5, Team leaders,
+                              Season sa rangom, Transfers), RosterTab (samo za ovaj klub; od xl StatTable, ispod
+                              BoxGroupTable; Left the club), GamesTab (Results / Upcoming po mesecima, TeamGameRow),
+                              TeamStatsTab (rang "#7 / 20" + traka, Splits), ClubRankBar
   ui/                         opšte komponente: Dropdown, Segmented, SegmentedNav (Segmented od linkova), StatTile, CountUp
 
 lib/data/                     ono što stranice uvoze (izvor je baza)
@@ -153,7 +156,10 @@ lib/euroleague/               sve što zna za EuroLeague API (koriste ga sync i 
 lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele igrača,
                               teamSeason (timovi po utakmici + rang u ligi), gameCenter (forma, lideri, team stats),
                               mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola),
-                              playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a)
+                              playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a),
+                              teamView (stranica kluba: linija igrača samo za klub, transferi, lideri kluba,
+                              rang kluba "#7 / 20", rekordi i niz, splitovi po terenu, protivniku,
+                              razlici, produžecima, formi i mesecu)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
@@ -199,7 +205,7 @@ Zvanični EuroLeague API (`api-live.euroleague.net`). Sajt ga ne čita direktno:
 
 Stranice čitaju bazu. Cela sezona (klubovi, rosteri, raspored, zbirovi po igraču i
 klubu izračunati u SQL-u, sastavi timova na poslednjoj utakmici) se čita u jedan
-zapis keša (`lib/db/queries.ts`, ključ `season-db-v8`, tag `"db"`), pa ~650 stranica ne šalje svaka svoje
+zapis keša (`lib/db/queries.ts`, ključ `season-db-v9`, tag `"db"`), pa ~650 stranica ne šalje svaka svoje
 upite. Zapis je sačuvan kompaktno (`lib/data/seasonCache.ts`: klubovi po šifri, duge liste kao
 tabele, ~160 KB umesto ~513 KB), jer Vercel svako čitanje keša naplaćuje u jedinicama od 8 KB,
 a svaki render stranice ga čita; `getSeason` ga vraća u pun oblik. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);

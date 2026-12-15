@@ -20,6 +20,27 @@ const nextConfig: NextConfig = {
     // would otherwise jump from 128 to 256.
     imageSizes: [32, 48, 64, 96, 128, 192, 256, 384],
   },
+  // The club's old tab pages are tabs of /teams/[code] now (hash): old links
+  // and search results land on the same section.
+  async redirects() {
+    return [
+      {
+        source: "/teams/:code/results",
+        destination: "/teams/:code#games",
+        permanent: true,
+      },
+      {
+        source: "/teams/:code/schedule",
+        destination: "/teams/:code#games",
+        permanent: true,
+      },
+      {
+        source: "/teams/:code/standings",
+        destination: "/teams/:code#standings",
+        permanent: true,
+      },
+    ];
+  },
   // Basic security headers on every response. No CSP yet: framer-motion and
   // Next's inline scripts would need nonces first.
   async headers() {

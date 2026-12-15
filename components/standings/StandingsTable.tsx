@@ -128,11 +128,14 @@ export function StandingsTable({
   highlight,
   compact = false,
   limit,
+  offset = 0,
 }: {
   rows: StandingRow[];
   highlight?: string | string[];
   compact?: boolean;
   limit?: number;
+  /** `rows` start this many places down the table (a slice around one club). */
+  offset?: number;
 }) {
   const shown = limit ? rows.slice(0, limit) : rows;
   const columns = compact ? COMPACT : FULL;
@@ -189,8 +192,8 @@ export function StandingsTable({
           </thead>
           <tbody>
             {shown.map((row, i) => {
-              const rank = i + 1;
-              const isLast = rank === shown.length;
+              const rank = offset + i + 1;
+              const isLast = i === shown.length - 1;
               const isHighlighted = highlighted.has(row.team.code);
               // Borders live on the cells (border-separate keeps the sticky column clean).
               const line = isLast
@@ -336,7 +339,8 @@ function ZoneLegend() {
   );
 }
 
-function FormMarks({
+/** Last results as solid W/L squares, the newest on the right (also the club header). */
+export function FormMarks({
   results,
   compact = false,
 }: {

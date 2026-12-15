@@ -8,14 +8,19 @@ import { OUT_MIN_GAMES } from "@/lib/stats/aggregate";
 export function OutBadge({
   since,
   className = "",
+  compact = false,
 }: {
   since: string;
   className?: string;
+  /** Small, beside a name in a table row (the club roster). */
+  compact?: boolean;
 }) {
   return (
     <span
       title={`Not in his team's squad since ${formatGameDate(since)} (${OUT_MIN_GAMES}+ games in a row)`}
-      className={`inline-flex items-center gap-1 rounded bg-ink px-2 py-0.5 font-display text-sm font-bold text-paper ${className}`}
+      className={`inline-flex items-center gap-1 rounded bg-ink font-display font-bold whitespace-nowrap text-paper ${
+        compact ? "px-1 text-[11px] leading-4" : "px-2 py-0.5 text-sm"
+      } ${className}`}
     >
       <svg viewBox="0 0 12 12" className="h-3 w-3 text-accent" aria-hidden>
         <circle
