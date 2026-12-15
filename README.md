@@ -76,10 +76,13 @@ preimenovanje u istom PR-u).
 app/                          rute (svaki folder = URL)
   page.tsx                    /                 naslovna: kolo (poslednje/sledeće), Player of the round,
                                                 MVP trka (mesec/sezona), skraćena tabela, lideri sezone
-  stats/page.tsx              /stats            čvorište statistike (Players, Teams, Standings, MVP race)
+  stats/page.tsx              /stats            Leaders: top 10 po kategoriji (Per game / Totals), link na Players
+                                                sortirano po toj koloni; Stats sekcija = /stats, /players, /teams,
+                                                /standings, /mvp, svaka strana u StatsShell-u
   fantasy/page.tsx            /fantasy          "Coming soon"
   more/page.tsx               /more             tema, o projektu, izvor podataka, napomena
-  players/page.tsx            /players          svi igrači + filteri
+  players/page.tsx            /players          tabela svih igrača: pretraga, filteri, Per game / Totals / Per 36,
+                                                sort po koloni (?sort=pts&dir=asc&mode=totals, čita se u browseru)
   players/[code]/page.tsx     /players/:code    profil igrača: tabovi Overview / Game log / Stats / Info
                                                 (#log, #stats, #info u URL-u), svi paneli u istoj statičnoj stranici
   games/page.tsx              /games            tekuće kolo (poslednje završeno, ili sledeće kad počne)
@@ -88,7 +91,7 @@ app/                          rute (svaki folder = URL)
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
   games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Statistics / H2H
                                                 (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H
-  teams/page.tsx              /teams            svi klubovi
+  teams/page.tsx              /teams            tabela svih klubova (W-L, poeni, šut, skokovi...), red vodi na klub
   teams/[code]/page.tsx       /teams/zal        klub: tabovi Overview / Roster / Games / Stats / Standings
                                                 (#roster, #games, #stats, #standings); stare podrute
                                                 /results, /schedule, /standings su 308 redirect (next.config.ts)
@@ -106,7 +109,7 @@ components/
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
-  players/                    PlayerCard, PlayerPanel (foto-ploča), PlayerExplorer, PlayerImage,
+  players/                    PlayerTable (/players), PlayerPanel (foto-ploča), PlayerImage, links.ts (playerHref),
                               CareerTimeline (klubovi ove sezone)
   players/profile/            PlayerHeader, Overview (Season sa rangom, Last game, Last 5, PIR kroz sezonu, Shooting)
   players/form/               FormSection (Last 3/5/10, stubići su linkovi), PirChart (linija, tačka = utakmica)
@@ -125,10 +128,13 @@ components/
                               TeamStatistics
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle: BestOnTeam, TeamComparison,
                               StandingsCard, GameLeaders), HeadToHead, MatchInfo
-  teams/                      TeamCard (/teams), TeamHeader, TeamOverview (Next game, Last 5, Team leaders,
+  teams/                      TeamTable (/teams), TeamHeader, TeamOverview (Next game, Last 5, Team leaders,
                               Season sa rangom, Transfers), RosterTab (samo za ovaj klub; od xl StatTable, ispod
                               BoxGroupTable; Left the club), GamesTab (Results / Upcoming po mesecima, TeamGameRow),
                               TeamStatsTab (rang "#7 / 20" + traka, Splits), ClubRankBar
+  stats/                      StatsShell (bočni meni od lg + StatsTabs na telefonu), DataTable (sortirana tabela:
+                              "scroll" sa grupnim naslovima i sticky kolonom, "fit" = grupa kolona na telefonu),
+                              LeadersBoard, useQueryParams (stanje tabele u URL-u)
   ui/                         opšte komponente: Dropdown, Segmented, SegmentedNav (Segmented od linkova), StatTile, CountUp
 
 lib/data/                     ono što stranice uvoze (izvor je baza)

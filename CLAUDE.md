@@ -153,7 +153,15 @@ redirects in `next.config.ts`, display math in `lib/stats/teamView.ts`)
 and `/games/team/[code]` have `dynamicParams = false`, so an unknown club is a
 404 without reading anything) → `lib/data/*`
 (`assemble.ts` builds `Player`/`Team` with `lib/stats`) → server page → client
-components only where state/animation is needed. Components never use raw API
+components only where state/animation is needed. The Stats section (`/stats`
+Leaders, `/players`, `/teams`, `/standings`, `/mvp`) reads only the season
+entry (MVP also `mvp-v1`); each page wraps itself in `StatsShell` (no shared
+layout: `/players/[code]` and `/teams/[code]` must not get the menu). The
+Players and Teams tables are `components/stats/DataTable` with columns from
+`lib/stats/tableColumns.ts`; player seasons are summed over clubs
+(`playersTableView.ts`) and sent to the browser packed as number lists; sort
+and mode of `/players` live in the query, read in the browser
+(`useQueryParams`), so the page stays static. Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Preview builds
 prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months
