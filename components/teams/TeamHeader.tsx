@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { NextGame } from "@/components/players/profile/Overview";
 import { FormMarks } from "@/components/standings/StandingsTable";
 import { clubColor } from "@/lib/euroleague/clubColors";
@@ -33,30 +34,30 @@ export function TeamHeader({
 
   return (
     <section
-      className={`grid grid-cols-[5.5rem_1fr] overflow-hidden rounded-lg bg-paper ring-1 ring-line sm:grid-cols-[220px_1fr] ${
-        nextGame ? "lg:grid-cols-[220px_1fr_20rem]" : ""
+      className={`grid overflow-hidden rounded-lg bg-paper ring-1 ring-line lg:grid-cols-[200px_1fr] ${
+        nextGame ? "lg:grid-cols-[200px_1fr_20rem]" : ""
       }`}
     >
-      {/* Crest on the club color, slanted right edge as on the player cards */}
-      <div className="relative flex items-start justify-center pt-5 sm:min-h-[220px] sm:items-center sm:pt-0">
+      {/* Crest on the club color: a full-width band on top below lg, a band on
+          the left with a slanted edge (as on the player cards) from lg. */}
+      <div className="relative flex h-[140px] items-center justify-center lg:h-auto lg:min-h-[220px]">
         <div
           aria-hidden
-          className="absolute inset-0 [clip-path:polygon(0_0,100%_0,100%_100%,0_100%)] sm:[clip-path:polygon(0_0,100%_0,82%_100%,0_100%)]"
+          className="absolute inset-0 lg:[clip-path:polygon(0_0,100%_0,82%_100%,0_100%)]"
           style={{ backgroundColor: color }}
         />
-        {team.crestUrl && (
-          <Image
-            src={team.crestUrl}
-            alt=""
-            width={320}
-            height={320}
+        <span className="relative drop-shadow-[0_8px_16px_rgb(0_0_0/0.3)] lg:-ml-5">
+          <ClubCrest
+            team={team}
+            className="size-24 lg:size-[120px]"
+            width={256}
+            sizes="(min-width: 1024px) 120px, 96px"
             priority
-            className="relative size-14 object-contain drop-shadow-[0_8px_16px_rgb(0_0_0/0.3)] sm:-ml-6 sm:size-32"
           />
-        )}
+        </span>
       </div>
 
-      <div className="min-w-0 space-y-4 p-4 sm:space-y-5 sm:p-7">
+      <div className="min-w-0 space-y-4 p-5 sm:space-y-5 sm:p-7">
         {/* The short name, as in the standings: no sponsor in the heading. */}
         <h1
           title={team.name}

@@ -31,9 +31,12 @@ export const PAGES = [
   { name: "team-par-games", path: "/teams/par", hash: "games" },
   { name: "team-par-stats", path: "/teams/par", hash: "stats" },
   { name: "team-par-standings", path: "/teams/par", hash: "standings" },
-  // The club with the most moves this season (transfers in Overview, "Left the club").
-  { name: "team-dub", path: "/teams/dub" },
-  { name: "team-dub-roster", path: "/teams/dub", hash: "roster" },
+  // A second club: other colors (Efes blue band), a departure this season.
+  { name: "team-ist", path: "/teams/ist" },
+  { name: "team-ist-roster", path: "/teams/ist", hash: "roster" },
+  { name: "team-ist-games", path: "/teams/ist", hash: "games" },
+  { name: "team-ist-stats", path: "/teams/ist", hash: "stats" },
+  { name: "team-ist-standings", path: "/teams/ist", hash: "standings" },
   { name: "standings", path: "/standings" },
   { name: "mvp", path: "/mvp" },
   { name: "stats", path: "/stats" },

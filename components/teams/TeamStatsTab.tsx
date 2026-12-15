@@ -5,7 +5,13 @@ import { useState } from "react";
 import { VenueIcon } from "@/components/players/log/VenueIcon";
 import { Segmented } from "@/components/ui/Segmented";
 import type { StatMode } from "@/lib/stats/boxScore";
-import type { TeamSplit, TeamSplits, TeamStatSection } from "@/lib/stats/teamView";
+import {
+  BIG_MARGIN,
+  CLOSE_MARGIN,
+  type TeamSplit,
+  type TeamSplitGroup,
+  type TeamStatSection,
+} from "@/lib/stats/teamView";
 
 import { ClubRankBar, ClubRankLabel } from "./ClubRankBar";
 import { formatTeamStat } from "./statFormat";
@@ -30,7 +36,7 @@ export function TeamStatsTab({
   sections: Record<StatMode, TeamStatSection[]>;
   /** Played games. */
   games: number;
-  splits: TeamSplits;
+  splits: TeamSplitGroup[];
 }) {
   const [mode, setMode] = useState<StatMode>("averages");
   const shown = sections[mode];
@@ -122,22 +128,83 @@ export function TeamStatsTab({
   );
 }
 
+/** Phone labels: the group title above says what the split is. */
+const SHORT_LABELS: Record<string, string> = {
+  top: "1–6",
+  mid: "7–10",
+  low: "11–20",
+  close: "Close",
+  big: "Big",
+  overtime: "OT",
+};
+
 function SplitLabel({ split }: { split: TeamSplit }) {
-  if (split.key !== "home" && split.key !== "away") return <>{split.label}</>;
+  if (split.key === "home" || split.key === "away") {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <VenueIcon home={split.key === "home"} />
+        <span aria-hidden>{split.label}</span>
+      </span>
+    );
+  }
+  // A month: "Nov 2026" on a phone.
+  const short = /^\d{4}-\d{2}$/.test(split.key)
+    ? `${split.label.slice(0, 3)} ${split.label.split(" ")[1]}`
+    : SHORT_LABELS[split.key];
+  if (!short) return <>{split.label}</>;
   return (
-    <span className="flex items-center gap-1.5">
-      <VenueIcon home={split.key === "home"} />
-      <span aria-hidden>{split.label}</span>
-    </span>
+    <>
+      <span aria-hidden className="sm:hidden">
+        {short}
+      </span>
+      <span className="max-sm:sr-only">{split.label}</span>
+    </>
   );
 }
 
-/** Record and points per game at home and away, and against the top 6 and the rest. */
-function TeamSplitsTable({ splits }: { splits: TeamSplits }) {
-  const groups = [
-    { title: "Venue", rows: splits.venue },
-    { title: "Opponent", rows: splits.opponent },
-  ].filter((g) => g.rows.length > 0);
+type SplitColumn = {
+  header: string;
+  title: string;
+  cell: (s: TeamSplit) => string;
+  className?: string;
+};
+
+const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+
+/** Win% only from 390 px: below it the label column keeps its room. */
+const SPLIT_COLUMNS: SplitColumn[] = [
+  {
+    header: "W-L",
+    title: "Wins and losses",
+    cell: (s) => `${s.wins}-${s.losses}`,
+    className: "font-display text-base font-bold",
+  },
+  {
+    header: "Win%",
+    title: "Win percentage",
+    cell: (s) => `${Number(s.winPct.toFixed(1))}%`,
+    className: "max-[389px]:hidden",
+  },
+  { header: "PTS", title: "Points scored per game", cell: (s) => s.pointsFor.toFixed(1) },
+  {
+    header: "OPP",
+    title: "Points allowed per game",
+    cell: (s) => s.pointsAgainst.toFixed(1),
+  },
+  {
+    header: "+/-",
+    title: "Point difference per game",
+    cell: (s) => signed(s.pointsFor - s.pointsAgainst),
+    className: "font-semibold",
+  },
+];
+
+/**
+ * Record, win percentage and points per game (final scores) by venue,
+ * opponent's place in the table, margin, overtime, recent games and month.
+ * Fixed widths: nothing scrolls sideways on a phone.
+ */
+function TeamSplitsTable({ splits }: { splits: TeamSplitGroup[] }) {
   const num =
     "border-b border-line px-1 py-2 text-right whitespace-nowrap tabular-nums sm:px-2";
 
@@ -146,66 +213,59 @@ function TeamSplitsTable({ splits }: { splits: TeamSplits }) {
       aria-labelledby="team-splits-heading"
       className="space-y-4 rounded-lg bg-paper p-4 ring-1 ring-line sm:p-8"
     >
-      <h2
-        id="team-splits-heading"
-        className="font-display text-2xl leading-none font-extrabold uppercase"
-      >
-        Splits
-      </h2>
-      {groups.length === 0 ? (
+      <div>
+        <h2
+          id="team-splits-heading"
+          className="font-display text-2xl leading-none font-extrabold uppercase"
+        >
+          Splits
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Final scores, points per game. Close: {CLOSE_MARGIN} points or fewer, big:{" "}
+          {BIG_MARGIN} or more.
+        </p>
+      </div>
+      {splits.length === 0 ? (
         <p className="text-sm text-ink-muted">Not enough games to split yet.</p>
       ) : (
-        <table className="w-full border-separate border-spacing-0 text-[13px] sm:text-sm">
+        <table className="w-full table-fixed border-separate border-spacing-0 text-[13px] sm:text-sm">
           <caption className="sr-only">Splits, points per game</caption>
           <thead className="font-display text-[13px] font-semibold text-ink-muted">
             <tr>
               <th scope="col" className="border-b border-line py-2 text-left">
                 <span className="sr-only">Split</span>
               </th>
-              <th
-                scope="col"
-                className="border-b border-line px-1 py-2 text-right sm:px-2"
-              >
-                <abbr title="Wins and losses" className="no-underline">
-                  W-L
-                </abbr>
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line px-1 py-2 text-right sm:px-2"
-              >
-                <abbr title="Points scored per game" className="no-underline">
-                  PTS
-                </abbr>
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line px-1 py-2 text-right sm:px-2"
-              >
-                <abbr title="Points allowed per game" className="no-underline">
-                  OPP
-                </abbr>
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line px-1 py-2 text-right sm:px-2"
-              >
-                <abbr title="Point difference per game" className="no-underline">
-                  +/-
-                </abbr>
-              </th>
+              {SPLIT_COLUMNS.map((c) => (
+                <th
+                  key={c.header}
+                  scope="col"
+                  className={`border-b border-line px-1 py-2 text-right sm:w-20 sm:px-2 ${
+                    c.header === "OPP" || c.header === "PTS" ? "w-11" : "w-12"
+                  } ${c.className?.includes("hidden") ? c.className : ""}`}
+                >
+                  <abbr title={c.title} className="no-underline">
+                    {c.header}
+                  </abbr>
+                </th>
+              ))}
             </tr>
           </thead>
-          {groups.map((g) => (
-            <tbody key={g.title}>
+          {splits.map((g) => (
+            <tbody key={g.id}>
               <tr>
                 <th
                   scope="colgroup"
-                  colSpan={5}
+                  colSpan={SPLIT_COLUMNS.length}
                   className="border-b border-line bg-canvas px-1 pt-3 pb-1.5 text-left font-display text-sm font-bold tracking-wide text-ink-muted uppercase"
                 >
                   {g.title}
                 </th>
+                {/* One cell for the Win% column, hidden with it: a narrow
+                    phone then has one column less, not an empty one. */}
+                <td
+                  aria-hidden
+                  className="border-b border-line bg-canvas max-[389px]:hidden"
+                />
               </tr>
               {g.rows.map((s) => {
                 const diff = s.pointsFor - s.pointsAgainst;
@@ -213,21 +273,29 @@ function TeamSplitsTable({ splits }: { splits: TeamSplits }) {
                   <tr key={s.key}>
                     <th
                       scope="row"
-                      className="border-b border-line py-2 pr-1 text-left font-semibold whitespace-nowrap"
+                      className="truncate border-b border-line py-2 pr-1 text-left font-semibold whitespace-nowrap"
                     >
                       <SplitLabel split={s} />
+                      <span className="ml-1.5 text-xs font-normal text-ink-faint max-sm:hidden">
+                        {s.games} {s.games === 1 ? "game" : "games"}
+                      </span>
                     </th>
-                    <td className={`${num} font-display text-base font-bold`}>
-                      {s.wins}-{s.losses}
-                    </td>
-                    <td className={num}>{s.pointsFor.toFixed(1)}</td>
-                    <td className={num}>{s.pointsAgainst.toFixed(1)}</td>
-                    <td
-                      className={`${num} font-semibold ${diff > 0 ? "text-win" : diff < 0 ? "text-loss" : ""}`}
-                    >
-                      {diff > 0 ? "+" : ""}
-                      {diff.toFixed(1)}
-                    </td>
+                    {SPLIT_COLUMNS.map((c) => (
+                      <td
+                        key={c.header}
+                        className={`${num} ${c.className ?? ""} ${
+                          c.header === "+/-"
+                            ? diff > 0
+                              ? "text-win"
+                              : diff < 0
+                                ? "text-loss"
+                                : ""
+                            : ""
+                        }`}
+                      >
+                        {c.cell(s)}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}

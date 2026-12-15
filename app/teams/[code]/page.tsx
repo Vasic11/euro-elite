@@ -19,11 +19,13 @@ import {
   clubLeaders,
   clubStatRow,
   clubTransfers,
+  recentMargins,
   rosterByPosition,
+  standingsWindow,
+  teamRecords,
   teamSplits,
   teamStatSections,
 } from "@/lib/stats/teamView";
-import { TOP_CLUBS } from "@/lib/stats/playerView";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -72,7 +74,6 @@ export default async function TeamPage({ params }: Props) {
   const ranks = rankMap(standings);
   const row = standings.find((r) => r.team.code === team.code);
   const nextGame = upcoming[0];
-  const topClubs = new Set(standings.slice(0, TOP_CLUBS).map((r) => r.team.code));
   const sections = {
     averages: teamStatSections(
       season.clubs,
@@ -115,7 +116,11 @@ export default async function TeamPage({ params }: Props) {
           teamCode={team.code}
           nextGame={nextGame}
           results={results}
+          upcoming={upcoming}
           ranks={ranks}
+          records={teamRecords(season.schedule, team.code)}
+          margins={recentMargins(season.schedule, team.code)}
+          standings={standingsWindow(standings, team.code)}
           leaders={clubLeaders(season.totals, players, team.code)}
           season={sections.averages.find((s) => s.id === "general")!.lines}
           transfers={transfers}
@@ -154,7 +159,7 @@ export default async function TeamPage({ params }: Props) {
           seasonLabel={SEASON_LABEL}
           sections={sections}
           games={results.length}
-          splits={teamSplits(season.schedule, team.code, topClubs, `vs top ${TOP_CLUBS}`)}
+          splits={teamSplits(season.schedule, team.code, ranks)}
         />
       ),
     },

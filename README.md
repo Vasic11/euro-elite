@@ -158,7 +158,8 @@ lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele ig
                               mvp (indeks, minimum utakmica), mvpMonths (ručna mapa mesec → kola),
                               playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a),
                               teamView (stranica kluba: linija igrača samo za klub, transferi, lideri kluba,
-                              rang kluba "#7 / 20", splitovi Home/Away i vs top 6)
+                              rang kluba "#7 / 20", rekordi i niz, splitovi po terenu, protivniku,
+                              razlici, produžecima, formi i mesecu)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)

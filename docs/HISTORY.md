@@ -282,6 +282,16 @@ of each section.
   transfers come from `careerStints`; a player who only had this club and is
   no longer active left the league). The heading shows `shortName`, the
   sponsor name stays in the page title.
+  Follow-up on the same branch: a big crest on a club-color band (full width
+  on phones, left band from `lg`, through `ClubCrest` for the scale and focus
+  fixes); Overview got a records strip (home, away, last 10, streak, close
+  games), a point-difference bar chart of the last 10 games (the player
+  Form pattern), the next 3 games and the table around the club
+  (`StandingsTable offset`); Stats splits by venue, opponent's place (1–6,
+  7–10, 11–20), margin (close <= 5, big >= 15), overtime, recent and month,
+  all from final scores (`teamSplits`, no new reads). On a phone the splits
+  use short labels and drop Win% below 390 px; the group heading is split
+  in two cells so a hidden column does not leave an empty one.
 
 ## Known risks
 

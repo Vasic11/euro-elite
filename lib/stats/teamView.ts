@@ -638,84 +638,213 @@ export function teamStatSections(
 }
 
 // ---------------------------------------------------------------------------
-// Splits
+// Records, splits and recent games (final scores only)
+
+/** A played game from the club's side, with the final margin (+ won by). */
+export type PlayedGame = TeamGameSide & { game: ScheduledGame; margin: number };
+
+/** The club's played games, oldest first. */
+export function playedGames(schedule: ScheduledGame[], teamCode: string): PlayedGame[] {
+  return schedule
+    .filter((g) => g.played && (g.home.code === teamCode || g.away.code === teamCode))
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .map((game) => {
+      const side = teamSide(game, teamCode);
+      return { ...side, game, margin: side.teamScore - side.opponentScore };
+    });
+}
+
+/** A close game: decided by this many points or fewer (final score). */
+export const CLOSE_MARGIN = 5;
+/** A big win or loss: decided by this many points or more. */
+export const BIG_MARGIN = 15;
+
+const isClose = (g: PlayedGame) => Math.abs(g.margin) <= CLOSE_MARGIN;
+const isBig = (g: PlayedGame) => Math.abs(g.margin) >= BIG_MARGIN;
+
+export type WinLossRecord = { wins: number; losses: number };
+
+const record = (games: PlayedGame[]): WinLossRecord => {
+  const wins = games.filter((g) => g.won).length;
+  return { wins, losses: games.length - wins };
+};
+
+export type TeamRecords = {
+  home: WinLossRecord;
+  away: WinLossRecord;
+  lastTen: WinLossRecord;
+  /** The current run of wins or losses; null before the first game. */
+  streak: { result: "W" | "L"; count: number } | null;
+  /** Games decided by `CLOSE_MARGIN` points or fewer. */
+  close: WinLossRecord;
+};
+
+/** Home, away, last 10, current streak and close games, from final scores. */
+export function teamRecords(schedule: ScheduledGame[], teamCode: string): TeamRecords {
+  const played = playedGames(schedule, teamCode);
+  const last = played.at(-1);
+  let count = 0;
+  for (let i = played.length - 1; i >= 0 && played[i].won === last?.won; i--) count++;
+  return {
+    home: record(played.filter((g) => g.isHome)),
+    away: record(played.filter((g) => !g.isHome)),
+    lastTen: record(played.slice(-10)),
+    streak: last ? { result: last.won ? "W" : "L", count } : null,
+    close: record(played.filter(isClose)),
+  };
+}
+
+/** The last `count` games with their margins, oldest first (the bar chart). */
+export function recentMargins(
+  schedule: ScheduledGame[],
+  teamCode: string,
+  count = 10,
+): PlayedGame[] {
+  return playedGames(schedule, teamCode).slice(-count);
+}
+
+/**
+ * The table around one club: `around` places above and below it, shifted at
+ * the top and bottom so there are always 2 * around + 1 rows (when the table
+ * has them). `offset` is the place of the first row minus one.
+ */
+export function standingsWindow<T extends { team: { code: string } }>(
+  rows: T[],
+  teamCode: string,
+  around = 2,
+): { offset: number; rows: T[] } {
+  const i = rows.findIndex((r) => r.team.code === teamCode);
+  if (i < 0) return { offset: 0, rows: [] };
+  const size = Math.min(rows.length, around * 2 + 1);
+  const offset = Math.min(Math.max(0, i - around), rows.length - size);
+  return { offset, rows: rows.slice(offset, offset + size) };
+}
 
 export type TeamSplit = {
   key: string;
   label: string;
+  games: number;
   wins: number;
   losses: number;
+  /** 0-100. */
+  winPct: number;
   /** Per game, final scores. */
   pointsFor: number;
   pointsAgainst: number;
 };
 
-export type TeamSplits = {
-  /** Home, Away. */
-  venue: TeamSplit[];
-  /** vs top 6, vs others (by the current table); empty without a table. */
-  opponent: TeamSplit[];
-};
+export type TeamSplitGroup = { id: string; title: string; rows: TeamSplit[] };
 
-function teamSplit(
-  key: string,
-  label: string,
-  games: ScheduledGame[],
-  teamCode: string,
-): TeamSplit[] {
+function teamSplit(key: string, label: string, games: PlayedGame[]): TeamSplit[] {
   if (games.length === 0) return [];
-  const sides = games.map((g) => teamSide(g, teamCode));
-  const sum = (f: (s: TeamGameSide) => number) => sides.reduce((n, s) => n + f(s), 0);
-  const wins = sides.filter((s) => s.won).length;
+  const { wins, losses } = record(games);
+  const per = (f: (g: PlayedGame) => number) =>
+    games.reduce((n, g) => n + f(g), 0) / games.length;
   return [
     {
       key,
       label,
+      games: games.length,
       wins,
-      losses: sides.length - wins,
-      pointsFor: sum((s) => s.teamScore) / sides.length,
-      pointsAgainst: sum((s) => s.opponentScore) / sides.length,
+      losses,
+      winPct: (wins / games.length) * 100,
+      pointsFor: per((g) => g.teamScore),
+      pointsAgainst: per((g) => g.opponentScore),
     },
   ];
 }
 
+/** Opponent bands by place in the current table. */
+const OPPONENT_BANDS: { key: string; label: string; from: number; to: number }[] = [
+  { key: "top", label: "vs 1–6", from: 1, to: 6 },
+  { key: "mid", label: "vs 7–10", from: 7, to: 10 },
+  { key: "low", label: "vs 11–20", from: 11, to: Infinity },
+];
+
 /**
- * The club's record and points per game at home and away, and against the
- * clubs now in the top `topClubs` of the table and the others. Played games
- * only; a side without games is left out.
+ * The club's record, win percentage and points per game (final scores) split
+ * by venue, opponent's place in the current table (`ranks`), margin (close:
+ * `CLOSE_MARGIN` or fewer, big: `BIG_MARGIN` or more), overtime, recent games
+ * and month. A split without games and a group without splits are left out;
+ * "Last 10" only when there are more than 5 games (else it repeats Last 5).
  */
 export function teamSplits(
   schedule: ScheduledGame[],
   teamCode: string,
-  topClubs: ReadonlySet<string> = new Set(),
-  topLabel = "vs top 6",
-): TeamSplits {
-  const played = schedule.filter(
-    (g) => g.played && (g.home.code === teamCode || g.away.code === teamCode),
-  );
-  const isHome = (g: ScheduledGame) => g.home.code === teamCode;
-  const vsTop = (g: ScheduledGame) => topClubs.has(teamSide(g, teamCode).opponent.code);
-  return {
-    venue: [
-      ...teamSplit("home", "Home", played.filter(isHome), teamCode),
-      ...teamSplit(
-        "away",
-        "Away",
-        played.filter((g) => !isHome(g)),
-        teamCode,
-      ),
-    ],
-    opponent:
-      topClubs.size === 0
-        ? []
-        : [
-            ...teamSplit("top", topLabel, played.filter(vsTop), teamCode),
-            ...teamSplit(
-              "others",
-              "vs others",
-              played.filter((g) => !vsTop(g)),
-              teamCode,
+  ranks: ReadonlyMap<string, number> = new Map(),
+): TeamSplitGroup[] {
+  const played = playedGames(schedule, teamCode);
+  const months = new Map<string, PlayedGame[]>();
+  for (const g of played) {
+    const key = dayKey(g.game.date).slice(0, 7);
+    months.set(key, [...(months.get(key) ?? []), g]);
+  }
+  const rankOf = (g: PlayedGame) => ranks.get(g.opponent.code);
+
+  const groups: TeamSplitGroup[] = [
+    {
+      id: "venue",
+      title: "Venue",
+      rows: [
+        ...teamSplit(
+          "home",
+          "Home",
+          played.filter((g) => g.isHome),
+        ),
+        ...teamSplit(
+          "away",
+          "Away",
+          played.filter((g) => !g.isHome),
+        ),
+      ],
+    },
+    {
+      id: "opponent",
+      title: "Opponent",
+      rows:
+        ranks.size === 0
+          ? []
+          : OPPONENT_BANDS.flatMap((b) =>
+              teamSplit(
+                b.key,
+                b.label,
+                played.filter((g) => {
+                  const r = rankOf(g);
+                  return r != null && r >= b.from && r <= b.to;
+                }),
+              ),
             ),
-          ],
-  };
+    },
+    {
+      id: "margin",
+      title: "Margin",
+      rows: [
+        ...teamSplit("close", `Close (≤${CLOSE_MARGIN})`, played.filter(isClose)),
+        ...teamSplit("big", `Big (≥${BIG_MARGIN})`, played.filter(isBig)),
+      ],
+    },
+    {
+      id: "overtime",
+      title: "Overtime",
+      rows: teamSplit(
+        "overtime",
+        "Overtime",
+        played.filter((g) => g.game.overtime),
+      ),
+    },
+    {
+      id: "recent",
+      title: "Recent",
+      rows: [
+        ...teamSplit("last5", "Last 5", played.slice(-5)),
+        ...(played.length > 5 ? teamSplit("last10", "Last 10", played.slice(-10)) : []),
+      ],
+    },
+    {
+      id: "month",
+      title: "Month",
+      rows: [...months].flatMap(([key, list]) => teamSplit(key, monthLabel(key), list)),
+    },
+  ];
+  return groups.filter((g) => g.rows.length > 0);
 }

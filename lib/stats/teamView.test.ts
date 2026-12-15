@@ -11,7 +11,10 @@ import {
   groupGamesByMonth,
   rankBar,
   rankClubs,
+  recentMargins,
   rosterByPosition,
+  standingsWindow,
+  teamRecords,
   teamSide,
   teamSplits,
   teamStatSections,
@@ -356,43 +359,199 @@ describe("teamStatSections", () => {
 });
 
 describe("teamSplits", () => {
+  // PAR's games, oldest first; margins from PAR's side in the comments.
   const schedule = [
-    game({ gameCode: 1, home: "PAR", away: "RED", homeScore: 90, awayScore: 80 }),
-    game({ gameCode: 2, home: "MAD", away: "PAR", homeScore: 85, awayScore: 75 }),
-    game({ gameCode: 3, home: "PAR", away: "MAD", homeScore: 70, awayScore: 72 }),
-    game({ gameCode: 4, home: "PAR", away: "ZAL", played: false }),
-    game({ gameCode: 5, home: "RED", away: "MAD" }),
+    game({
+      gameCode: 1,
+      home: "PAR",
+      away: "RED",
+      homeScore: 90,
+      awayScore: 85,
+      date: "2026-10-01T18:00:00.000Z",
+    }), // +5, close
+    game({
+      gameCode: 2,
+      home: "MAD",
+      away: "PAR",
+      homeScore: 86,
+      awayScore: 80,
+      date: "2026-10-08T18:00:00.000Z",
+    }), // -6
+    game({
+      gameCode: 3,
+      home: "PAR",
+      away: "MAD",
+      homeScore: 70,
+      awayScore: 85,
+      date: "2026-11-02T18:00:00.000Z",
+    }), // -15, big
+    game({
+      gameCode: 4,
+      home: "ZAL",
+      away: "PAR",
+      homeScore: 70,
+      awayScore: 84,
+      date: "2026-11-09T18:00:00.000Z",
+      overtime: true,
+    }), // +14
+    game({ gameCode: 5, home: "PAR", away: "ZAL", played: false }),
+    game({ gameCode: 6, home: "RED", away: "MAD" }),
   ];
+  const ranks = new Map([
+    ["MAD", 2],
+    ["RED", 8],
+    ["ZAL", 15],
+  ]);
+  const groups = teamSplits(schedule, "PAR", ranks);
+  const group = (id: string) => groups.find((g) => g.id === id)?.rows ?? [];
+  const row = (id: string, key: string) => group(id).find((r) => r.key === key);
 
-  it("splits by venue and by opponent, per game", () => {
-    const splits = teamSplits(schedule, "PAR", new Set(["MAD"]));
-    expect(splits.venue).toEqual([
+  it("splits by venue with win percentage and points per game", () => {
+    expect(group("venue")).toEqual([
       {
         key: "home",
         label: "Home",
+        games: 2,
         wins: 1,
         losses: 1,
+        winPct: 50,
         pointsFor: 80,
-        pointsAgainst: 76,
+        pointsAgainst: 85,
       },
       {
         key: "away",
         label: "Away",
-        wins: 0,
+        games: 2,
+        wins: 1,
         losses: 1,
-        pointsFor: 75,
-        pointsAgainst: 85,
+        winPct: 50,
+        pointsFor: 82,
+        pointsAgainst: 78,
       },
-    ]);
-    expect(splits.opponent.map((s) => [s.key, s.wins, s.losses])).toEqual([
-      ["top", 0, 2],
-      ["others", 1, 0],
     ]);
   });
 
-  it("leaves out a side without games and the opponent split without a table", () => {
-    const splits = teamSplits([schedule[0]], "PAR");
-    expect(splits.venue.map((s) => s.key)).toEqual(["home"]);
-    expect(splits.opponent).toEqual([]);
+  it("splits by the opponent's place in the table", () => {
+    expect(group("opponent").map((r) => [r.label, r.wins, r.losses])).toEqual([
+      ["vs 1–6", 0, 2],
+      ["vs 7–10", 1, 0],
+      ["vs 11–20", 1, 0],
+    ]);
+  });
+
+  it("counts exactly 5 points as close and exactly 15 as big, 6 and 14 as neither", () => {
+    expect(row("margin", "close")).toMatchObject({ games: 1, wins: 1 });
+    expect(row("margin", "big")).toMatchObject({ games: 1, losses: 1 });
+  });
+
+  it("has overtime, recent and month groups", () => {
+    expect(row("overtime", "overtime")).toMatchObject({ games: 1, wins: 1 });
+    expect(group("recent").map((r) => r.key)).toEqual(["last5"]);
+    expect(group("month").map((r) => [r.label, r.games])).toEqual([
+      ["October 2026", 2],
+      ["November 2026", 2],
+    ]);
+  });
+
+  it("leaves out empty groups: no table, no overtime, no big margin", () => {
+    const ids = teamSplits([schedule[0]], "PAR").map((g) => g.id);
+    expect(ids).toEqual(["venue", "margin", "recent", "month"]);
+    expect(teamSplits([], "PAR")).toEqual([]);
+  });
+
+  it("adds Last 10 only with more than five games", () => {
+    const many = Array.from({ length: 7 }, (_, i) =>
+      game({
+        gameCode: 10 + i,
+        home: "PAR",
+        away: "RED",
+        date: `2026-10-1${i}T18:00:00.000Z`,
+      }),
+    );
+    const recent = teamSplits(many, "PAR").find((g) => g.id === "recent")!.rows;
+    expect(recent.map((r) => [r.key, r.games])).toEqual([
+      ["last5", 5],
+      ["last10", 7],
+    ]);
+  });
+});
+
+describe("teamRecords / recentMargins", () => {
+  const schedule = [
+    game({
+      gameCode: 1,
+      home: "PAR",
+      away: "RED",
+      homeScore: 80,
+      awayScore: 70,
+      date: "2026-10-01T18:00:00.000Z",
+    }),
+    game({
+      gameCode: 2,
+      home: "RED",
+      away: "PAR",
+      homeScore: 80,
+      awayScore: 77,
+      date: "2026-10-02T18:00:00.000Z",
+    }),
+    game({
+      gameCode: 3,
+      home: "PAR",
+      away: "MAD",
+      homeScore: 70,
+      awayScore: 75,
+      date: "2026-10-03T18:00:00.000Z",
+    }),
+    game({
+      gameCode: 4,
+      home: "MAD",
+      away: "PAR",
+      played: false,
+      date: "2026-10-04T18:00:00.000Z",
+    }),
+  ];
+
+  it("gives home, away, last 10, the current streak and close games", () => {
+    expect(teamRecords(schedule, "PAR")).toEqual({
+      home: { wins: 1, losses: 1 },
+      away: { wins: 0, losses: 1 },
+      lastTen: { wins: 1, losses: 2 },
+      streak: { result: "L", count: 2 },
+      close: { wins: 0, losses: 2 },
+    });
+  });
+
+  it("has no streak before the first game", () => {
+    expect(teamRecords([], "PAR").streak).toBeNull();
+  });
+
+  it("lists the last games oldest first with the margin from the club's side", () => {
+    expect(
+      recentMargins(schedule, "PAR", 2).map((g) => [g.game.gameCode, g.margin]),
+    ).toEqual([
+      [2, -3],
+      [3, -5],
+    ]);
+  });
+});
+
+describe("standingsWindow", () => {
+  const rows = ["A", "B", "C", "D", "E", "F", "G"].map((code) => ({ team: { code } }));
+  const codes = (w: { rows: { team: { code: string } }[] }) =>
+    w.rows.map((r) => r.team.code);
+
+  it("takes two places above and below", () => {
+    const w = standingsWindow(rows, "D");
+    expect([w.offset, codes(w)]).toEqual([1, ["B", "C", "D", "E", "F"]]);
+  });
+
+  it("shifts at the top and the bottom to keep five rows", () => {
+    expect(codes(standingsWindow(rows, "A"))).toEqual(["A", "B", "C", "D", "E"]);
+    const last = standingsWindow(rows, "G");
+    expect([last.offset, codes(last)]).toEqual([2, ["C", "D", "E", "F", "G"]]);
+  });
+
+  it("is empty for a club not in the table", () => {
+    expect(standingsWindow(rows, "X")).toEqual({ offset: 0, rows: [] });
   });
 });

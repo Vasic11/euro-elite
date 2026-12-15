@@ -6,14 +6,18 @@ import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { NextGame, ProfileCard } from "@/components/players/profile/Overview";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { formatStintDate } from "@/lib/stats/career";
+import type { StandingRow } from "@/lib/stats/standings";
 import type {
   ClubLeader,
   ClubTransfers,
+  PlayedGame,
+  TeamRecords,
   TeamStatLine,
   Transfer,
 } from "@/lib/stats/teamView";
 
 import { ClubRankBar, ClubRankLabel } from "./ClubRankBar";
+import { MarginChart, NextGames, RecordsStrip, StandingsSnippet } from "./OverviewCards";
 import { formatTeamStat } from "./statFormat";
 import { TeamGameRow } from "./TeamGameRow";
 
@@ -28,17 +32,23 @@ const SEASON_LABELS: Record<string, string> = {
 const LINK = "font-display text-base font-semibold text-accent-ink hover:underline";
 
 /**
- * The Overview tab. Phone: one column in reading order (next game, last
- * games, leaders, season, transfers). From `lg` two columns of about the same
- * height; the column wrappers are `contents` below it, so `order-*` decides.
+ * The Overview tab. Phone: one column in reading order (next game, records,
+ * last games, point difference, leaders, season, next 3, standings,
+ * transfers). From `lg` the records strip spans the page and two columns of
+ * about the same height follow; the column wrappers are `contents` below it,
+ * so `order-*` decides there.
  */
 export function TeamOverview({
   teamCode,
   nextGame,
   results,
+  upcoming,
   ranks,
+  records,
+  margins,
   leaders,
   season,
+  standings,
   transfers,
   playerCodes,
 }: {
@@ -46,10 +56,17 @@ export function TeamOverview({
   nextGame?: ScheduledGame;
   /** Played games, newest first. */
   results: ScheduledGame[];
+  /** Games to play, soonest first. */
+  upcoming: ScheduledGame[];
   ranks: Map<string, number>;
+  records: TeamRecords;
+  /** The last games with their margins, oldest first. */
+  margins: PlayedGame[];
   leaders: ClubLeader[];
   /** The General section per game: four lines with league ranks. */
   season: TeamStatLine[];
+  /** The table around the club. */
+  standings: { offset: number; rows: StandingRow[] };
   transfers: ClubTransfers;
   /** Players with a profile page (active somewhere): only they are links. */
   playerCodes: ReadonlySet<string>;
@@ -59,13 +76,19 @@ export function TeamOverview({
 
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
+      {nextGame && (
+        <div className="order-1 lg:hidden">
+          <NextGame game={nextGame} teamCode={teamCode} />
+        </div>
+      )}
+      {results.length > 0 && (
+        <div className="order-2 lg:order-first lg:col-span-12">
+          <RecordsStrip records={records} />
+        </div>
+      )}
+
       <div className="contents lg:col-span-7 lg:block lg:space-y-6">
-        {nextGame && (
-          <div className="order-1 lg:hidden">
-            <NextGame game={nextGame} teamCode={teamCode} />
-          </div>
-        )}
-        <div className="order-2">
+        <div className="order-3">
           <ProfileCard
             id="last-games-heading"
             title={recent.length ? `Last ${recent.length} games` : "Last games"}
@@ -91,17 +114,34 @@ export function TeamOverview({
             )}
           </ProfileCard>
         </div>
-        <div className="order-4">
-          <SeasonCard lines={season} />
+        {margins.length > 0 && (
+          <div className="order-4">
+            <MarginChart games={margins} />
+          </div>
+        )}
+        <div className="order-8">
+          <StandingsSnippet
+            rows={standings.rows}
+            offset={standings.offset}
+            teamCode={teamCode}
+          />
         </div>
       </div>
 
       <div className="contents lg:col-span-5 lg:block lg:space-y-6">
-        <div className="order-3">
+        <div className="order-5">
           <LeadersCard leaders={leaders} teamCode={teamCode} />
         </div>
+        <div className="order-6">
+          <SeasonCard lines={season} />
+        </div>
+        {upcoming.length > 0 && (
+          <div className="order-7">
+            <NextGames games={upcoming.slice(0, 3)} teamCode={teamCode} ranks={ranks} />
+          </div>
+        )}
         {hasTransfers && (
-          <div className="order-5">
+          <div className="order-9">
             <TransfersCard transfers={transfers} playerCodes={playerCodes} />
           </div>
         )}
@@ -166,7 +206,7 @@ function SeasonCard({ lines }: { lines: TeamStatLine[] }) {
         </GameTabLink>
       }
     >
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-5 sm:max-lg:grid-cols-4">
         {lines.map((line, i) => (
           <div key={line.key} className="flex flex-col-reverse gap-1.5">
             <ClubRankBar rank={line.rank} />

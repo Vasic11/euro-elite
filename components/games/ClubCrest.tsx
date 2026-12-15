@@ -26,8 +26,9 @@ const PLATE = 1.12;
  *
  * Decorative by default (the club's name is next to it); `labelled` gives it
  * the club's name as alt text. Nothing when the club has no crest. Crests on
- * a club-color panel (player photo panel, team card and header) do not use
- * this: there the plate would sit on the club color, not on the theme.
+ * a club-color panel (player photo panel, team card) do not use this: there
+ * the plate would sit on the club color, not on the theme. The club page
+ * header does, for the same scale and focus fixes at a large size.
  */
 export function ClubCrest({
   team,
