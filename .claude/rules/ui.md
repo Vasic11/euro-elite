@@ -36,6 +36,7 @@ Use tokens, never raw hex in components: `canvas`, `paper`, `panel`, `line`,
 `ink`, `ink-muted`, `ink-faint`, `accent` (EuroLeague #ff8a3d, for surfaces
 and lines), `accent-ink` (orange **text**: #c4530f on light, AA contrast),
 `accent-hover`, `on-accent` (text on an orange surface, never `text-ink`),
+`zone-playoffs` (green, places 1-6) and `zone-playin` (blue, 7-10) for table zones,
 `accent-soft`, `win`, `loss`; prepared but unused: `eurocup`,
 `rating-low/mid/good/top`. Each token is a raw variable (`--bg`, `--card`,
 `--text`...) switched per theme in `globals.css` and mapped with

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { GameRow } from "@/components/games/GameRow";
-import { StandingsTable } from "@/components/standings/StandingsTable";
+import { MatchList } from "@/components/games/MatchList";
+import { StandingsBoard } from "@/components/standings/StandingsBoard";
 import { StatsShell } from "@/components/stats/StatsShell";
-import { getNextRound, getStandings } from "@/lib/data/standings";
+import { getNextRound, getStandings, getVenueStandings } from "@/lib/data/standings";
 import { rankMap } from "@/lib/stats/standings";
 
 export const metadata: Metadata = {
@@ -12,8 +12,12 @@ export const metadata: Metadata = {
 };
 
 export default async function StandingsPage() {
-  const [standings, next] = await Promise.all([getStandings(), getNextRound()]);
-  const ranks = rankMap(standings);
+  const [standings, home, away, next] = await Promise.all([
+    getStandings(),
+    getVenueStandings("home"),
+    getVenueStandings("away"),
+    getNextRound(),
+  ]);
 
   return (
     <StatsShell
@@ -22,18 +26,14 @@ export default async function StandingsPage() {
       description="Ordered by wins. Ties go to head-to-head once the tied clubs have played all their games against each other, otherwise to point difference. Overtime points don't count, as in the official table."
     >
       <div className="space-y-12">
-        <StandingsTable rows={standings} />
+        <StandingsBoard all={standings} home={home} away={away} />
 
         {next.length > 0 && (
-          <section className="space-y-4">
+          <section className="max-w-2xl space-y-4">
             <h2 className="font-display text-3xl font-extrabold uppercase">
               Round {next[0].round}
             </h2>
-            <ul className="space-y-2">
-              {next.map((g) => (
-                <GameRow key={g.gameCode} game={g} ranks={ranks} />
-              ))}
-            </ul>
+            <MatchList games={next} groupByDay ranks={rankMap(standings)} />
           </section>
         )}
       </div>

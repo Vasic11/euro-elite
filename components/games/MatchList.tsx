@@ -14,12 +14,15 @@ export function MatchList({
   groupByDay: grouped = false,
   showDate = false,
   highlight,
+  ranks,
   empty = "No games.",
 }: {
   games: ScheduledGame[];
   groupByDay?: boolean;
   showDate?: boolean;
   highlight?: string;
+  /** Place in the table by club code, shown after each name. */
+  ranks?: Map<string, number>;
   empty?: string;
 }) {
   if (games.length === 0) return <p className="text-ink-muted">{empty}</p>;
@@ -27,7 +30,7 @@ export function MatchList({
   const rows = (list: ScheduledGame[]) =>
     list.map((game) => (
       <li key={game.gameCode}>
-        <MatchRow game={game} showDate={showDate} highlight={highlight} />
+        <MatchRow game={game} showDate={showDate} highlight={highlight} ranks={ranks} />
       </li>
     ));
 

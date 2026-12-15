@@ -196,7 +196,7 @@ export function HeadToHeadSummary({ game, h2h }: { game: GameDetail; h2h: H2H })
 }
 
 /**
- * One meeting, the result shown as in the schedule (`GameRow`): crest and
+ * One meeting: crest and
  * name on both sides (home left), the score in two boxes. Season, phase and
  * date small, in the same row on desktop and under the result below `lg`.
  * Club codes instead of names on phones, so no row scrolls sideways. A link

@@ -13,17 +13,21 @@ import { ClubCrest } from "./ClubCrest";
  * bold, the loser muted. The whole row is one link to the game page.
  *
  * `showDate` puts the day above the time, for lists without day headers (the
- * home page round card, one club's season).
+ * home page round card, one club's season). `ranks` adds each club's place in
+ * the table after its name ("Paris (8)").
  */
 export function MatchRow({
   game,
   showDate = false,
   highlight,
+  ranks,
 }: {
   game: ScheduledGame;
   showDate?: boolean;
   /** Code of the club the list is about: its name is bold. */
   highlight?: string;
+  /** Place in the table by club code. */
+  ranks?: Map<string, number>;
 }) {
   const { played, homeScore, awayScore } = game;
   const label = played
@@ -48,12 +52,14 @@ export function MatchRow({
           score={played ? homeScore : null}
           result={played ? (homeScore > awayScore ? "won" : "lost") : null}
           highlight={game.home.code === highlight}
+          rank={ranks?.get(game.home.code)}
         />
         <Side
           team={game.away}
           score={played ? awayScore : null}
           result={played ? (awayScore > homeScore ? "won" : "lost") : null}
           highlight={game.away.code === highlight}
+          rank={ranks?.get(game.away.code)}
         />
       </span>
     </Link>
@@ -65,11 +71,13 @@ function Side({
   score,
   result,
   highlight,
+  rank,
 }: {
   team: TeamSummary;
   score: number | null;
   result: "won" | "lost" | null;
   highlight: boolean;
+  rank?: number;
 }) {
   const weight = result === "won" ? "font-bold" : "font-medium";
   return (
@@ -85,6 +93,11 @@ function Side({
         }`}
       >
         {team.shortName}
+        {rank != null && (
+          <span className="ml-1.5 text-sm font-normal text-ink-faint tabular-nums">
+            ({rank})
+          </span>
+        )}
       </span>
       {score != null && (
         <span
