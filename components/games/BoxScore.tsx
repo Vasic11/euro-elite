@@ -68,7 +68,7 @@ export function BoxScore({
             href={`/teams/${team.code.toLowerCase()}`}
             className="hover:text-accent-ink"
           >
-            {team.name}
+            {team.shortName}
           </Link>
         </h2>
       </div>

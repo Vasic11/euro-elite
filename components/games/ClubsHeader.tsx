@@ -42,8 +42,7 @@ function Club({ team, align }: { team: TeamSummary; align: "left" | "right" }) {
           {align === "left" ? "Home" : "Away"}
         </span>
         <span className="block font-display text-lg leading-tight font-extrabold uppercase @lg:text-2xl">
-          <span className="@2xl:hidden">{team.shortName}</span>
-          <span className="hidden @2xl:inline">{team.name}</span>
+          {team.shortName}
         </span>
       </span>
     </div>

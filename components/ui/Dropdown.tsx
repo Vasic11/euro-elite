@@ -77,7 +77,7 @@ export function Dropdown<T extends string>({
             style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
             role="listbox"
             aria-label={label}
-            className={`absolute top-full z-50 mt-1.5 max-h-72 w-56 overflow-y-auto rounded-2xl border border-line bg-paper p-1.5 shadow-xl ${
+            className={`absolute top-full z-50 mt-1.5 max-h-72 w-56 scrollbar-thin overflow-y-auto overscroll-contain rounded-2xl border border-line bg-paper p-1.5 shadow-xl ${
               align === "right" ? "right-0" : "left-0"
             }`}
           >

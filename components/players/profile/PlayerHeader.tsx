@@ -58,8 +58,7 @@ export function PlayerHeader({ player }: { player: Player }) {
               href={`/teams/${player.team.code.toLowerCase()}`}
               className="min-w-0 truncate hover:text-accent-ink hover:underline"
             >
-              <span className="lg:hidden">{player.team.shortName}</span>
-              <span className="hidden lg:inline">{player.team.name}</span>
+              {player.team.shortName}
             </Link>
           </p>
         </div>

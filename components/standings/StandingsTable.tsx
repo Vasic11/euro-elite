@@ -235,7 +235,7 @@ export function StandingsTable({
                       )}
                       <Link
                         href={`/teams/${row.team.code.toLowerCase()}`}
-                        title={compact ? row.team.name : undefined}
+                        title={row.team.shortName}
                         className={`flex min-w-0 items-center hover:text-accent-ink ${
                           compact ? "gap-1.5" : "gap-2"
                         } ${isHighlighted ? "font-bold" : "font-semibold"}`}
@@ -247,15 +247,7 @@ export function StandingsTable({
                           // shrinks the form marks, so every short name fits uncut
                           className={compact ? "size-5 max-[359px]:hidden" : "size-6"}
                         />
-                        {/* Full name on a wide screen, short in the compact table and on a phone */}
-                        {compact ? (
-                          <span className="min-w-0 truncate">{row.team.shortName}</span>
-                        ) : (
-                          <>
-                            <span className="hidden lg:inline">{row.team.name}</span>
-                            <span className="lg:hidden">{row.team.shortName}</span>
-                          </>
-                        )}
+                        <span className="min-w-0 truncate">{row.team.shortName}</span>
                       </Link>
                     </span>
                   </th>

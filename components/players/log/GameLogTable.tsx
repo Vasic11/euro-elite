@@ -34,16 +34,11 @@ export const gameLabel = (g: PlayerGameLine) =>
   } ${g.opponent.shortName}: game details`;
 
 /**
- * The club's name as in the standings: short below `lg`, full from it; cut
+ * The club's short name, as in the standings (no sponsor); cut
  * with "…" only when it really does not fit.
  */
 export function ClubName({ team }: { team: TeamSummary }) {
-  return (
-    <>
-      <span className="min-w-0 truncate lg:hidden">{team.shortName}</span>
-      <span className="hidden min-w-0 truncate lg:inline">{team.name}</span>
-    </>
-  );
+  return <span className="min-w-0 truncate">{team.shortName}</span>;
 }
 
 /** W/L and the score: never cut, never wrapped. */

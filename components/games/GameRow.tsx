@@ -90,9 +90,7 @@ function TeamCell({
     >
       <ClubCrest team={team} />
       <span className={`min-w-0 leading-tight ${bold ? "font-bold" : "font-medium"}`}>
-        {/* Puno ime na širem ekranu, kratko na telefonu */}
-        <span className="hidden sm:inline">{team.name}</span>
-        <span className="sm:hidden">{team.shortName}</span>
+        {team.shortName}
         {rank != null && (
           <span className="ml-1.5 text-sm font-normal text-ink-faint">({rank})</span>
         )}
