@@ -76,10 +76,13 @@ preimenovanje u istom PR-u).
 app/                          rute (svaki folder = URL)
   page.tsx                    /                 naslovna: kolo (poslednje/sledeće), Player of the round,
                                                 MVP trka (mesec/sezona), skraćena tabela, lideri sezone
-  stats/page.tsx              /stats            čvorište statistike (Players, Teams, Standings, MVP race)
+  stats/page.tsx              /stats            Leaders: top 10 po kategoriji (Per game / Totals), link na Players
+                                                sortirano po toj koloni; Stats sekcija = /stats, /players, /teams,
+                                                /standings, /mvp, svaka strana u StatsShell-u
   fantasy/page.tsx            /fantasy          "Coming soon"
   more/page.tsx               /more             tema, o projektu, izvor podataka, napomena
-  players/page.tsx            /players          svi igrači + filteri
+  players/page.tsx            /players          tabela svih igrača: pretraga, filteri, Per game / Totals / Per 36,
+                                                sort po koloni (?sort=pts&dir=asc&mode=totals, čita se u browseru)
   players/[code]/page.tsx     /players/:code    profil igrača: tabovi Overview / Game log / Stats / Info
                                                 (#log, #stats, #info u URL-u), svi paneli u istoj statičnoj stranici
   games/page.tsx              /games            tekuće kolo (poslednje završeno, ili sledeće kad počne)
@@ -88,7 +91,7 @@ app/                          rute (svaki folder = URL)
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
   games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Statistics / H2H
                                                 (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H
-  teams/page.tsx              /teams            svi klubovi
+  teams/page.tsx              /teams            tabela svih klubova (W-L, poeni, šut, skokovi...), red vodi na klub
   teams/[code]/page.tsx       /teams/zal        klub: tabovi Overview / Roster / Games / Stats / Standings
                                                 (#roster, #games, #stats, #standings); stare podrute
                                                 /results, /schedule, /standings su 308 redirect (next.config.ts)
@@ -106,7 +109,7 @@ components/
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
   mvp/                        MvpList (rang lista, jedan red = jedan link), MvpView, RaceNotes
-  players/                    PlayerCard, PlayerPanel (foto-ploča), PlayerExplorer, PlayerImage,
+  players/                    PlayerTable (/players), PlayerPanel (foto-ploča), PlayerImage, links.ts (playerHref),
                               CareerTimeline (klubovi ove sezone)
   players/profile/            PlayerHeader, Overview (Season sa rangom, Last game, Last 5, PIR kroz sezonu, Shooting)
   players/form/               FormSection (Last 3/5/10, stubići su linkovi), PirChart (linija, tačka = utakmica)
@@ -125,17 +128,20 @@ components/
                               TeamStatistics
   games/overview/             PreviewOverview (pre utakmice), FinalOverview (posle: BestOnTeam, TeamComparison,
                               StandingsCard, GameLeaders), HeadToHead, MatchInfo
-  teams/                      TeamCard (/teams), TeamHeader, TeamOverview (Next game, Last 5, Team leaders,
+  teams/                      TeamTable (/teams), TeamHeader, TeamOverview (Next game, Last 5, Team leaders,
                               Season sa rangom, Transfers), RosterTab (samo za ovaj klub; od xl StatTable, ispod
                               BoxGroupTable; Left the club), GamesTab (Results / Upcoming po mesecima, TeamGameRow),
                               TeamStatsTab (rang "#7 / 20" + traka, Splits), ClubRankBar
+  stats/                      StatsShell (bočni meni od lg + StatsTabs na telefonu), DataTable (sortirana tabela:
+                              "scroll" sa grupnim naslovima i sticky kolonom, "fit" = grupa kolona na telefonu),
+                              LeadersBoard, useQueryParams (stanje tabele u URL-u)
   ui/                         opšte komponente: Dropdown, Segmented, SegmentedNav (Segmented od linkova), StatTile, CountUp
 
 lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
   games.ts                    getPlayerGameLog(): utakmice igrača
   gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša)
-  home.ts                     getHomeRounds(), getPlayerOfTheRound() (postojeći game-v3 unosi poslednjeg kola)
+  home.ts                     getHomeRounds(), getPlayerOfTheRound() (postojeći game-v4 unosi poslednjeg kola)
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getNextRound(), getTeamGames()
   rounds.ts                   kola, dani i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
@@ -205,13 +211,13 @@ Zvanični EuroLeague API (`api-live.euroleague.net`). Sajt ga ne čita direktno:
 
 Stranice čitaju bazu. Cela sezona (klubovi, rosteri, raspored, zbirovi po igraču i
 klubu izračunati u SQL-u, sastavi timova na poslednjoj utakmici) se čita u jedan
-zapis keša (`lib/db/queries.ts`, ključ `season-db-v9`, tag `"db"`), pa ~650 stranica ne šalje svaka svoje
+zapis keša (`lib/db/queries.ts`, ključ `season-db-v10`, tag `"db"`), pa ~650 stranica ne šalje svaka svoje
 upite. Zapis je sačuvan kompaktno (`lib/data/seasonCache.ts`: klubovi po šifri, duge liste kao
 tabele, ~160 KB umesto ~513 KB), jer Vercel svako čitanje keša naplaćuje u jedinicama od 8 KB,
 a svaki render stranice ga čita; `getSeason` ga vraća u pun oblik. Sirove box linije nisu u tom zapisu (Next ne kešira zapis veći od 2 MB);
 forma, game log i tabele statistike čitaju mali zapis po igraču
 (`getPlayerGamesFromDb`), a stranica utakmice mali zapis po utakmici
-(`getGameFromDb`, ~10 KB, ključ `game-v3`: uz box score i dvorana,
+(`getGameFromDb`, ~10 KB, ključ `game-v4`: uz box score i dvorana,
 gledaoci, kapacitet i sudije za sekciju "Match information"). MVP trka čita jedan
 mali zapis (`getMvpFromDb`, ključ `mvp-v1`, ~60 KB posle 14 kola): zbirovi po
 igraču, klubu i MVP mesecu iz jednog SQL upita, samo regularni deo. Zapisi nemaju vremenski istek: osvežavaju se **samo** kad

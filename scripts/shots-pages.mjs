@@ -21,6 +21,8 @@ export const PAGES = [
   { name: "game-144-box", path: "/games/144", hash: "box" },
   { name: "game-144-stats", path: "/games/144", hash: "stats" },
   { name: "players", path: "/players" },
+  // Opened from Leaders: sorted by points, season totals.
+  { name: "players-pts-totals", path: "/players?sort=pts&mode=totals" },
   { name: "player-012597", path: "/players/012597" },
   { name: "player-012597-log", path: "/players/012597", hash: "log" },
   { name: "player-012597-stats", path: "/players/012597", hash: "stats" },

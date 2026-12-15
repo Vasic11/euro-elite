@@ -67,7 +67,7 @@ export function CareerTimeline({
                   href={`/teams/${stint.club.code.toLowerCase()}`}
                   className="font-display text-lg leading-tight font-bold hover:text-accent-ink hover:underline"
                 >
-                  {stint.club.name}
+                  {stint.club.shortName}
                 </Link>
                 {stint.current && career.length > 1 && (
                   <span className="rounded bg-accent-soft px-1.5 py-0.5 font-display text-sm leading-none font-bold text-accent-ink">

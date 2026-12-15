@@ -162,8 +162,7 @@ function Club({
       />
       {/* Short name below lg, full name from lg, as in the standings table */}
       <span className="line-clamp-2 font-display text-[15px] leading-tight font-bold break-words uppercase group-hover:text-accent-ink sm:text-xl lg:text-2xl">
-        <span className="lg:hidden">{team.shortName}</span>
-        <span className="hidden lg:inline">{team.name}</span>
+        {team.shortName}
       </span>
       {standing && (
         <span className="text-xs text-ink-muted tabular-nums sm:text-sm">

@@ -6,9 +6,14 @@
  * side by side at the same size (Dec 2026).
  */
 export const CREST_SCALE: Record<string, number> = {
-  MIL: 1.45, // see CREST_FOCUS
-  PAN: 1.2, // small clover, the name under it
-  ULK: 1.12, // narrow (55 % of the width)
+  // With a CREST_FOCUS entry: the mark's height × scale is the share of the
+  // box it fills, and the scale is large enough that the cut-off text never
+  // peeks in at the box edge.
+  MIL: 1.45, // round mark 48 % → 70 %
+  PAN: 1.4, // ball and stars 59 % → 83 %, "PANATHINAIKOS BC AKTOR" under it
+  ULK: 1.25, // stars and badge 70 % → 87 %, "tarfin" under it
+  BAR: 1.3, // shield 61 % → 80 %, "BARÇA" under it
+  BAS: 1.27, // shield 75 % → 96 % (like Real Madrid's), "KOSNER" above it
   ASV: 1.12, // narrow (41 % of the width)
   BES: 1.1, // narrow (57 % of the width)
 };
@@ -29,6 +34,12 @@ export function crestScale(code: string): number {
  */
 export const CREST_FOCUS: Record<string, number> = {
   MIL: 0.28,
+  // Measured the same way (Dec 2026): sponsor or club text in the image made
+  // these look smaller than the rest at the same box size.
+  PAN: 0.391,
+  ULK: 0.357,
+  BAR: 0.307,
+  BAS: 0.616,
 };
 
 /** CSS transform for a crest image, or undefined when it needs none. */

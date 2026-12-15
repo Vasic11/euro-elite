@@ -110,16 +110,6 @@ export function StatsMenu({
             );
           })}
         </ul>
-        <div className="mt-1.5 border-t border-line pt-1.5">
-          <Link
-            href="/stats"
-            aria-current={pathname === "/stats" ? "page" : undefined}
-            onClick={() => setOpen(false)}
-            className="block rounded-md px-3 py-2 text-sm font-semibold text-accent-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            All stats
-          </Link>
-        </div>
       </div>
     </div>
   );

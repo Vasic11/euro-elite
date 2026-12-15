@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SECTIONS, activeSection, matchesPrefix } from "./nav";
+import { SECTIONS, STATS_LINKS, activeSection, matchesPrefix } from "./nav";
 
 const section = (path: string) => {
   const i = activeSection(path);
@@ -33,6 +33,14 @@ describe("activeSection", () => {
     ]) {
       expect(section(path)).toBe("stats");
     }
+  });
+
+  it("marks Stats on every page of its menu, with or without a query", () => {
+    for (const link of STATS_LINKS) {
+      expect(section(link.href)).toBe("stats");
+    }
+    // usePathname never carries the query, but the table links do
+    expect(section(new URL("/players?sort=pts", "http://x").pathname)).toBe("stats");
   });
 
   it("knows the new pages", () => {

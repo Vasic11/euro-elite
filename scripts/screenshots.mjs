@@ -210,6 +210,12 @@ async function capture(context, entry, file, defaultDay) {
       );
     }
 
+    // Inside cards: a table cell whose content is wider than the cell (a
+    // number running into the next column, a cut header). The page itself
+    // does not widen, so findOverflow would miss it.
+    const cells = await page.evaluate(findCellOverflow);
+    for (const cell of cells) problems.push(`cell overflow: ${cell}`);
+
     const broken = await page.evaluate(() =>
       [...document.images]
         .filter((img) => img.complete && img.naturalWidth === 0 && img.currentSrc)
@@ -243,6 +249,37 @@ async function loadLazyImages(page) {
     ]);
     window.scrollTo(0, 0);
   });
+}
+
+/**
+ * Runs in the page: table cells whose content sticks out of the cell, up to
+ * 5. Skipped: tables inside a sideways scroller (they scroll by design),
+ * hidden cells, and text cut on purpose with "…" (text-overflow: ellipsis
+ * clips inside its own box, so it never widens the cell).
+ */
+function findCellOverflow() {
+  const scrolls = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX === "auto") return true;
+    }
+    return false;
+  };
+  const out = [];
+  for (const table of document.querySelectorAll("table")) {
+    if (!table.offsetParent || scrolls(table)) continue;
+    for (const cell of table.querySelectorAll("th, td")) {
+      if (!cell.offsetParent) continue;
+      const over = cell.scrollWidth - cell.clientWidth;
+      if (over > 1) {
+        const text = cell.textContent.trim().replace(/\s+/g, " ").slice(0, 24);
+        out.push(
+          `"${text}" +${over}px in "${table.caption?.textContent.trim().slice(0, 40) ?? "table"}"`,
+        );
+      }
+      if (out.length >= 5) return out;
+    }
+  }
+  return out;
 }
 
 /**

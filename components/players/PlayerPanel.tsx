@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import { clubColor } from "@/lib/euroleague/clubColors";
+import { crestTransform } from "@/lib/euroleague/crests";
 import type { Player } from "@/lib/euroleague/types";
 
 import { PlayerImage } from "./PlayerImage";
@@ -65,6 +66,9 @@ export function PlayerPanel({
               ? "-top-8 -right-12 h-[380px] w-[380px]"
               : "-top-4 -right-8 h-[180px] w-[180px]"
           }`}
+          // The same optical size and focus as every other crest (Milano's
+          // small mark over a wide wordmark); the panel clips the rest
+          style={{ transform: crestTransform(player.team.code) }}
         />
       )}
 

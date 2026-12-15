@@ -117,7 +117,7 @@ only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 Vercel Runtime Cache writes.
 
 Data flow: API → sync → Neon → `lib/db/queries.ts` (`getCompactSeasonFromDb`:
-the whole season as ONE `unstable_cache` entry, key `season-db-v9`, tag `"db"`,
+the whole season as ONE `unstable_cache` entry, key `season-db-v10`, tag `"db"`,
 with per-player/club totals summed in SQL instead of raw box lines (every box
 score column, for the club page), stored
 compact (`lib/data/seasonCache.ts`: clubs by code, long lists as tables,
@@ -131,7 +131,7 @@ shows `BackIcon` (`back` prop) and hides the floating Back pill via `data-tabs-s
 the Overview's "Next game" comes from the season schedule, no extra read; the
 Form card is colored by trend and its window adds DNP columns from
 `roundSlots` via `formColumns`); the game page reads one ~10 KB entry per game,
-`getGameFromDb` (key `game-v3`: also arena capacity and referees from
+`getGameFromDb` (key `game-v4`: also arena capacity and referees from
 `games.venue_capacity` / `games.referees`, shown in "Match information"), after checking the code exists in the season schedule so a
 made-up URL never writes a cache entry; the game center tabs (played:
 Overview, Box score, Statistics, H2H; scheduled: Preview, H2H) are one
@@ -153,7 +153,15 @@ redirects in `next.config.ts`, display math in `lib/stats/teamView.ts`)
 and `/games/team/[code]` have `dynamicParams = false`, so an unknown club is a
 404 without reading anything) → `lib/data/*`
 (`assemble.ts` builds `Player`/`Team` with `lib/stats`) → server page → client
-components only where state/animation is needed. Components never use raw API
+components only where state/animation is needed. The Stats section (`/stats`
+Leaders, `/players`, `/teams`, `/standings`, `/mvp`) reads only the season
+entry (MVP also `mvp-v1`); each page wraps itself in `StatsShell` (no shared
+layout: `/players/[code]` and `/teams/[code]` must not get the menu). The
+Players and Teams tables are `components/stats/DataTable` with columns from
+`lib/stats/tableColumns.ts`; player seasons are summed over clubs
+(`playersTableView.ts`) and sent to the browser packed as number lists; sort
+and mode of `/players` live in the query, read in the browser
+(`useQueryParams`), so the page stays static. Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Preview builds
 prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months

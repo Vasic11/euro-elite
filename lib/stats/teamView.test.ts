@@ -18,6 +18,7 @@ import {
   teamSide,
   teamSplits,
   teamStatSections,
+  teamTableLines,
   type TransferStint,
 } from "./teamView";
 
@@ -355,6 +356,51 @@ describe("teamStatSections", () => {
     expect(
       empty.flatMap((s) => s.lines).every((l) => l.value === null && l.rank === null),
     ).toBe(true);
+  });
+});
+
+describe("teamTableLines", () => {
+  const clubs = [club("PAR"), club("RED"), club("ZAL")];
+  const schedule = [
+    game({ gameCode: 1, home: "PAR", away: "RED", homeScore: 90, awayScore: 80 }),
+    game({ gameCode: 2, home: "RED", away: "PAR", homeScore: 85, awayScore: 75 }),
+    game({ gameCode: 3, home: "PAR", away: "RED", played: false }),
+  ];
+  const squads = [
+    { teamCode: "PAR", gameDates: ["a"], lastSquad: [] },
+    { teamCode: "RED", gameDates: ["a", "b"], lastSquad: [] },
+  ];
+  const seasonTotals = [
+    totals({ teamCode: "PAR", offRebounds: 20, threeMade: 3, threeAttempted: 9 }),
+    totals({ playerCode: "P2", teamCode: "PAR", offRebounds: 4, threeMade: 3 }),
+    totals({ teamCode: "RED", offRebounds: 10 }),
+  ];
+
+  it("gives every club its record, points per played game and box columns per boxed game", () => {
+    const [par, red, zal] = teamTableLines(
+      clubs,
+      schedule,
+      seasonTotals,
+      squads,
+      "averages",
+    );
+    expect([par.wins, par.losses, red.wins, red.losses]).toEqual([1, 1, 1, 1]);
+    expect(par.values.points).toBe(82.5);
+    expect(par.values.pointDiff).toBe(0);
+    // One boxed game: the sum of both players
+    expect(par.values.offRebounds).toBe(24);
+    expect(red.values.offRebounds).toBe(5);
+    // Percentage from the summed makes and attempts (6 of 13)
+    expect(par.threePct).toBeCloseTo((6 / 13) * 100);
+    expect(zal.games).toBe(0);
+    expect(zal.values.points).toBeNull();
+    expect(zal.threePct).toBeNull();
+  });
+
+  it("keeps sums as they are in totals", () => {
+    const [par] = teamTableLines(clubs, schedule, seasonTotals, squads, "totals");
+    expect(par.values.points).toBe(165);
+    expect(par.values.offRebounds).toBe(24);
   });
 });
 
