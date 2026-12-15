@@ -283,15 +283,18 @@ export function LastGame({ game: g }: { game: PlayerGameLine }) {
 export function NextGame({
   game: g,
   teamCode,
+  headingId = "next-game-heading",
 }: {
   game: ScheduledGame;
   teamCode: string;
+  /** Own id when the card is on the page twice (the club page: header and Overview). */
+  headingId?: string;
 }) {
   const home = g.home.code === teamCode;
   const opponent = home ? g.away : g.home;
   const when = formatGameDate(g.date);
   return (
-    <section aria-labelledby="next-game-heading">
+    <section aria-labelledby={headingId}>
       <Link
         href={`/games/${g.gameCode}`}
         aria-label={`Next game. ${home ? "Home" : "Away"} against ${opponent.name}, round ${g.round}, ${when}`}
@@ -299,7 +302,7 @@ export function NextGame({
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2
-            id="next-game-heading"
+            id={headingId}
             className="font-display text-2xl leading-none font-extrabold uppercase"
           >
             Next game

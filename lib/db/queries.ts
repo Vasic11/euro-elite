@@ -6,10 +6,10 @@ import { unstable_cache } from "next/cache";
 
 import type {
   GameDetail,
-  PlayerClubTotals,
   RosterEntry,
   ScheduledGame,
   SeasonData,
+  SeasonTotals,
   TeamSquad,
 } from "@/lib/data/types";
 import { type CompactSeason, compactSeason } from "@/lib/data/seasonCache";
@@ -121,7 +121,7 @@ const sumOnCourt = (column: AnyPgColumn) =>
  * counts here: the division (averages, percentages) stays in
  * `averagesFromTotals`, so the numbers are the same as from raw lines.
  */
-async function loadTotals(): Promise<PlayerClubTotals[]> {
+async function loadTotals(): Promise<SeasonTotals[]> {
   const rows = await getDb()
     .select({
       playerCode: stats.personCode,
@@ -144,6 +144,14 @@ async function loadTotals(): Promise<PlayerClubTotals[]> {
       blocks: sumOnCourt(stats.blk),
       turnovers: sumOnCourt(stats.tov),
       pir: sumOnCourt(stats.pir),
+      // The club page's tables: every box score column, same filter.
+      starts: sql<number>`(count(*) filter (where ${onCourt} and ${stats.started}))::int`,
+      offRebounds: sumOnCourt(stats.oreb),
+      defRebounds: sumOnCourt(stats.dreb),
+      blocksAgainst: sumOnCourt(stats.blkAgainst),
+      foulsCommitted: sumOnCourt(stats.foulsCommitted),
+      foulsDrawn: sumOnCourt(stats.foulsDrawn),
+      plusMinus: sumOnCourt(stats.plusMinus),
     })
     .from(stats)
     .innerJoin(
@@ -405,7 +413,8 @@ export const getCompactSeasonFromDb = unstable_cache(
   // the old shape is never read after a deploy (v2: totals instead of lines,
   // v3: squad dates, v4: stint end dates and last squad date per player and
   // club, v5: regulation points and overtime flag per game for the standings,
-  // v6: game phase, v7: name suffixes like "III", v8: compact form).
-  ["season-db-v8", SEASON_CODE],
+  // v6: game phase, v7: name suffixes like "III", v8: compact form, v9: starts
+  // and the detailed box score columns per player and club for the club page).
+  ["season-db-v9", SEASON_CODE],
   { tags: [DB_CACHE_TAG] },
 );

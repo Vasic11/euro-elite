@@ -13,10 +13,10 @@
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 import type {
-  PlayerClubTotals,
   RosterEntry,
   ScheduledGame,
   SeasonData,
+  SeasonTotals,
   TeamSquad,
 } from "./types";
 
@@ -45,7 +45,7 @@ export type CompactSeason = {
   extraClubs: TeamSummary[];
   roster: Table<CompactRosterEntry>;
   schedule: Table<CompactGame>;
-  totals: Table<PlayerClubTotals>;
+  totals: Table<SeasonTotals>;
   squads: TeamSquad[];
 };
 
@@ -94,7 +94,7 @@ const ROSTER_COLUMNS = columnsOf<CompactRosterEntry>()([
   "imageUrl",
 ]);
 
-const TOTALS_COLUMNS = columnsOf<PlayerClubTotals>()([
+const TOTALS_COLUMNS = columnsOf<SeasonTotals>()([
   "playerCode",
   "teamCode",
   "squadGames",
@@ -114,6 +114,13 @@ const TOTALS_COLUMNS = columnsOf<PlayerClubTotals>()([
   "blocks",
   "turnovers",
   "pir",
+  "starts",
+  "offRebounds",
+  "defRebounds",
+  "blocksAgainst",
+  "foulsCommitted",
+  "foulsDrawn",
+  "plusMinus",
 ]);
 
 export function toTable<T>(items: readonly T[], columns: Table<T>["columns"]): Table<T> {

@@ -336,7 +336,8 @@ function ZoneLegend() {
   );
 }
 
-function FormMarks({
+/** Last results as solid W/L squares, the newest on the right (also the club header). */
+export function FormMarks({
   results,
   compact = false,
 }: {

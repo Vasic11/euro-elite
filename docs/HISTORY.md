@@ -269,6 +269,19 @@ of each section.
   `dynamicParams` on: play-in and playoff rounds appear in the schedule
   after the last deploy. Not done yet: fewer invalidations per game night,
   splitting the season entry per route.
+- **Club page redesign (Dec 2026, `feat/redesign-team`):** `/teams/[code]` is
+  one static page with hash tabs (Overview, `#roster`, `#games`, `#stats`,
+  `#standings`) through `GameTabs`, like the player and game pages; the old
+  `/results`, `/schedule` and `/standings` routes are 308 redirects in
+  `next.config.ts` (Next 16 keeps the `#` in the `Location` header, checked
+  with curl). 80 prerendered club pages became 20. The roster shows each
+  player's numbers for this club only, so the season entry's totals got
+  `starts` and the detailed columns (OR, DR, AG, CM, RV, +/-) summed in the
+  same SQL (`season-db-v9`, +~6 KB, still 20 units of 8 KB). Display math is in
+  `lib/stats/teamView.ts` (club ranks share places like `leagueRanks`;
+  transfers come from `careerStints`; a player who only had this club and is
+  no longer active left the league). The heading shows `shortName`, the
+  sponsor name stays in the page title.
 
 ## Known risks
 

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/stats/aggregate";
 import type { DetailedBoxLine, PlayerGameLine } from "@/lib/stats/boxScore";
 import type { GamePlayerLine } from "@/lib/stats/game";
+import { DETAIL_TOTAL_KEYS, type DetailedClubTotals } from "@/lib/stats/teamView";
 import type { Position, TeamSummary } from "@/lib/euroleague/types";
 
 export type {
@@ -22,6 +23,14 @@ export type {
   ScheduledGame,
   TeamSquad,
 };
+
+/**
+ * One (player, club) row of the season entry: `PlayerClubTotals` plus the
+ * detailed box score columns of the club page. Every function that takes
+ * `PlayerClubTotals` takes it.
+ */
+export type SeasonTotals = DetailedClubTotals;
+export { DETAIL_TOTAL_KEYS };
 
 /** One contract between a person and a club, already mapped to display values. */
 export type RosterEntry = {
@@ -57,7 +66,7 @@ export type SeasonData = {
   roster: RosterEntry[];
   schedule: ScheduledGame[];
   /** One row per (player, club) with box score lines. */
-  totals: PlayerClubTotals[];
+  totals: SeasonTotals[];
   /** One row per club with box score lines, for "missed last game". */
   squads: TeamSquad[];
 };

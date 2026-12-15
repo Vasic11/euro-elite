@@ -27,6 +27,13 @@ export const PAGES = [
   { name: "player-012597-info", path: "/players/012597", hash: "info" },
   { name: "teams", path: "/teams" },
   { name: "team-par", path: "/teams/par" },
+  { name: "team-par-roster", path: "/teams/par", hash: "roster" },
+  { name: "team-par-games", path: "/teams/par", hash: "games" },
+  { name: "team-par-stats", path: "/teams/par", hash: "stats" },
+  { name: "team-par-standings", path: "/teams/par", hash: "standings" },
+  // The club with the most moves this season (transfers in Overview, "Left the club").
+  { name: "team-dub", path: "/teams/dub" },
+  { name: "team-dub-roster", path: "/teams/dub", hash: "roster" },
   { name: "standings", path: "/standings" },
   { name: "mvp", path: "/mvp" },
   { name: "stats", path: "/stats" },

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import sample from "./__fixtures__/season-sample.json";
 import { compactSeason, expandSeason, fromTable, toTable } from "./seasonCache";
-import type { SeasonData } from "./types";
+import { DETAIL_TOTAL_KEYS, type SeasonData } from "./types";
 
 // Real E2026 data (DEV database): 4 clubs, their roster (a player who moved
 // from DUB to BAS, coaches, missing photos), games among them, totals, squads.
@@ -40,6 +40,17 @@ describe("compactSeason / expandSeason", () => {
     const compact = compactSeason(season);
     expect(compact.extraClubs).toEqual([]);
     expect(expandSeason(compact)).toEqual(season);
+  });
+
+  it("keeps the detailed totals columns with their real values", () => {
+    const back = expandSeason(JSON.parse(JSON.stringify(compactSeason(season))));
+    for (const key of DETAIL_TOTAL_KEYS) {
+      // Real data: every column has values, not just zeros.
+      expect(season.totals.some((t) => t[key] !== 0)).toBe(true);
+      expect(back.totals.map((t) => t[key])).toEqual(season.totals.map((t) => t[key]));
+    }
+    // +/- can be negative and must stay so.
+    expect(back.totals.some((t) => t.plusMinus < 0)).toBe(true);
   });
 
   it("survives JSON, the way the cache stores it", () => {
