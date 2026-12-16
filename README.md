@@ -109,8 +109,8 @@ components/
                               ThemePicker, theme.ts sa theme-color)
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
                               PlayerOfRound, MvpCard, SeasonLeaders, HomeSection, SeasonBar,
-                              Featured + FeaturedCard (upcoming: traka u bojama klubova i žigovi;
-                              final: boja pobednika; live: crveno), RoundSwitch
+                              Featured + FeaturedCard (narandžasta linija na vrhu, oznaka "zašto";
+                              live: crveno), RoundSwitch
   mvp/                        MvpView, MvpSwitch (telefon: Month / Season, #season), MonthNav (meseci u jednom
                               redu), MvpHero (lider na boji kluba ako je kontrast >= 4.5:1), MvpList, RaceNotes
   players/                    PlayerTable (/players), PlayerPanel (foto-ploča), PlayerImage, links.ts (playerHref),
@@ -121,8 +121,8 @@ components/
                               kao box score, po mesecima), GameLogTable, GameLogGroups (i Last 5 u Overview-u)
   players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
                               Splits)
-  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime: "LIVE" po satu browsera),
-                              CrestWatermark (grb kao žig: MVP, Player of the round, Featured), MatchList (kartica, po danima),
+  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime: "LIVE" po
+                              satu browsera), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
                               GameHeader (+ Periods, RelativeDay),

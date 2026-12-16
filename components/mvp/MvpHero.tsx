@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
-import { CrestWatermark } from "@/components/games/CrestWatermark";
+import { ClubCrest } from "@/components/games/ClubCrest";
 import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import type { MvpEntry } from "@/lib/data/mvp";
-import { clubSurface } from "@/lib/euroleague/clubColors";
+import { clubSurface, LIGHT_TEXT } from "@/lib/euroleague/clubColors";
 import { formatStat, ordinal } from "@/lib/euroleague/format";
 
 /**
@@ -30,11 +30,22 @@ export function MvpHero({ entry, kind }: { entry: MvpEntry; kind: "month" | "sea
 
   const body = (
     <>
-      <CrestWatermark
-        team={entry.team}
-        surface={surface}
-        className="-right-8 -bottom-10 size-44 sm:size-52"
-      />
+      {/* ClubCrest's own box is `relative`, so the watermark is placed by this wrapper.
+          On a club color it may only push the background away from the text:
+          multiply only darkens (white text), screen only lightens (dark text),
+          so the checked contrast never drops under it. */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute -right-8 -bottom-10 ${
+          !surface
+            ? "opacity-10"
+            : surface.text === LIGHT_TEXT
+              ? "opacity-50 mix-blend-multiply"
+              : "opacity-50 mix-blend-screen"
+        }`}
+      >
+        <ClubCrest team={entry.team} width={256} className="size-44 sm:size-52" />
+      </span>
       {!surface && (
         <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
       )}
