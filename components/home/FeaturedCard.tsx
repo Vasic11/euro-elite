@@ -209,12 +209,7 @@ export function FeaturedCard({
 function Side({ side }: { side: FeaturedSide }) {
   return (
     <div className="flex min-w-0 flex-col items-center text-center">
-      <ClubCrest
-        team={side.team}
-        className="size-12 sm:size-16"
-        width={128}
-        sizes="64px"
-      />
+      <ClubCrest team={side.team} className="size-12 sm:size-16" width={128} />
       {/* Two lines of room, so a long name wraps instead of being cut, and every
           state keeps the same height */}
       <div className="mt-2 flex h-10 w-full items-center justify-center">

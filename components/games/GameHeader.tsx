@@ -157,7 +157,6 @@ function Club({
         team={team}
         width={160}
         priority
-        sizes="(min-width: 640px) 80px, 48px"
         className="size-12 transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none sm:size-20"
       />
       {/* Short name below lg, full name from lg, as in the standings table */}

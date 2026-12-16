@@ -1,9 +1,9 @@
 import Image from "next/image";
 
 import {
+  crestBox,
   crestClipped,
   crestScale,
-  crestTransform,
   needsDarkPlate,
 } from "@/lib/euroleague/crests";
 import type { TeamSummary } from "@/lib/euroleague/types";
@@ -14,13 +14,17 @@ const PLATE = 1.12;
 /**
  * A club's crest, the one component every crest on a theme surface goes
  * through. The size is the wrapper's (`className`, 32 px by default, as in
- * game rows); `width` is what the CDN is asked for (2x the size: 64 for
- * 32 px), so lists ask for the same, already cached images.
+ * game rows); `width` is about 2x its largest displayed size (64 for
+ * 32 px). The CDN is asked for `width` times the crest's scale, so an
+ * enlarged crest (Panathinaikos at 1.4) still gets 2x the size it is drawn
+ * at; with no `sizes`, next/image offers that width for 1x screens and twice
+ * it for 2x and 3x ones.
  *
  * - Dark crests (`CREST_ON_DARK`: ASVEL, Virtus, ...) get a faint round
  *   plate in the dark theme only; every other crest has none.
  * - Some crest images have a lot of empty space: `crestScale` enlarges those
- *   with a transform, inside the same box, so the layout never moves.
+ *   inside the same box (`crestBox`: absolute top/left/size, no transform,
+ *   so the image is drawn sharp at its final size), the layout never moves.
  * - A crest whose mark is off-center (`CREST_FOCUS`: Milano) is moved so the
  *   mark is in the middle, and the box clips the rest (the wordmark).
  *
@@ -36,7 +40,6 @@ export function ClubCrest({
   alt,
   className = "size-8",
   width = 64,
-  sizes,
   priority = false,
 }: {
   team: TeamSummary;
@@ -45,14 +48,14 @@ export function ClubCrest({
   alt?: string;
   /** Size (and any extra classes) of the box. */
   className?: string;
-  /** Requested image width in px, about 2x the displayed size. */
+  /** About 2x the largest displayed size in px; multiplied by the crest's scale. */
   width?: number;
-  sizes?: string;
   priority?: boolean;
 }) {
   if (!team.crestUrl) return null;
   const scale = crestScale(team.code);
-  const transform = crestTransform(team.code);
+  const box = crestBox(team.code);
+  const requested = Math.ceil(width * scale);
   return (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center ${
@@ -71,12 +74,17 @@ export function ClubCrest({
       <Image
         src={team.crestUrl}
         alt={alt ?? (labelled ? `${team.name} crest` : "")}
-        width={width}
-        height={width}
-        sizes={sizes}
+        width={requested}
+        height={requested}
         priority={priority}
-        className="relative size-full object-contain"
-        style={transform ? { transform } : undefined}
+        className={
+          box ? "absolute max-w-none object-contain" : "relative size-full object-contain"
+        }
+        style={
+          box
+            ? { top: box.top, left: box.left, width: box.size, height: box.size }
+            : undefined
+        }
       />
     </span>
   );

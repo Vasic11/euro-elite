@@ -84,10 +84,10 @@ function Row({
             detailed ? "max-[359px]:gap-x-1" : ""
           }`}
         >
-          {/* Detailed: the club (and its place) on its own line, the numbers on one line under it */}
-          <span
-            className={`flex min-w-0 items-center gap-1.5 ${detailed ? "basis-full" : ""}`}
-          >
+          {/* The club (and, detailed, its place) always on its own line, the
+              numbers under it: otherwise a short club name pulls the first
+              number up beside it and the rows break differently */}
+          <span className="flex min-w-0 basis-full items-center gap-1.5">
             <ClubCrest team={entry.team} width={44} className="h-[18px] w-[18px]" />
             <span className="truncate">
               {entry.team.shortName}

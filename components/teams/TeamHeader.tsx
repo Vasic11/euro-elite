@@ -51,7 +51,6 @@ export function TeamHeader({
             team={team}
             className="size-24 lg:size-[120px]"
             width={256}
-            sizes="(min-width: 1024px) 120px, 96px"
             priority
           />
         </span>

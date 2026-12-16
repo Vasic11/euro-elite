@@ -14,7 +14,11 @@ import {
   roundSummaries,
   toFeaturedGame,
 } from "@/lib/stats/homeView";
-import { type PlayerOfRound, playerOfTheRound } from "@/lib/stats/playerOfRound";
+import {
+  type PlayerOfRound,
+  playerOfTheRound,
+  starSource,
+} from "@/lib/stats/playerOfRound";
 import { currentRound, gamesOfRound } from "@/lib/stats/rounds";
 
 import { getPlayers } from "./players";
@@ -47,6 +51,8 @@ export const getHomeRounds = cache(
 
 export type RoundStar = PlayerOfRound & {
   round: number;
+  /** Set while the round is still being played: the best player so far. */
+  progress: { played: number; total: number } | null;
   /** What the photo panel draws; the club is the one he played for that round. */
   person: Pick<Player, "name" | "imageUrl" | "jerseyNumber" | "team">;
   /** Profile link, or null if he is no longer on a roster. */
@@ -54,32 +60,35 @@ export type RoundStar = PlayerOfRound & {
 };
 
 /**
- * Best single-game PIR of the last completed round. Reads the per-game cache
- * entries (`game-v4`) the game pages already use, so no new cache key and, in
- * steady state, no new database query.
+ * One game entry (`game-v4`), memoized per game code for this render: the
+ * player of the round and the featured card share a game without reading
+ * its entry twice.
  */
-export async function getPlayerOfTheRound(): Promise<RoundStar | null> {
-  const { last } = await getHomeRounds();
-  if (!last) return null;
-  return roundStar(await getLastRoundDetails(), last.round);
-}
+const readGame = cache((gameCode: number) => getGameFromDb(gameCode));
 
 /**
- * The game entries (`game-v4`) of the last completed round. React's `cache`
- * shares them between the player of the round and the featured card, so the
- * home page reads each entry once.
+ * Best single-game PIR of the current round so far (once it has a played
+ * game), otherwise of the last completed round (`starSource`). Reads only the
+ * played games of that one round, from the per-game entries (`game-v4`) the
+ * game pages already use: no new cache key, never more entries than before.
  */
-const getLastRoundDetails = cache(async (): Promise<GameDetail[]> => {
-  const { last } = await getHomeRounds();
-  if (!last) return [];
-  const details = await Promise.all(last.games.map((g) => getGameFromDb(g.gameCode)));
-  return details.filter((d) => d != null);
-});
+export async function getPlayerOfTheRound(): Promise<RoundStar | null> {
+  const { last, next } = await getHomeRounds();
+  const source = starSource(last, next);
+  if (!source) return null;
+  const details = await Promise.all(source.games.map((g) => readGame(g.gameCode)));
+  return roundStar(
+    details.filter((d) => d != null),
+    source.round,
+    source.progress,
+  );
+}
 
 /** The best PIR line among `details`, with photo and profile link. */
 async function roundStar(
   details: GameDetail[],
   round: number,
+  progress: RoundStar["progress"] = null,
 ): Promise<RoundStar | null> {
   const [players, season] = await Promise.all([getPlayers(), getSeason()]);
   const best = playerOfTheRound(details);
@@ -94,6 +103,7 @@ async function roundStar(
   return {
     ...best,
     round,
+    progress,
     person: {
       name: active?.name ?? best.name,
       imageUrl: active?.imageUrl ?? entry?.imageUrl ?? null,
@@ -113,21 +123,23 @@ export type HomeView = {
   candidates: FeaturedGame[];
   /** Best game of the last completed round, null before the first one is over. */
   gameOfRound: FeaturedGame | null;
-  /** Its best player by PIR, from the round's game entries (no extra read). */
+  /** Its best player by PIR, from that game's entry (shared with the player of the round). */
   gameOfRoundStar: RoundStar | null;
 };
 
 export async function getHomeView(): Promise<HomeView> {
-  const [{ schedule }, standings, { last }, details] = await Promise.all([
+  const [{ schedule }, standings, { last }] = await Promise.all([
     getSeason(),
     getStandings(),
     getHomeRounds(),
-    getLastRoundDetails(),
   ]);
   const gameOfRound = gameOfTheRound(
     (last?.games ?? []).map((g) => toFeaturedGame(g, schedule, standings)),
   );
-  const detail = details.find((d) => d.gameCode === gameOfRound?.gameCode);
+  // One entry; already read when the player of the round comes from the same
+  // round. While the next round is under way: its k played games plus this
+  // one, never more than the round's N entries read before.
+  const detail = gameOfRound ? await readGame(gameOfRound.gameCode) : null;
   return {
     renderedAt: Math.floor(Date.now() / 60_000) * 60_000,
     rounds: roundSummaries(schedule),

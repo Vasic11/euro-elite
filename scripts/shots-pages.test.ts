@@ -7,6 +7,7 @@ import {
   parseArgs,
   selectRuns,
   summarizeError,
+  WIDTHS,
 } from "./shots-pages.mjs";
 
 describe("parseArgs", () => {
@@ -44,7 +45,7 @@ describe("parseArgs", () => {
 
 describe("selectRuns", () => {
   it("runs everything without filters", () => {
-    expect(selectRuns()).toHaveLength(PAGES.length * 4 * 2);
+    expect(selectRuns()).toHaveLength(PAGES.length * WIDTHS.length * 2);
   });
 
   it("a path picks every tab of that page", () => {

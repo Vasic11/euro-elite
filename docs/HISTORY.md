@@ -389,3 +389,10 @@ of each section.
   widths when a breakpoint width "does nothing".
 - `core.autocrlf=true` + Prettier (LF) makes untouched files show as modified;
   `git add -A` normalizes them away, then check `git diff --cached --stat`.
+- Crest corrections (`CREST_SCALE`, `CREST_FOCUS`) used a CSS `transform`,
+  and the CDN was asked for the unscaled box (`sizes="64px"` for a crest drawn
+  at 90 px): small enlarged crests (Panathinaikos at 20 px) looked soft and
+  their stars seemed cut. Now `crestBox` places the image with top/left/size
+  (layout, drawn sharp at its final size) and `ClubCrest` requests
+  `width × scale` with x-descriptors. Playwright's `clip` screenshot was off
+  by a few px after scrolling; screenshot the element itself to judge pixels.
