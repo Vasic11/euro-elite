@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { BoxAvatar } from "@/components/games/BoxAvatar";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { playerHref } from "@/components/players/links";
+import { useQueryParams } from "@/components/stats/useQueryParams";
 import { Segmented } from "@/components/ui/Segmented";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import type { LeaderMode } from "@/lib/stats/leadersView";
@@ -17,6 +18,8 @@ export type LeaderRow = {
   team: TeamSummary;
   /** Already formatted ("17.3", "45.2%", "28:14"). */
   value: string;
+  /** Percentages: made–attempted before the value ("2.8–7.0", "45–112"). */
+  detail?: string;
 };
 
 export type LeaderBoardData = {
@@ -36,11 +39,17 @@ const MODES: { value: LeaderMode; label: string }[] = [
 /**
  * The Leaders page: category chips, Per game / Totals and the top 10. Every
  * list comes ready from the server (all categories × both modes); this only
- * picks one.
+ * picks one. The choice lives in the query (`/stats?cat=3p&mode=totals`), read
+ * in the browser like the sort of /players, so a link opens the same list.
  */
 export function LeadersBoard({ categories }: { categories: LeaderBoardData[] }) {
-  const [id, setId] = useState(categories[0].id);
-  const [mode, setMode] = useState<LeaderMode>("averages");
+  const [params, setQuery] = useQueryParams();
+  const id = categories.find((c) => c.id === params.get("cat"))?.id ?? categories[0].id;
+  const mode: LeaderMode = params.get("mode") === "totals" ? "totals" : "averages";
+  const setId = (next: string) =>
+    setQuery({ cat: next === categories[0].id ? null : next });
+  const setMode = (next: LeaderMode) =>
+    setQuery({ mode: next === "totals" ? "totals" : null });
   const chips = useRef<HTMLDivElement>(null);
 
   // Keep the chosen chip in view. scrollLeft, not scrollIntoView: that would
@@ -163,12 +172,21 @@ function LeaderLine({ row, rank }: { row: LeaderRow; rank: number }) {
           <span className="truncate">{row.team.shortName}</span>
         </span>
       </span>
-      <span
-        className={`shrink-0 font-display font-bold tabular-nums ${
-          first ? "text-3xl" : "text-xl"
-        }`}
-      >
-        {row.value}
+      <span className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-baseline sm:gap-2">
+        {row.detail && (
+          <span
+            className={`font-display font-semibold text-ink-muted tabular-nums ${
+              first ? "text-base" : "text-sm"
+            }`}
+          >
+            {row.detail}
+          </span>
+        )}
+        <span
+          className={`font-display font-bold tabular-nums ${first ? "text-3xl max-[359px]:text-2xl" : "text-xl"}`}
+        >
+          {row.value}
+        </span>
       </span>
     </Link>
   );

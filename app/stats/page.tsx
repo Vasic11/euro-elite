@@ -10,6 +10,7 @@ import { getPlayers } from "@/lib/data/players";
 import { getSeason } from "@/lib/data/season";
 import {
   formatLeaderValue,
+  formatShotSplit,
   LEADER_BOARD_CATEGORIES,
   leaderBoard,
   type LeaderMode,
@@ -37,12 +38,13 @@ export default async function StatsPage() {
     const boards = Object.fromEntries(
       MODES.map((mode) => {
         const board = leaderBoard(pool, category, mode);
-        const rows = board.entries.map(({ player, value }): LeaderRow => ({
+        const rows = board.entries.map(({ player, value, games, shots }): LeaderRow => ({
           code: player.code,
           name: player.name,
           imageUrl: player.imageUrl,
           team: player.team,
           value: formatLeaderValue(category, mode, value),
+          detail: shots ? formatShotSplit(shots, games, mode) : undefined,
         }));
         return [mode, { rows, rule: board.rule }];
       }),
