@@ -42,6 +42,11 @@ export const PAGES = [
   { name: "team-ist-stats", path: "/teams/ist", hash: "stats" },
   { name: "team-ist-standings", path: "/teams/ist", hash: "standings" },
   { name: "standings", path: "/standings" },
+  // The "View" menu (state in the query).
+  { name: "standings-gb", path: "/standings?view=gb" },
+  { name: "standings-calendar", path: "/standings?view=calendar" },
+  { name: "standings-margins", path: "/standings?view=margins" },
+  { name: "standings-streaks", path: "/standings?view=streaks" },
   { name: "mvp", path: "/mvp" },
   // Phone: the Season list (the home page's "Full race" link).
   { name: "mvp-season", path: "/mvp", hash: "season" },
@@ -67,7 +72,7 @@ export const THEMES = ["light", "dark"];
 export const DEFAULT_BASE = "http://localhost:3000";
 
 const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--base <url>]
-  --page   repeatable; a path matches all its tabs (/players/012597), a name only one (player-012597-log)
+  --page   repeatable; a path matches all its tabs and ?query variants (/players/012597), a name only one (player-012597-log)
   --width  repeatable or comma list, one of ${WIDTHS.map((w) => w.width).join(", ")}
   --theme  light or dark (default: both)
   --base   server URL (default: BASE_URL env or ${DEFAULT_BASE})`;
@@ -127,7 +132,9 @@ export function pageMatches(page, filter) {
   if (filter === page.name) return true;
   const [path, hash] = filter.split("#");
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  if (normalized !== page.path) return false;
+  // Without a query, a path also picks its query variants (/standings?view=gb).
+  const pagePath = normalized.includes("?") ? page.path : page.path.split("?")[0];
+  if (normalized !== pagePath) return false;
   return hash === undefined || hash === (page.hash ?? "");
 }
 

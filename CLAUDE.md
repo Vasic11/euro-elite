@@ -167,7 +167,10 @@ Players and Teams tables are `components/stats/DataTable` with columns from
 and mode of `/players` live in the query, read in the browser
 (`useQueryParams`), so the page stays static. `/standings` on a phone shows
 one column group at a time (Basic / Points / Form, fixed table, never
-scrolls) plus All / Home / Away tables; `/mvp` puts the leader in `MvpHero`
+scrolls) plus All / Home / Away tables, and a "View" menu (Standard, Games
+behind, Calendar, Margins, Streaks; `lib/stats/standingsView.ts`, data from the
+season entry via `getStandingsViews`, view and venue in the query like
+`/players`; Calendar scrolls sideways inside the card with the club sticky); `/mvp` puts the leader in `MvpHero`
 and switches Month / Season on a phone. A club's name in the UI is always
 `team.shortName` (the sponsor name only in page titles). Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the

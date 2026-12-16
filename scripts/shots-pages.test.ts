@@ -78,6 +78,22 @@ describe("selectRuns", () => {
     expect(selectRuns({ pages: ["/games/144#"] }).every((r) => !r.page.hash)).toBe(true);
   });
 
+  it("a path picks its query variants, a path with a query only that one", () => {
+    const names = (filter: string) =>
+      selectRuns({ pages: [filter], widths: [320], themes: ["light"] }).map(
+        (r) => r.page.name,
+      );
+    expect(names("/standings")).toEqual([
+      "standings",
+      "standings-gb",
+      "standings-calendar",
+      "standings-margins",
+      "standings-streaks",
+    ]);
+    expect(names("/standings?view=gb")).toEqual(["standings-gb"]);
+    expect(names("/players")).toEqual(["players", "players-pts-totals"]);
+  });
+
   it("ignores a trailing slash, picks nothing for an unknown page", () => {
     expect(
       selectRuns({ pages: ["/teams/"], widths: [320], themes: ["light"] }),
