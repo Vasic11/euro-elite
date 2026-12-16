@@ -71,8 +71,13 @@ export function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-/** Index of the section the path belongs to, or null (404, unknown pages). */
-export function activeSection(pathname: string): number | null {
+/**
+ * Index of the section the path belongs to, or null: an unknown path, and
+ * the 404 page anywhere (`notFound`), even under a section's prefix
+ * (`/players/nope`), so no tab is lit on it.
+ */
+export function activeSection(pathname: string, notFound = false): number | null {
+  if (notFound) return null;
   const index = SECTIONS.findIndex((s) =>
     s.prefixes.some((p) => matchesPrefix(pathname, p)),
   );

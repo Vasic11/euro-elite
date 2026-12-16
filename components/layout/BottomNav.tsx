@@ -6,6 +6,7 @@ import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 
 
 import { SectionIcon } from "./icons";
 import { SECTIONS, activeSection } from "./nav";
+import { useNotFoundPage } from "./notFoundPage";
 
 /** Horizontal travel (px) before a press becomes a drag; less is a tap. */
 const DRAG_THRESHOLD = 8;
@@ -38,7 +39,7 @@ type Press = { id: number; startX: number; startY: number; dragging: boolean };
 export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const active = activeSection(pathname);
+  const active = activeSection(pathname, useNotFoundPage());
 
   const bar = useRef<HTMLDivElement>(null);
   const press = useRef<Press | null>(null);

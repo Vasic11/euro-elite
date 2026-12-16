@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NotFoundMarker } from "@/components/layout/notFoundPage";
+
 export const metadata: Metadata = { title: "Page not found" };
 
 /** Where a lost visitor most likely wanted to go. /games opens the current round. */
@@ -16,11 +18,14 @@ const POPULAR = [
  * Every 404 of the site: unknown URLs and every `notFound()` (game, round,
  * day, club, MVP month). The header and the bottom bar come from the root
  * layout, so an installed app (no browser Back button) always has a way
- * out. Static: reads no data, so a mistyped URL costs nothing.
+ * out; `NotFoundMarker` tells them no section is active here (the path
+ * may still carry a section's prefix). Static: reads no data, so a
+ * mistyped URL costs nothing.
  */
 export default function NotFound() {
   return (
     <div className="mx-auto grid max-w-4xl gap-6 py-4 sm:py-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <NotFoundMarker />
       <section className="relative overflow-hidden rounded-lg bg-paper p-6 ring-1 ring-line sm:p-10">
         <Ball className="pointer-events-none absolute -right-12 -bottom-14 size-56 text-accent opacity-15 sm:size-72" />
         <div className="relative">
@@ -33,16 +38,16 @@ export default function NotFound() {
           <p className="mt-3 max-w-sm text-ink-muted">
             This page doesn&apos;t exist or has moved. Try one of these instead.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/"
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-md bg-accent px-6 font-display text-lg font-bold text-on-accent outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ink sm:flex-none"
+              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-accent px-6 font-display text-lg font-bold whitespace-nowrap text-on-accent outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ink sm:w-auto"
             >
               Back to home
             </Link>
             <Link
               href="/players#search"
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-paper px-6 font-display text-lg font-bold ring-1 ring-line outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent sm:flex-none"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-paper px-6 font-display text-lg font-bold whitespace-nowrap ring-1 ring-line outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent sm:w-auto"
             >
               <SearchIcon />
               Search player

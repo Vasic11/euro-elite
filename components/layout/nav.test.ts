@@ -43,6 +43,16 @@ describe("activeSection", () => {
     expect(section(new URL("/players?sort=pts", "http://x").pathname)).toBe("stats");
   });
 
+  it("marks nothing on the 404 page, even under a section's prefix", () => {
+    // An unknown path matches no section on its own...
+    expect(activeSection("/this-page-does-not-exist")).toBeNull();
+    // ...but a 404 rendered by notFound() inside a section has its prefix
+    expect(section("/players/nope")).toBe("stats");
+    for (const path of ["/players/nope", "/games/99999", "/mvp/1999-01", "/", "/x"]) {
+      expect(activeSection(path, true)).toBeNull();
+    }
+  });
+
   it("knows the new pages", () => {
     expect(section("/fantasy")).toBe("fantasy");
     expect(section("/more")).toBe("more");

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 import { Brand } from "./Logo";
 import { SECTIONS, activeSection } from "./nav";
+import { useNotFoundPage } from "./notFoundPage";
 import { StatsMenu } from "./StatsMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -19,7 +20,8 @@ const LINK =
  */
 export function SiteHeader() {
   const pathname = usePathname();
-  const active = activeSection(pathname);
+  const notFound = useNotFoundPage();
+  const active = activeSection(pathname, notFound);
   const reduceMotion = useReducedMotion();
 
   const indicator = (
@@ -58,7 +60,9 @@ export function SiteHeader() {
                 <Link
                   key={section.id}
                   href={section.href}
-                  aria-current={pathname === section.href ? "page" : undefined}
+                  aria-current={
+                    !notFound && pathname === section.href ? "page" : undefined
+                  }
                   className={className}
                 >
                   {section.label}
