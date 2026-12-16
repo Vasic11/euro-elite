@@ -142,7 +142,13 @@ export const LEADER_BOARD_CATEGORIES: LeaderCategoryDef[] = [
   },
 ];
 
-export type LeaderEntry<P> = { player: P; value: number; games: number };
+export type LeaderEntry<P> = {
+  player: P;
+  value: number;
+  games: number;
+  /** Percentages only: season totals behind the value. */
+  shots?: { made: number; attempted: number };
+};
 
 export type LeaderBoard<P> = {
   entries: LeaderEntry<P>[];
@@ -178,8 +184,18 @@ export function leaderBoard<P>(
       if (category.kind === "pct") {
         const att = season.values[category.attempted];
         if (att < minAttempts) return [];
-        const pct = shootingPct(season.values[category.made], att);
-        return pct == null ? [] : [{ player, value: pct, games: season.games }];
+        const made = season.values[category.made];
+        const pct = shootingPct(made, att);
+        return pct == null
+          ? []
+          : [
+              {
+                player,
+                value: pct,
+                games: season.games,
+                shots: { made, attempted: att },
+              },
+            ];
       }
       const total = season.values[category.stat];
       const value = mode === "totals" ? total : total / season.games;
@@ -206,4 +222,18 @@ export function formatLeaderValue(
   if (category.kind === "pct") return `${value.toFixed(1)}%`;
   if (category.stat === "seconds") return formatMinutes(value);
   return mode === "totals" ? String(Math.round(value)) : value.toFixed(1);
+}
+
+/**
+ * Made–attempted next to a percentage, which is the same in both modes:
+ * per game "2.8–7.0" (averages), totals "45–112".
+ */
+export function formatShotSplit(
+  shots: { made: number; attempted: number },
+  games: number,
+  mode: LeaderMode,
+): string {
+  if (mode === "totals") return `${shots.made}–${shots.attempted}`;
+  const avg = (n: number) => (games > 0 ? n / games : 0).toFixed(1);
+  return `${avg(shots.made)}–${avg(shots.attempted)}`;
 }

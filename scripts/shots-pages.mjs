@@ -48,6 +48,9 @@ export const PAGES = [
   // A month without games: the small "Starts with round" card.
   { name: "mvp-future", path: "/mvp/2027-01" },
   { name: "stats", path: "/stats" },
+  // A shooting category: made–attempted next to the percentage.
+  { name: "stats-3p", path: "/stats?cat=3p" },
+  { name: "stats-3p-totals", path: "/stats?cat=3p&mode=totals" },
   { name: "more", path: "/more" },
   { name: "not-found", path: "/this-page-does-not-exist", status: 404 },
 ];

@@ -165,7 +165,9 @@ Players and Teams tables are `components/stats/DataTable` with columns from
 `lib/stats/tableColumns.ts`; player seasons are summed over clubs
 (`playersTableView.ts`) and sent to the browser packed as number lists; sort
 and mode of `/players` live in the query, read in the browser
-(`useQueryParams`), so the page stays static. `/standings` on a phone shows
+(`useQueryParams`), so the page stays static; so do the category and mode of
+Leaders (`/stats?cat=3p&mode=totals`), whose percentage lists also show
+made–attempted (per game or totals, `formatShotSplit`). `/standings` on a phone shows
 one column group at a time (Basic / Points / Form, fixed table, never
 scrolls) plus All / Home / Away tables; `/mvp` puts the leader in `MvpHero`
 and switches Month / Season on a phone. A club's name in the UI is always

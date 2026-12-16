@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { StatValues } from "./boxScore";
-import { formatLeaderValue, LEADER_BOARD_CATEGORIES, leaderBoard } from "./leadersView";
+import {
+  formatLeaderValue,
+  formatShotSplit,
+  LEADER_BOARD_CATEGORIES,
+  leaderBoard,
+} from "./leadersView";
 import type { PlayerSeason } from "./playersTableView";
 
 const category = (id: string) => LEADER_BOARD_CATEGORIES.find((c) => c.id === id)!;
@@ -74,7 +79,14 @@ describe("leaderBoard", () => {
       expect(board.entries.map((e) => e.player)).toEqual(["shooter", "regular"]);
       expect(board.entries[0].value).toBe(50);
       expect(board.rule).toBe("Min. 5 games, 15 3FG attempts");
+      expect(board.entries[0].shots).toEqual({ made: 9, attempted: 18 });
     }
+  });
+
+  it("counting categories carry no shots", () => {
+    expect(
+      leaderBoard(players, category("pts"), "totals").entries[0].shots,
+    ).toBeUndefined();
   });
 
   it("keeps the top count", () => {
@@ -88,5 +100,20 @@ describe("formatLeaderValue", () => {
     expect(formatLeaderValue(category("pts"), "averages", 17.26)).toBe("17.3");
     expect(formatLeaderValue(category("pts"), "totals", 242)).toBe("242");
     expect(formatLeaderValue(category("min"), "averages", 1694)).toBe("28:14");
+  });
+});
+
+describe("formatShotSplit", () => {
+  it("per game: made and attempted averages, one decimal", () => {
+    expect(formatShotSplit({ made: 45, attempted: 112 }, 16, "averages")).toBe("2.8–7.0");
+    expect(formatShotSplit({ made: 9, attempted: 18 }, 9, "averages")).toBe("1.0–2.0");
+  });
+
+  it("totals: made and attempted", () => {
+    expect(formatShotSplit({ made: 45, attempted: 112 }, 16, "totals")).toBe("45–112");
+  });
+
+  it("never divides by zero games", () => {
+    expect(formatShotSplit({ made: 0, attempted: 0 }, 0, "averages")).toBe("0.0–0.0");
   });
 });
