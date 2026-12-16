@@ -3,8 +3,9 @@
  * every width and theme, saves full-page screenshots to
  * screenshots/<width>-<theme>/<name>.png (plus <name>.top.png, only the first
  * screen: a long phone page shrinks to unreadable as one image) and checks each page for horizontal
- * overflow, console/page errors, failed same-origin requests, broken images
- * and an unexpected HTTP status. Summary in the console, every run in
+ * overflow, console/page errors, failed same-origin requests, broken images,
+ * blurry player photos (file narrower than drawn width x DPR) and an
+ * unexpected HTTP status. Summary in the console, every run in
  * screenshots/report.json; exit 1 when anything is wrong, 2 when the server
  * is not reachable or the flags are wrong.
  *
@@ -25,6 +26,7 @@ import {
   USAGE,
   pageUrl,
   parseArgs,
+  photoShortfall,
   selectRuns,
   summarizeError,
 } from "./shots-pages.mjs";
@@ -92,7 +94,7 @@ try {
       viewport: { width: group.viewport.width, height: group.viewport.height },
       isMobile: group.viewport.mobile,
       hasTouch: group.viewport.mobile,
-      deviceScaleFactor: group.viewport.mobile ? 2 : 1,
+      deviceScaleFactor: args.dpr ?? (group.viewport.mobile ? 2 : 1),
       colorScheme: group.theme,
       reducedMotion: "reduce",
     });
@@ -222,6 +224,24 @@ async function capture(context, entry, file, defaultDay) {
         .map((img) => img.currentSrc),
     );
     for (const src of broken) problems.push(`broken image: ${src.slice(0, 200)}`);
+
+    // Player photos (`data-player-photo` in PlayerImage) whose file is
+    // narrower than they are drawn x DPR: a `sizes` that asks too little.
+    const photos = await page.evaluate(() =>
+      [...document.querySelectorAll("img[data-player-photo]")].map((img) => {
+        const rect = img.getBoundingClientRect();
+        return {
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          boxWidth: rect.width,
+          boxHeight: rect.height,
+          dpr: window.devicePixelRatio,
+          src: img.currentSrc,
+        };
+      }),
+    );
+    const blurry = new Set(photos.map(photoShortfall).filter(Boolean));
+    for (const message of blurry) problems.push(message);
 
     await page.screenshot({ path: file, fullPage: true });
     await page.screenshot({ path: file.replace(/\.png$/, ".top.png") });

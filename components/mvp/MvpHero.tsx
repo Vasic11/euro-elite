@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import { avatarSizes, PlayerAvatar } from "@/components/players/PlayerAvatar";
 import type { MvpEntry } from "@/lib/data/mvp";
 import { clubSurface, LIGHT_TEXT } from "@/lib/euroleague/clubColors";
 import { formatStat, ordinal } from "@/lib/euroleague/format";
@@ -55,6 +55,7 @@ export function MvpHero({ entry, kind }: { entry: MvpEntry; kind: "month" | "sea
           name={entry.name}
           teamCode={entry.team.code}
           sizeClass="size-14 sm:size-20 ring-2 ring-current/25"
+          sizes={avatarSizes(56, 80)}
         />
         <span className="min-w-0 flex-1">
           <span

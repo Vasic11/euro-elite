@@ -27,18 +27,13 @@ export function PlayerHeader({ player }: { player: Player }) {
         Photo column in the photo's 3:4 from `sm`: 180 px wide, the header at
         least 240 px tall. On a phone 144 px (112 under 360 px): the widest
         that does not push the text onto more lines (the header stays
-        ~225-255 px tall). The zoomed photo is drawn ~200 px wide: 192 px
-        (384 on a 2x screen) from `sm`, 240 px on a phone (the 640/750 px
-        files the player cards use); all are cdnLoader widths.
+        ~225-255 px tall). The zoomed photo's 3:4 box is 0.85x the header's
+        height wide: ~205 px on a computer (240 px tall), ~235 px on a phone.
+        240px covers both with room for a taller header and the 4% hover
+        zoom (256 / 640 / 750 px files at 1x / 2x / 3x).
       */}
       <div className="relative w-28 shrink-0 min-[360px]:w-36 sm:w-45">
-        <PlayerPanel
-          player={player}
-          sizes="(min-width: 640px) 192px, 240px"
-          frame="portrait"
-          priority
-          decorative
-        />
+        <PlayerPanel player={player} sizes="240px" frame="portrait" priority decorative />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-4 sm:py-6 sm:pr-6">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { BoxAvatar } from "@/components/games/BoxAvatar";
+import { avatarSizes } from "@/components/players/PlayerAvatar";
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { playerHref } from "@/components/players/links";
 import { useQueryParams } from "@/components/stats/useQueryParams";
@@ -158,6 +159,7 @@ function LeaderLine({ row, rank }: { row: LeaderRow; rank: number }) {
         name={row.name}
         teamCode={row.team.code}
         className={first ? "size-12!" : ""}
+        sizes={avatarSizes(first ? 48 : 28)}
       />
       <span className="min-w-0 flex-1">
         <span

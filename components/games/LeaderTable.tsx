@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import { avatarSizes, PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { splitName } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
@@ -103,6 +103,8 @@ function Leader({ row, side }: { row: LeaderTableRow; side: "home" | "away" }) {
         teamCode={leader.teamCode}
         // By the table's own width: 44 px narrow, 48 px wide (rows stay compact)
         sizeClass="size-11 @lg:size-12"
+        // A container query: ask for the larger circle at every width
+        sizes={avatarSizes(48)}
       />
 
       {/* Phone: value over the last name; wider: name, then value next to the middle */}
