@@ -60,7 +60,12 @@ export function FeaturedCard({
 
   return (
     <article
-      className={`relative grid grid-rows-[1.5rem_auto_4rem] gap-4 overflow-hidden rounded-xl p-4 ring-1 transition-shadow hover:shadow-md sm:p-5 ${SURFACE[kind]}`}
+      className={`relative grid grid-rows-[1.5rem_auto_4rem] gap-4 overflow-hidden rounded-xl p-4 ring-1 transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none sm:p-5 ${SURFACE[kind]} ${
+        // Upcoming / final: the 1 px edge turns orange on hover (Tailwind's
+        // `hover:` only applies where the device can hover) and when the
+        // card's link has keyboard focus. Live keeps its red edge.
+        kind === "live" ? "" : "hover:ring-accent has-[>a:focus-visible]:ring-accent"
+      }`}
     >
       {kind !== "live" && (
         <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-accent" />
@@ -68,7 +73,10 @@ export function FeaturedCard({
       <Link
         href={`/games/${game.gameCode}`}
         aria-label={`${label}: game details`}
-        className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={`absolute inset-0 z-0 rounded-xl outline-none ${
+          // The card's own edge shows keyboard focus (upcoming / final)
+          kind === "live" ? "focus-visible:ring-2 focus-visible:ring-accent" : ""
+        }`}
       />
 
       {/* Top line: what this card is, and the state on the right */}
