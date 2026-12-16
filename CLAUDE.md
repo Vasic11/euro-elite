@@ -70,7 +70,7 @@ learn through the work.
 | `npm run build` | production build (prerenders ~430 pages, hits the real API) |
 | `npm run lint` / `typecheck` / `test` / `format:check` | CI checks |
 | `npm run format` | fix formatting |
-| `npm run shots` | headless Chromium screenshots (320/390/1280/1920, light/dark) + layout checks against `BASE_URL` (default :3000, dev server must run); `-- --page <path> --width 390,1280 --theme dark` to narrow |
+| `npm run shots` | headless Chromium screenshots (320/390/1024/1280/1920, light/dark) + layout checks against `BASE_URL` (default :3000, dev server must run); `-- --page <path> --width 390,1280 --theme dark` to narrow |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations (direct `DATABASE_URL`) and table browser, DEV DB |
 | `npm run db:last-sync` / `db:backfill-history` | last syncs / past seasons for H2H, DEV DB |
 | `npm run db:migrate:prod` / `db:studio:prod` / `db:last-sync:prod` / `db:backfill-history:prod` | same on PROD via `scripts/prod-db.mjs` (banner + 5 s wait); **owner only** |

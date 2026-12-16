@@ -54,6 +54,8 @@ export const PAGES = [
 export const WIDTHS = [
   { width: 320, height: 640, mobile: true },
   { width: 390, height: 844, mobile: true },
+  // Small laptop / tablet landscape: the lg layout before xl kicks in.
+  { width: 1024, height: 768, mobile: false },
   { width: 1280, height: 900, mobile: false },
   { width: 1920, height: 1080, mobile: false },
 ];

@@ -6,9 +6,10 @@ import type { RoundStar } from "@/lib/data/home";
 import { splitName } from "@/lib/euroleague/format";
 
 /**
- * The best single game of the last round: photo on the club color, name,
+ * The best single game of the round: photo on the club color, name,
  * club and opponent, PIR large, then points, rebounds and assists. The whole
- * card is one link to the player (when he is still on a roster).
+ * card is one link to the player (when he is still on a roster). While the
+ * round is still being played, a line above the card says so.
  */
 export function PlayerOfRound({ star }: { star: RoundStar }) {
   const { first, last } = splitName(star.person.name);
@@ -56,7 +57,7 @@ export function PlayerOfRound({ star }: { star: RoundStar }) {
   );
 
   const className = "group flex overflow-hidden rounded-lg bg-paper ring-1 ring-line";
-  return star.href ? (
+  const card = star.href ? (
     <Link
       href={star.href}
       className={`${className} transition-shadow duration-200 outline-none hover:ring-ink/25 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none`}
@@ -65,6 +66,17 @@ export function PlayerOfRound({ star }: { star: RoundStar }) {
     </Link>
   ) : (
     <div className={className}>{body}</div>
+  );
+
+  if (!star.progress) return card;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-ink-muted">
+        <span className="font-semibold text-ink">Round {star.round}</span> · so far (
+        {star.progress.played} of {star.progress.total} games)
+      </p>
+      {card}
+    </div>
   );
 }
 

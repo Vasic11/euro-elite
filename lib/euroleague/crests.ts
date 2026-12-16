@@ -54,6 +54,28 @@ export function crestTransform(code: string): string | undefined {
   return scale === 1 ? undefined : `scale(${scale})`;
 }
 
+/**
+ * Where the crest image sits inside its square box, as % of the box: the same
+ * place `crestTransform` moves it to, but as layout (top, left, size), so the
+ * browser draws the image at its final size from the source pixels instead of
+ * scaling an already drawn bitmap (a transformed 20 px crest came out soft).
+ * The image's top in the box is 0.5 - focus × scale; undefined when the crest
+ * needs no correction (then it simply fills the box).
+ */
+export function crestBox(
+  code: string,
+): { top: string; left: string; size: string } | undefined {
+  const scale = crestScale(code);
+  const focus = CREST_FOCUS[code] ?? 0.5;
+  if (scale === 1 && focus === 0.5) return undefined;
+  const pct = (n: number) => `${Number((n * 100).toFixed(2))}%`;
+  return {
+    top: pct(0.5 - focus * scale),
+    left: pct((1 - scale) / 2),
+    size: pct(scale),
+  };
+}
+
 /** True when the crest box must clip the image (`CREST_FOCUS`). */
 export function crestClipped(code: string): boolean {
   return code in CREST_FOCUS;

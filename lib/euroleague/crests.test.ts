@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crestClipped, crestTransform } from "./crests";
+import { crestBox, crestClipped, crestTransform } from "./crests";
 
 describe("crestTransform", () => {
   it("is nothing for a crest without an entry", () => {
@@ -26,5 +26,23 @@ describe("crestTransform", () => {
     // (0.5 - 0.28) * 1.45 = 0.319 of the box
     expect(crestTransform("MIL")).toBe("translateY(31.9%) scale(1.45)");
     expect(crestClipped("MIL")).toBe(true);
+  });
+});
+
+describe("crestBox", () => {
+  it("is nothing for a crest without an entry", () => {
+    expect(crestBox("RMB")).toBeUndefined();
+  });
+
+  it("centers an enlarged crest", () => {
+    // (1 - 1.12) / 2 = -0.06 on both axes
+    expect(crestBox("ASV")).toEqual({ top: "-6%", left: "-6%", size: "112%" });
+  });
+
+  it("puts the focus point in the middle, like crestTransform", () => {
+    // 0.5 - 0.391 * 1.4 = -0.0474
+    expect(crestBox("PAN")).toEqual({ top: "-4.74%", left: "-20%", size: "140%" });
+    // Milano: 0.5 - 0.28 * 1.45 = 0.094
+    expect(crestBox("MIL")).toEqual({ top: "9.4%", left: "-22.5%", size: "145%" });
   });
 });

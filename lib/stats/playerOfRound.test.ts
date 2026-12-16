@@ -4,7 +4,8 @@ import type { TeamSummary } from "@/lib/euroleague/types";
 
 import type { DetailedBoxLine } from "./boxScore";
 import type { GamePlayerLine } from "./game";
-import { type RoundGameLines, playerOfTheRound } from "./playerOfRound";
+import type { ScheduledGame } from "./aggregate";
+import { type RoundGameLines, playerOfTheRound, starSource } from "./playerOfRound";
 
 const team = (code: string): TeamSummary => ({
   code,
@@ -120,5 +121,66 @@ describe("playerOfTheRound", () => {
     expect(tie([player("b", true, { pir: 20 }), player("a", true, { pir: 20 })])).toBe(
       "a",
     );
+  });
+});
+
+describe("starSource", () => {
+  const scheduled = (
+    gameCode: number,
+    round: number,
+    played: boolean,
+  ): ScheduledGame => ({
+    gameCode,
+    round,
+    phase: "RS",
+    date: `2026-12-${String(gameCode).padStart(2, "0")}T19:00:00Z`,
+    played,
+    home: team("H"),
+    away: team("A"),
+    homeScore: 0,
+    awayScore: 0,
+    homeRegulation: 0,
+    awayRegulation: 0,
+    overtime: false,
+  });
+  const last = {
+    round: 16,
+    games: [1, 2, 3].map((code) => scheduled(code, 16, true)),
+  };
+
+  it("takes the current round's played games, with the progress", () => {
+    const current = {
+      round: 17,
+      games: [scheduled(4, 17, true), scheduled(5, 17, true), scheduled(6, 17, false)],
+    };
+    const source = starSource(last, current);
+    expect(source?.round).toBe(17);
+    // Only played games: the unplayed one is never read
+    expect(source?.games.map((g) => g.gameCode)).toEqual([4, 5]);
+    expect(source?.progress).toEqual({ played: 2, total: 3 });
+  });
+
+  it("drops the progress once every game of the round is played", () => {
+    const current = {
+      round: 17,
+      games: [scheduled(4, 17, true), scheduled(5, 17, true)],
+    };
+    const source = starSource(last, current);
+    expect(source?.round).toBe(17);
+    expect(source?.games).toHaveLength(2);
+    expect(source?.progress).toBeNull();
+  });
+
+  it("falls back to the last completed round while the current one has no result", () => {
+    const current = {
+      round: 17,
+      games: [scheduled(4, 17, false), scheduled(5, 17, false)],
+    };
+    const source = starSource(last, current);
+    expect(source?.round).toBe(16);
+    expect(source?.games.map((g) => g.gameCode)).toEqual([1, 2, 3]);
+    expect(source?.progress).toBeNull();
+    expect(starSource(last, null)?.round).toBe(16);
+    expect(starSource(null, current)).toBeNull();
   });
 });

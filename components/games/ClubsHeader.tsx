@@ -31,12 +31,7 @@ function Club({ team, align }: { team: TeamSummary; align: "left" | "right" }) {
         className="h-10 w-1.5 shrink-0 rounded-full @lg:h-14"
         style={{ backgroundColor: clubColor(team.code) }}
       />
-      <ClubCrest
-        team={team}
-        width={64}
-        sizes="(min-width: 640px) 64px, 48px"
-        className="size-12 @lg:size-16"
-      />
+      <ClubCrest team={team} width={128} className="size-12 @lg:size-16" />
       <span className="min-w-0">
         <span className="block text-xs font-semibold tracking-wide text-ink-muted uppercase">
           {align === "left" ? "Home" : "Away"}
