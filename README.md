@@ -244,6 +244,9 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
   dugme "Run workflow" u `.github/workflows/sync.yml` (secret `CRON_SECRET`).
 - **Health:** `/api/health` vraća 503 i kad poslednji `ok` sync nije mlađi od 36 h.
   Iz terminala: `npm run db:last-sync`.
+- **Analitika:** Vercel Web Analytics (`<Analytics />` u `app/layout.tsx`), samo
+  pregledi stranica, bez custom događaja i bez kolačića; Hobby plan, 50k događaja
+  mesečno. Skripta (`/_vercel/insights/script.js`) postoji samo na Vercel-u.
 - **Šta radi:** upsert klubova, rostera i rasporeda, pa box score za odigrane
   utakmice koje još nisu u bazi ili su iz poslednja 3 dana. Utakmica koja nije
   odigrana se nikad ne upisuje. Upsert menja red samo ako se neka vrednost
