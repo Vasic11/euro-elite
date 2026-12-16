@@ -98,7 +98,9 @@ app/                          rute (svaki folder = URL)
   teams/[code]/page.tsx       /teams/zal        klub: tabovi Overview / Roster / Games / Stats / Standings
                                                 (#roster, #games, #stats, #standings); stare podrute
                                                 /results, /schedule, /standings su 308 redirect (next.config.ts)
-  standings/page.tsx          /standings        tabela lige (All / Home / Away, StandingsBoard) i naredno kolo
+  standings/page.tsx          /standings        tabela lige (All / Home / Away, StandingsBoard) i naredno kolo;
+                                                meni View: Standard / Games behind / Calendar / Margins / Streaks,
+                                                pogled i teren u URL-u (?view=calendar&venue=home), čita browser
   mvp/page.tsx                /mvp              MVP trka: tekući mesec, sezona, objašnjenje formule
   mvp/[month]/page.tsx        /mvp/2026-10      jedan mesec (svi meseci iz mape su statični)
   template.tsx                                  animacija ulaska svake stranice
@@ -151,7 +153,7 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   home.ts                     getHomeRounds(), getPlayerOfTheRound(), getHomeView() (traka i Featured iz
                               sezonskog unosa; game-v4 unosi poslednjeg kola dele se preko cache())
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
-  standings.ts                getStandings(), getVenueStandings(), getNextRound(), getTeamGames()
+  standings.ts                getStandings(), getVenueStandings(), getStandingsViews(), getNextRound(), getTeamGames()
   rounds.ts                   kola, dani i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
   mvp.ts                      getMonthRace(), getSeasonRace(): MVP rang liste (MVP zapis + sezonski keš)
   assemble.ts                 čiste funkcije: podaci sezone -> Player, Team, Coach (testovi)
@@ -173,7 +175,8 @@ lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele ig
                               playerView (profil igrača: rang u ligi top 30, Per 36, splitovi i vs top 6, filteri game log-a),
                               teamView (stranica kluba: linija igrača samo za klub, transferi, lideri kluba,
                               rang kluba "#7 / 20", rekordi i niz, splitovi po terenu, protivniku,
-                              razlici, produžecima, formi i mesecu)
+                              razlici, produžecima, formi i mesecu),
+                              standingsView (pogledi tabele: games behind, mesečni rekordi, rekordi po razlici, nizovi)
                               (čiste funkcije, testovi)
 
 lib/db/                       baza (Neon Postgres, Drizzle)

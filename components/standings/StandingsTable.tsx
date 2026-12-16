@@ -25,14 +25,17 @@ export const STANDINGS_GROUPS: { value: StandingsGroup; label: string }[] = [
   { value: "form", label: "Form" },
 ];
 
-type Column = {
-  header: string;
+/** A column of the full table; the /standings views pass their own (`columns`). */
+export type StandingsColumn = {
+  header: ReactNode;
+  /** React key (the header may be markup). */
+  key?: string;
   title: string;
   cell: (row: StandingRow) => ReactNode;
   /** Tooltip of the cell. */
   cellTitle?: (row: StandingRow) => string;
   className?: string;
-  /** Phone groups that show this column. */
+  /** Phone groups that show this column (ignored for `columns`: all shown). */
   groups: StandingsGroup[];
   /** Width on a phone (fixed table below `lg`), a full `max-lg:` class so Tailwind sees it. */
   width: string;
@@ -51,7 +54,7 @@ const lastTen = (results: Result[]) =>
  * Same order as the official table on euroleague.net, plus the streak and
  * the last five. The overtime record has no column: it is the tooltip of GP.
  */
-const FULL: Column[] = [
+const FULL: StandingsColumn[] = [
   {
     header: "GP",
     title: "Games played (hover a number for the overtime record)",
@@ -168,7 +171,7 @@ const FULL: Column[] = [
 ];
 
 /** "7-3" in one column, for the compact table. */
-const COMPACT: Column[] = [
+const COMPACT: StandingsColumn[] = [
   {
     header: "W-L",
     title: "Wins and losses",
@@ -217,6 +220,8 @@ export function StandingsTable({
   group = "basic",
   zones = true,
   caption = "Regular season standings. Places 1-6 go to the playoffs, 7-10 to the play-in.",
+  columns: custom,
+  scroll = false,
 }: {
   rows: StandingRow[];
   highlight?: string | string[];
@@ -228,15 +233,22 @@ export function StandingsTable({
   group?: StandingsGroup;
   zones?: boolean;
   caption?: string;
+  /** Columns instead of the standard ones (full table only), all shown on a phone. */
+  columns?: StandingsColumn[];
+  /**
+   * Below `lg` the table keeps its natural width and scrolls sideways inside
+   * the card (club column sticky) instead of fitting the screen.
+   */
+  scroll?: boolean;
 }) {
   const shown = limit ? rows.slice(0, limit) : rows;
-  const columns = compact ? COMPACT : FULL;
+  const columns = compact ? COMPACT : (custom ?? FULL);
   const highlighted = new Set(
     highlight == null ? [] : Array.isArray(highlight) ? highlight : [highlight],
   );
   /** Hides a column of another phone group below `lg`. */
-  const hidden = (c: Column) =>
-    compact || c.groups.includes(group) ? "" : "max-lg:hidden";
+  const hidden = (c: StandingsColumn) =>
+    compact || custom || c.groups.includes(group) ? "" : "max-lg:hidden";
   /** Side padding of a number cell; tighter on a phone and in the compact table. */
   const pad = (last: boolean) =>
     compact
@@ -256,7 +268,11 @@ export function StandingsTable({
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table
           className={`w-full border-separate border-spacing-0 text-sm ${
-            compact ? "table-fixed" : "max-lg:table-fixed lg:min-w-max"
+            compact
+              ? "table-fixed"
+              : scroll
+                ? "min-w-max"
+                : "max-lg:table-fixed lg:min-w-max"
           }`}
         >
           <caption className="sr-only">{caption}</caption>
@@ -282,7 +298,7 @@ export function StandingsTable({
               </th>
               {columns.map((c, i) => (
                 <th
-                  key={c.header}
+                  key={c.key ?? String(c.header)}
                   scope="col"
                   className={`border-b border-line py-2.5 text-right ${hidden(c)} ${c.narrow ?? ""} ${
                     compact ? "" : c.width
@@ -397,7 +413,7 @@ export function StandingsTable({
                   </th>
                   {columns.map((c, j) => (
                     <td
-                      key={c.header}
+                      key={c.key ?? String(c.header)}
                       title={c.cellTitle?.(row)}
                       className={`py-2.5 text-right whitespace-nowrap tabular-nums ${hidden(c)} ${c.narrow ?? ""} ${pad(
                         compact ? j === columns.length - 1 : c === lastPhone,
