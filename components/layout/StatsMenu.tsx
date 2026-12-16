@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STATS_LINKS, matchesPrefix } from "./nav";
+import { useNotFoundPage } from "./notFoundPage";
 
 /**
  * "Stats ▾" in the desktop header. A disclosure (a button that shows a list of
@@ -24,6 +25,7 @@ export function StatsMenu({
   indicator: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const notFound = useNotFoundPage();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -90,7 +92,7 @@ export function StatsMenu({
       >
         <ul>
           {STATS_LINKS.map((link) => {
-            const current = matchesPrefix(pathname, link.href);
+            const current = !notFound && matchesPrefix(pathname, link.href);
             return (
               <li key={link.href}>
                 <Link

@@ -20,6 +20,8 @@ export const PAGES = [
   { name: "game-144", path: "/games/144" },
   { name: "game-144-box", path: "/games/144", hash: "box" },
   { name: "game-144-stats", path: "/games/144", hash: "stats" },
+  // A scheduled game (last regular round, unplayed the longest): Preview + "Previous".
+  { name: "game-371", path: "/games/371" },
   { name: "players", path: "/players" },
   // Opened from Leaders: sorted by points, season totals.
   { name: "players-pts-totals", path: "/players?sort=pts&mode=totals" },

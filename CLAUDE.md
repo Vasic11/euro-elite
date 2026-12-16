@@ -102,7 +102,9 @@ lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runS
 scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs
                 (`npm run db:backfill-history`, pure part history-rows.mjs),
                 prod-db.mjs (`:prod` wrapper, pure part db-target.mjs),
-                screenshots.mjs (`npm run shots`, pure part shots-pages.mjs)
+                screenshots.mjs (`npm run shots`, pure part shots-pages.mjs),
+                vercel-ignore.mjs (`ignoreCommand` in vercel.json: Vercel skips
+                `dependabot/*` branches, pure part build-filter.mjs)
 drizzle/        generated SQL migrations, committed
 .github/        ci.yml (checks on every push), health.yml (daily /api/health),
                 sync.yml (manual "Run workflow" → /api/cron/sync),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { BoxAvatar } from "@/components/games/BoxAvatar";
 import { ScrollShadow } from "@/components/games/BoxGroupTable";
@@ -110,6 +110,16 @@ export function PlayerTable({
   const [sheetOpen, setSheetOpen] = useState(false);
   // Typing stays smooth: the input updates at once, the filtering when React gets to it.
   const deferredQuery = useDeferredValue(query);
+
+  // "Search player" links (the 404 page) open /players#search: focus the
+  // field once, then drop the hash so a reload does not focus it again.
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#search") return;
+    searchRef.current?.focus();
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, "", pathname + search);
+  }, []);
 
   const teams = useMemo(() => new Map(clubs.map((c) => [c.code, c])), [clubs]);
   const seasons = useMemo(
@@ -250,6 +260,8 @@ export function PlayerTable({
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-canvas px-4 transition-shadow focus-within:ring-2 focus-within:ring-accent">
             <SearchIcon />
             <input
+              ref={searchRef}
+              id="search"
               type="search"
               placeholder="Search by player or club"
               aria-label="Search players"
