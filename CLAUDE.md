@@ -174,6 +174,9 @@ prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months
 (`lib/data/previewSample.ts`); club pages are always built in full. Images use a custom
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not
 Vercel Image Optimization.
+Analytics: Vercel Web Analytics (`<Analytics />` from `@vercel/analytics/next`
+in `app/layout.tsx`), pageviews only, no custom events (Hobby), no cookies,
+50k events/month on Hobby.
 Home (`/`): season bar, featured game and default round follow the
 browser's clock (`useClock` + pure `lib/stats/homeView.ts`), from the season
 entry; the server only sends the candidate games, so nothing time-based is

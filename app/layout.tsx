@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -53,6 +54,9 @@ export default function RootLayout({
           <Footer />
         </div>
         <BottomNav />
+        {/* Vercel Web Analytics: pageviews only (no custom events on Hobby), no
+            cookies. Loads /_vercel/insights/script.js, which exists only on Vercel. */}
+        <Analytics />
       </body>
     </html>
   );
