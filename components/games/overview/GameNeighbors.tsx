@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { VenueIcon } from "@/components/players/log/VenueIcon";
 import { formatGameDate } from "@/lib/euroleague/format";
 import type { NeighborGame } from "@/lib/stats/gameNeighbors";
 import { roundLabel } from "@/lib/stats/rounds";
@@ -12,6 +13,11 @@ import { Card } from "./parts";
  * "Next up") or its last result (under a scheduled one, "Previous"). A club
  * with no such game has no row; with no rows the card is not drawn. Dates
  * are absolute (Belgrade time), so nothing relative is frozen into the page.
+ *
+ * Widths follow the card, not the window (container queries): two rows side
+ * by side only when each still gets 24rem (`@min-[49rem]`), and inside a row
+ * narrower than 24rem the date (or result) moves under the names, so names
+ * are not cut; `truncate` is only the last guard at 320 px.
  */
 export function GameNeighbors({
   title,
@@ -23,35 +29,39 @@ export function GameNeighbors({
   if (games.length === 0) return null;
   return (
     <Card title={title}>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {games.map((g) => (
-          <li key={g.team.code}>
-            <NeighborRow game={g} />
-          </li>
-        ))}
-      </ul>
+      <div className="@container">
+        <ul className="grid gap-3 @min-[49rem]:grid-cols-2">
+          {games.map((g) => (
+            <li key={g.team.code} className="@container min-w-0">
+              <NeighborRow game={g} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </Card>
   );
 }
 
 function NeighborRow({ game }: { game: NeighborGame }) {
   const { team, opponent, score } = game;
-  const where = game.isHome ? "vs" : "@";
   return (
     <Link
       href={`/games/${game.gameCode}`}
-      className="flex min-h-16 items-center gap-3 rounded-md bg-canvas px-3 py-2.5 outline-none hover:bg-line focus-visible:ring-2 focus-visible:ring-accent sm:px-4"
+      className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-md bg-canvas px-3 py-2.5 outline-none hover:bg-line focus-visible:ring-2 focus-visible:ring-accent @min-[24rem]:grid-cols-[auto_minmax(0,1fr)_auto] @min-[24rem]:px-4"
     >
       <ClubCrest team={team} className="size-9" width={72} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span className="block truncate font-display text-lg leading-tight font-bold uppercase">
           {team.shortName}
         </span>
-        <span className="block truncate text-sm text-ink-muted">
-          {where} {opponent.shortName}
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
+          <VenueIcon home={game.isHome} />
+          <ClubCrest team={opponent} className="size-5" width={40} />
+          <span className="truncate">{opponent.shortName}</span>
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+      {/* Under the names (second column) in a narrow row, on the right in a wide one */}
+      <span className="col-start-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 @min-[24rem]:col-start-3 @min-[24rem]:row-start-1 @min-[24rem]:flex-col @min-[24rem]:items-end @min-[24rem]:text-right">
         {score ? (
           <span className="flex items-center gap-2">
             <span

@@ -77,7 +77,7 @@ export function PreviewOverview({
           title="Season comparison"
           aside={<p className="text-sm text-ink-muted">Per game, rank in the league</p>}
         >
-          <div className="mx-auto max-w-3xl space-y-1">
+          <div className="@container mx-auto max-w-3xl space-y-1">
             <ClubsHeader home={home} away={away} />
             <ul className="divide-y divide-line">
               <StandingsRow home={place(home.code)} away={place(away.code)} />
@@ -138,6 +138,20 @@ export function PreviewOverview({
   );
 }
 
+/**
+ * A row of the season comparison: home side, label, away side. The side
+ * columns are `minmax(0, 1fr)`, so they may get narrower than their content
+ * (plain `1fr` cannot, and pushed the row 19 px out of the card at 320 px:
+ * value plus rank need ~92 px, a side got ~64). Inline needs ~304 px, so in
+ * a card narrower than 19.5rem the rank goes under the value in every row;
+ * the wrap is the last guard for any width.
+ */
+const COMPARISON_ROW =
+  "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-2.5";
+const SIDE = "flex flex-wrap gap-x-2 gap-y-0.5 items-baseline @max-[19.5rem]:flex-col";
+const SIDE_LEFT = "@max-[19.5rem]:items-start";
+const SIDE_RIGHT = "flex-row-reverse @max-[19.5rem]:items-end";
+
 /** Place in the table and the record; the higher place is the better one. */
 function StandingsRow({
   home,
@@ -150,9 +164,7 @@ function StandingsRow({
   const h = home?.rank ?? null;
   const a = away?.rank ?? null;
   const side = (s: typeof home, isBetter: boolean, align: "left" | "right") => (
-    <div
-      className={`flex items-baseline gap-2 ${align === "right" ? "flex-row-reverse" : ""}`}
-    >
+    <div className={`${SIDE} ${align === "right" ? SIDE_RIGHT : SIDE_LEFT}`}>
       <span
         className={`font-display text-2xl leading-none font-bold tabular-nums ${isBetter ? "text-ink" : "text-ink-faint"}`}
       >
@@ -168,7 +180,7 @@ function StandingsRow({
     </div>
   );
   return (
-    <li className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
+    <li className={COMPARISON_ROW}>
       {side(home, h != null && (a == null || h < a), "left")}
       <span className="w-24 text-center text-xs font-semibold tracking-wide text-ink-muted uppercase sm:w-32">
         Standings
@@ -184,9 +196,7 @@ function StatRow({ stat }: { stat: PreviewStat }) {
   const value = (v: number | null) =>
     v == null ? "—" : stat.percent ? `${v.toFixed(1)}%` : formatStat(v);
   const side = (s: PreviewStat["home"], better: boolean, align: "left" | "right") => (
-    <div
-      className={`flex items-baseline gap-2 ${align === "right" ? "flex-row-reverse" : ""}`}
-    >
+    <div className={`${SIDE} ${align === "right" ? SIDE_RIGHT : SIDE_LEFT}`}>
       <span
         className={`font-display text-2xl leading-none font-bold tabular-nums ${better ? "text-ink" : "text-ink-faint"}`}
       >
@@ -202,7 +212,7 @@ function StatRow({ stat }: { stat: PreviewStat }) {
     </div>
   );
   return (
-    <li className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
+    <li className={COMPARISON_ROW}>
       {side(stat.home, h != null && (a == null || h < a), "left")}
       <span className="w-24 text-center text-xs font-semibold tracking-wide text-ink-muted uppercase sm:w-32">
         {stat.label}
