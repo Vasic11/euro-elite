@@ -178,7 +178,8 @@ Home (`/`): season bar, featured game and default round follow the
 browser's clock (`useClock` + pure `lib/stats/homeView.ts`), from the season
 entry; the server only sends the candidate games, so nothing time-based is
 frozen into the static page. No live data: "live" is derived (started, not
-played, < 3 h).
+played, < 3 h; `lib/stats/live.ts`), shown on the featured card and in every
+game row (`LiveTime`, `components/ui/useClock`).
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
 
 Head-to-head history: past seasons (E2000 → last season) are in

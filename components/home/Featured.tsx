@@ -1,9 +1,9 @@
 "use client";
 
+import { useClock } from "@/components/ui/useClock";
 import { type FeaturedGame, type RoundSummary, pickFeatured } from "@/lib/stats/homeView";
 
 import { FeaturedCard, type FeaturedStar } from "./FeaturedCard";
-import { useClock } from "./useClock";
 
 /**
  * Picks the featured game with `pickFeatured` and draws it. The server sends

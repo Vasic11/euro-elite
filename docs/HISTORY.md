@@ -319,6 +319,16 @@ of each section.
   another after hydration does not shift the page. Times stay Belgrade, like
   every other page. No new cache entries or reads: the featured final's best
   player comes from the game entries the player of the round already reads.
+  Follow-up on the same branch: club colors where they read (`clubSurface`,
+  as the MVP leader, plus `mutedText` for secondary lines, still >= 4.5:1;
+  the crest watermark is one component, `CrestWatermark`). The upcoming card
+  stays on our surface (a two-color gradient could not keep both clubs'
+  text readable), with a 4 px strip in both colors and two faint crests. A
+  "why" chip: Derby (`DERBIES`), Top-4 clash, a win streak of 5+, else the
+  places. The live rule moved to `lib/stats/live.ts` and `useClock` to
+  `components/ui`, so every game row (`LiveTime`) shows "LIVE" by the
+  browser's clock; the server never renders it. xl: two columns, the right
+  one (round, standings) spans both grid rows so the left one has no gap.
 
 ## Known risks
 

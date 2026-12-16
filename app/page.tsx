@@ -28,10 +28,10 @@ import { rankMap } from "@/lib/stats/standings";
  * round's game entries. The season bar, the featured card and the open round
  * follow the browser's clock (`useClock`), because the page is static.
  *
- * Phone: one column (bar, featured, round, player of the round, standings,
+ * Phone: one column (bar, featured, round, standings, player of the round,
  * season leaders, MVP). lg: bar and featured full width, then two columns.
- * xl: featured (2/3) beside the round (1/3), player of the round under the
- * featured card, then standings | season leaders | MVP.
+ * xl: left (2/3) featured, player of the round, leaders | MVP; right (1/3)
+ * the round, then standings.
  */
 export default async function HomePage() {
   const [view, rounds, star, players, standings, monthRace, nextMonth, seasonRace] =
@@ -89,11 +89,15 @@ export default async function HomePage() {
 
       {/* grid-cols-1 = minmax(0, 1fr): without it the implicit column is sized
           by its widest child and can grow past a phone screen.
-          The two groups are `contents` at xl, so each block gets its own
-          grid cell there while the phone order (DOM order) never changes.
-          xl rows: the round spans the first two; the middle row is 1fr so
-          the round's extra height goes there, not under the featured card. */}
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3 xl:grid-rows-[auto_1fr_auto]">
+          Phone: one column in DOM order (featured, round, standings, player of
+          the round, leaders, MVP). lg: featured across, then two columns:
+          round + standings | player of the round + leaders + MVP.
+          xl: two independent columns: left (2/3) featured, then player of the
+          round and leaders | MVP; right (1/3) round, then standings. The only
+          row line is under the featured card, and it is sized by that card
+          alone: the right column spans both rows and the second row is 1fr,
+          so its extra height never opens a gap in the left column. */}
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 lg:col-span-2 xl:col-start-1 xl:row-start-1">
           <Featured
             renderedAt={view.renderedAt}
@@ -104,12 +108,9 @@ export default async function HomePage() {
           />
         </div>
 
-        <div className="min-w-0 space-y-10 xl:contents">
+        <div className="min-w-0 space-y-10 xl:col-start-3 xl:row-span-2 xl:row-start-1">
           {roundPanels.length > 0 && (
-            <section
-              aria-label="Games of the round"
-              className="min-w-0 xl:col-start-3 xl:row-span-2 xl:row-start-1"
-            >
+            <section aria-label="Games of the round" className="min-w-0">
               <RoundSwitch
                 renderedAt={view.renderedAt}
                 rounds={view.rounds}
@@ -117,36 +118,33 @@ export default async function HomePage() {
               />
             </section>
           )}
-          {star && (
-            <HomeSection
-              title="Player of the round"
-              className="min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2"
-            >
-              <PlayerOfRound star={star} />
-            </HomeSection>
-          )}
-        </div>
-
-        <div className="min-w-0 space-y-10 xl:contents">
           <HomeSection
             title="Standings"
             link={{ href: "/standings", label: "Full table" }}
-            className="min-w-0 xl:col-start-1 xl:row-start-3"
+            className="min-w-0"
           >
             <StandingsTable rows={standings} compact limit={10} />
           </HomeSection>
+        </div>
 
-          <HomeSection
-            title="Season leaders"
-            link={{ href: "/players", label: "All stats" }}
-            className="min-w-0 xl:col-start-2 xl:row-start-3"
-          >
-            <SeasonLeaders players={players} compact />
-          </HomeSection>
-
-          <HomeSection title="MVP race" className="min-w-0 xl:col-start-3 xl:row-start-3">
-            <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
-          </HomeSection>
+        <div className="min-w-0 space-y-10 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+          {star && (
+            <HomeSection title="Player of the round" className="min-w-0">
+              <PlayerOfRound star={star} />
+            </HomeSection>
+          )}
+          <div className="grid grid-cols-1 items-start gap-10 xl:grid-cols-2 xl:gap-8">
+            <HomeSection
+              title="Season leaders"
+              link={{ href: "/players", label: "All stats" }}
+              className="min-w-0"
+            >
+              <SeasonLeaders players={players} compact />
+            </HomeSection>
+            <HomeSection title="MVP race" className="min-w-0">
+              <MvpCard month={monthRace} nextMonth={nextMonth} season={seasonRace} />
+            </HomeSection>
+          </div>
         </div>
       </div>
     </div>

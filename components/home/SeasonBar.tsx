@@ -1,8 +1,7 @@
 "use client";
 
+import { useClock } from "@/components/ui/useClock";
 import { type RoundSummary, seasonProgress } from "@/lib/stats/homeView";
-
-import { useClock } from "./useClock";
 
 /** Width of each phase on the bar: the regular season is most of the year. */
 const SEGMENT_WIDTH: Record<string, string> = {

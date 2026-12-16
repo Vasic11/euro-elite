@@ -1,9 +1,9 @@
 "use client";
 
+import { useClock } from "@/components/ui/useClock";
 import { type RoundSummary, currentRound } from "@/lib/stats/homeView";
 
 import { PanelSwitch, type SwitchPanel } from "./PanelSwitch";
-import { useClock } from "./useClock";
 
 /**
  * The round switch (last completed | next round) of the home page. Which

@@ -7,11 +7,12 @@
  * render. Dates are Belgrade days, like every other page (`DISPLAY_TIME_ZONE`).
  * Pure functions, no API, DB or React.
  */
-import { dayKey, formatDayLabel, formatTime } from "@/lib/euroleague/format";
+import { dayKey, formatDayLabel, formatTime, ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 import type { ScheduledGame } from "./aggregate";
 import { daysUntil, relativeDayLabel } from "./gameView";
+import { isLiveAt } from "./live";
 import { roundLabel } from "./rounds";
 import { REGULAR_SEASON, type Result, type StandingRow, recentForm } from "./standings";
 
@@ -19,13 +20,6 @@ const HOUR = 3_600_000;
 
 /** A round "starts soon" when its first game is less than this away. */
 export const SOON_MS = 24 * HOUR;
-
-/**
- * How long after tip-off an unplayed game still counts as live. A game lasts
- * about 2 h; the sync marks it played within ~75 min of the end. Past this, a
- * game that is still not played is late data or postponed, never "live".
- */
-export const LIVE_WINDOW_MS = 3 * HOUR;
 
 /**
  * Regular-season rounds when the schedule has none yet (it always has, once
@@ -181,6 +175,8 @@ export type FeaturedSide = {
   losses: number;
   /** Last 5 results, oldest first. */
   form: Result[];
+  /** Current run of wins (0 after a loss). */
+  winStreak: number;
 };
 
 /** An earlier game between the two clubs this season. */
@@ -217,6 +213,7 @@ function side(team: TeamSummary, standings: StandingRow[]): FeaturedSide {
     wins: row?.wins ?? 0,
     losses: row?.losses ?? 0,
     form: row ? recentForm(row.lastTen, 5) : [],
+    winStreak: row?.streak?.result === "W" ? row.streak.count : 0,
   };
 }
 
@@ -303,12 +300,6 @@ export function gameOfTheRound(games: FeaturedGame[]): FeaturedGame | null {
 const byInterest = (a: FeaturedGame, b: FeaturedGame) =>
   rankSum(a) - rankSum(b) || a.date.localeCompare(b.date) || a.gameCode - b.gameCode;
 
-/** Started, not played, and still within the live window. */
-export function isLive(game: FeaturedGame, now: number): boolean {
-  const tip = Date.parse(game.date);
-  return !game.played && now >= tip && now < tip + LIVE_WINDOW_MS;
-}
-
 export type Featured =
   | { kind: "live"; game: FeaturedGame; moreLive: number }
   | { kind: "upcoming"; game: FeaturedGame }
@@ -334,7 +325,7 @@ export function pickFeatured(
   },
   now: number,
 ): Featured | null {
-  const live = candidates.filter((g) => isLive(g, now)).toSorted(byInterest);
+  const live = candidates.filter((g) => isLiveAt(g, now)).toSorted(byInterest);
   if (live.length > 0) return { kind: "live", game: live[0], moreLive: live.length - 1 };
 
   const current = currentRound(rounds, now);
@@ -387,4 +378,40 @@ export function meetingsLine(game: FeaturedGame): string {
   }
   const homeWins = meetings.filter((m) => winner(m) === "home").length;
   return `${homeWins}–${meetings.length - homeWins} this season`;
+}
+
+/**
+ * Rivalries the featured card calls a derby, by club code. The club codes
+ * stay the same when sponsors rename a club.
+ */
+export const DERBIES: [string, string][] = [
+  ["OLY", "PAN"], // Olympiacos – Panathinaikos
+  ["RED", "PAR"], // Crvena Zvezda – Partizan
+  ["MAD", "BAR"], // Real Madrid – Barcelona
+  ["ULK", "IST"], // Fenerbahce – Anadolu Efes
+  ["TEL", "HTA"], // Maccabi – Hapoel Tel Aviv
+];
+
+/** A run of wins this long or longer is worth naming. */
+export const STREAK_MIN = 5;
+
+/**
+ * Why this game is featured, the first that holds: "Derby", "Top-4 clash"
+ * (both clubs in the top 4), "W9 streak" (the longer run of at least 5 wins),
+ * else the two places, better first ("1st vs 9th"). Null before the table has
+ * places.
+ */
+export function featuredReason(game: Pick<FeaturedGame, "home" | "away">): string | null {
+  const codes = [game.home.team.code, game.away.team.code];
+  if (DERBIES.some((pair) => pair.every((code) => codes.includes(code)))) return "Derby";
+
+  const ranks = [game.home.rank, game.away.rank];
+  if (ranks.every((r) => r != null && r <= 4)) return "Top-4 clash";
+
+  const streak = Math.max(game.home.winStreak, game.away.winStreak);
+  if (streak >= STREAK_MIN) return `W${streak} streak`;
+
+  if (ranks.some((r) => r == null)) return null;
+  const [better, worse] = (ranks as number[]).toSorted((a, b) => a - b);
+  return `${ordinal(better)} vs ${ordinal(worse)}`;
 }

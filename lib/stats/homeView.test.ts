@@ -6,6 +6,7 @@ import type { ScheduledGame } from "./aggregate";
 import {
   type FeaturedGame,
   countdownLabel,
+  featuredReason,
   currentRound,
   featuredCandidates,
   gameOfTheRound,
@@ -319,5 +320,49 @@ describe("featured card text", () => {
     const g: FeaturedGame = toFeaturedGame(schedule[1], schedule, standings);
     expect(meetingsLine(g)).toBe("B won 85–78 in round 1");
     expect(meetingsLine({ ...g, meetings: [] })).toBe("First meeting this season");
+  });
+});
+
+describe("featuredReason", () => {
+  const sideOf = (code: string, rank: number | null, winStreak = 0) => ({
+    team: team(code),
+    rank,
+    wins: 0,
+    losses: 0,
+    form: [],
+    winStreak,
+  });
+
+  it("calls a listed rivalry a derby, whichever club is at home, before anything else", () => {
+    expect(featuredReason({ home: sideOf("PAN", 2), away: sideOf("OLY", 1) })).toBe(
+      "Derby",
+    );
+    expect(featuredReason({ home: sideOf("PAR", 7, 6), away: sideOf("RED", 9) })).toBe(
+      "Derby",
+    );
+  });
+
+  it("names a top-4 clash when both clubs are in the top 4", () => {
+    expect(featuredReason({ home: sideOf("ULK", 4), away: sideOf("PAM", 3, 9) })).toBe(
+      "Top-4 clash",
+    );
+  });
+
+  it("names the longer win streak of 5 or more", () => {
+    expect(
+      featuredReason({ home: sideOf("MUN", 15, 5), away: sideOf("PAM", 3, 9) }),
+    ).toBe("W9 streak");
+    expect(featuredReason({ home: sideOf("MUN", 15, 4), away: sideOf("PAM", 3) })).toBe(
+      "3rd vs 15th",
+    );
+  });
+
+  it("falls back to the places, better first, or nothing before the table", () => {
+    expect(featuredReason({ home: sideOf("RED", 9), away: sideOf("BAS", 1) })).toBe(
+      "1st vs 9th",
+    );
+    expect(
+      featuredReason({ home: sideOf("RED", null), away: sideOf("BAS", null) }),
+    ).toBeNull();
   });
 });

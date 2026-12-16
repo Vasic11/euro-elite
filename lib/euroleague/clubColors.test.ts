@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { clubSurface, contrastRatio, surfaceFor } from "./clubColors";
+import {
+  CLUB_CODES_FOR_TEST,
+  clubSurface,
+  contrastRatio,
+  mutedText,
+  surfaceFor,
+} from "./clubColors";
 
 describe("contrastRatio", () => {
   it("matches the WCAG extremes", () => {
@@ -37,5 +43,42 @@ describe("surfaceFor", () => {
         code,
       ).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("mutedText", () => {
+  it("keeps 4.5:1 on every club surface, and is never stronger than the text", () => {
+    for (const code of CLUB_CODES_FOR_TEST) {
+      const surface = clubSurface(code);
+      if (!surface) continue;
+      const muted = mutedText(surface);
+      const ratio = contrastRatio(muted, surface.background);
+      expect(ratio, code).toBeGreaterThanOrEqual(4.5);
+      expect(ratio, code).toBeLessThanOrEqual(
+        contrastRatio(surface.text, surface.background),
+      );
+    }
+  });
+
+  it("mutes a lot where there is room (Partizan black), a little on Milano red", () => {
+    const black = clubSurface("PAR")!;
+    expect(mutedText(black)).toBe("#a3a3a3"); // 60%
+    // White on Milano red is ~5:1: only 90% still reaches 4.5:1
+    expect(mutedText(clubSurface("MIL")!)).toBe("#fbe6e8");
+  });
+
+  it("stays the full text color when no step keeps 4.5:1", () => {
+    const tight = surfaceFor("#c62828")!; // white on it is ~5.6:1
+    expect(contrastRatio(mutedText(tight), tight.background)).toBeGreaterThanOrEqual(4.5);
+    const edge = { background: "#767676", text: "#ffffff" }; // exactly ~4.5:1
+    expect(mutedText(edge)).toBe("#ffffff");
+  });
+
+  it("checks the clubs named for the home cards", () => {
+    // Milano and Maccabi carry text; Partizan, Virtus, Fenerbahce white on dark
+    for (const code of ["MIL", "PAR", "VIR", "ULK", "TEL"]) {
+      expect(clubSurface(code), code).not.toBeNull();
+    }
+    expect(clubSurface("TEL")?.text).toBe("#14161a");
   });
 });
