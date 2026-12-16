@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
     // Next's defaults plus 192: the 96 px game center avatars on a 2x screen
     // would otherwise jump from 128 to 256.
     imageSizes: [32, 48, 64, 96, 128, 192, 256, 384],
+    // 75 for crests (the loader's default), 85 for player photos
+    // (PlayerImage). Next 16 coerces any other `quality` to the nearest one.
+    qualities: [75, 85],
   },
   // The club's old tab pages are tabs of /teams/[code] now (hash): old links
   // and search results land on the same section.

@@ -3,6 +3,13 @@ import Image from "next/image";
 import { splitName } from "@/lib/euroleague/format";
 
 /**
+ * imgproxy quality for player photos: 75 left visible artifacts on faces and
+ * jersey edges at retina sizes. Crests keep the loader's 75. Must be listed
+ * in `images.qualities` (next.config.ts), or Next 16 coerces it to 75.
+ */
+const PHOTO_QUALITY = 85;
+
+/**
  * Slika igrača preko next/image (automatski smanjuje i kešira slike).
  * Slike iz API-ja su isečene figure sa providnom pozadinom, ali sa različito
  * mnogo praznog prostora na dnu. Zato sliku popunjavamo od vrha (object-cover,
@@ -39,7 +46,10 @@ export function PlayerImage({
       alt={decorative ? "" : name}
       fill
       sizes={sizes}
+      quality={PHOTO_QUALITY}
       priority={priority}
+      // `npm run shots` checks these are not drawn wider than the file
+      data-player-photo
       className={`object-cover ${position === "bottom" ? "object-bottom" : "object-top"} ${className}`}
     />
   );

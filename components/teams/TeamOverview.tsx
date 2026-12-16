@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { GameTabLink } from "@/components/games/GameTabs";
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import { avatarSizes, PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { NextGame, ProfileCard } from "@/components/players/profile/Overview";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { formatStintDate } from "@/lib/stats/career";
@@ -179,6 +179,7 @@ function LeadersCard({ leaders, teamCode }: { leaders: ClubLeader[]; teamCode: s
                   name={l.player.name}
                   teamCode={teamCode}
                   sizeClass="size-11"
+                  sizes={avatarSizes(44)}
                 />
                 <span className="min-w-0 flex-1 truncate font-semibold group-hover:text-accent-ink">
                   {l.player.name}

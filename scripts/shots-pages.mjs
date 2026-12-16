@@ -29,6 +29,8 @@ export const PAGES = [
   { name: "player-012597-log", path: "/players/012597", hash: "log" },
   { name: "player-012597-stats", path: "/players/012597", hash: "stats" },
   { name: "player-012597-info", path: "/players/012597", hash: "info" },
+  // Header photo checked for sharpness (was drawn wider than the file).
+  { name: "player-013369", path: "/players/013369" },
   { name: "teams", path: "/teams" },
   { name: "team-par", path: "/teams/par" },
   { name: "team-par-roster", path: "/teams/par", hash: "roster" },
@@ -72,17 +74,20 @@ export const WIDTHS = [
 
 export const THEMES = ["light", "dark"];
 
+export const DPRS = [1, 2, 3];
+
 export const DEFAULT_BASE = "http://localhost:3000";
 
-const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--base <url>]
+const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--dpr 1|2|3] [--base <url>]
   --page   repeatable; a path matches all its tabs and ?query variants (/players/012597), a name only one (player-012597-log)
   --width  repeatable or comma list, one of ${WIDTHS.map((w) => w.width).join(", ")}
   --theme  light or dark (default: both)
+  --dpr    device pixel ratio for every width (default: 2 on phones, 1 on desktop)
   --base   server URL (default: BASE_URL env or ${DEFAULT_BASE})`;
 
 /**
- * Parses CLI flags. Returns `{ pages, widths, themes, base, help }` (empty
- * arrays = no filter) or throws an Error with a readable message.
+ * Parses CLI flags. Returns `{ pages, widths, themes, base, dpr, help }` (empty
+ * arrays = no filter, `dpr` null = per width) or throws an Error with a readable message.
  */
 export function parseArgs(argv, env = {}) {
   const out = {
@@ -90,6 +95,7 @@ export function parseArgs(argv, env = {}) {
     widths: [],
     themes: [],
     base: env.BASE_URL || DEFAULT_BASE,
+    dpr: null,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -100,7 +106,7 @@ export function parseArgs(argv, env = {}) {
     }
     const [flag, inline] = arg.split(/=(.*)/s, 2);
     const value = inline ?? argv[++i];
-    if (!["--page", "--width", "--theme", "--base"].includes(flag)) {
+    if (!["--page", "--width", "--theme", "--dpr", "--base"].includes(flag)) {
       throw new Error(`Unknown argument "${arg}".\n${USAGE}`);
     }
     if (value === undefined || value.startsWith("--")) {
@@ -108,6 +114,11 @@ export function parseArgs(argv, env = {}) {
     }
     if (flag === "--page") out.pages.push(value);
     if (flag === "--base") out.base = value.replace(/\/+$/, "");
+    if (flag === "--dpr") {
+      if (!DPRS.includes(Number(value)))
+        throw new Error(`Unknown dpr "${value}" (${DPRS.join(", ")}).`);
+      out.dpr = Number(value);
+    }
     if (flag === "--theme") {
       if (!THEMES.includes(value))
         throw new Error(`Unknown theme "${value}" (light or dark).`);
@@ -188,4 +199,48 @@ export function summarizeError(text, maxDiffLines = 8) {
 export function pageUrl(base, page, defaultDay) {
   const path = page.path.replace(DEFAULT_DAY, defaultDay ?? "");
   return `${base}${path}${page.hash ? `#${page.hash}` : ""}`;
+}
+
+/** Width of the original player photos on the CDN: a larger file does not exist. */
+export const PHOTO_ORIGINAL_WIDTH = 750;
+
+/**
+ * Width of the file a photo actually loaded: the `width` the loader put in
+ * `currentSrc` (lib/images/cdnLoader.ts). Not `img.naturalWidth`: with a
+ * `srcset` of w descriptors the browser divides that by the chosen density,
+ * so a 384w file on a 2x screen reports 192. Null without a `width` (the
+ * original file, or another host).
+ */
+export function loadedWidth(currentSrc) {
+  try {
+    const width = Number(new URL(currentSrc).searchParams.get("width"));
+    return width > 0 ? width : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Is a player photo blurry? With `object-cover` the image is drawn at
+ * max(box width, box height x aspect ratio) CSS px (the box from
+ * getBoundingClientRect, so a CSS scale counts too); a sharp photo needs a
+ * file at least that wide x DPR. 3% tolerance for rounding; a file already at
+ * the original width cannot get sharper. `naturalWidth/Height` only give the
+ * aspect ratio. Returns a message or null.
+ */
+export function photoShortfall({
+  src = "",
+  naturalWidth,
+  naturalHeight,
+  boxWidth,
+  boxHeight,
+  dpr,
+}) {
+  const file = loadedWidth(src);
+  if (!file || !naturalWidth || !naturalHeight || !boxWidth || !boxHeight) return null;
+  if (file >= PHOTO_ORIGINAL_WIDTH) return null;
+  const drawn = Math.max(boxWidth, (boxHeight * naturalWidth) / naturalHeight);
+  const needed = Math.round(drawn * dpr);
+  if (file >= needed * 0.97) return null;
+  return `blurry photo: ${file}w file, drawn ${Math.round(drawn)} px x ${dpr} = ${needed}w needed (${src.slice(0, 140)})`;
 }

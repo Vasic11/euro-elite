@@ -56,7 +56,13 @@ weights in use; no Google Fonts requests. Club colors come from
   BackLink) before creating a new primitive.
 - Images: `next/image`; the custom loader (`lib/images/cdnLoader.ts`) has the
   EuroLeague CDN resize them. Always give `sizes` (or a fixed `width`) so the
-  srcset asks for a small width. A new image host must be added to
+  srcset asks for a small width, but never smaller than the width the image is
+  **drawn** at (a zoomed photo is wider than its box): round avatars take
+  `avatarSizes(diameter, smDiameter)` matching their `sizeClass`; zoom with a
+  larger absolute box (`AvatarPhoto`, `crestBox`), never a CSS `scale` on the
+  image. Player photos use quality 85 (`images.qualities` in `next.config.ts`).
+  `npm run shots` reports `blurry photo` when a player photo's file is
+  narrower than drawn width × DPR. A new image host must be added to
   `RESIZING_HOSTS` only after checking it resizes from query parameters.
 - Tables on mobile: horizontal scroll with a sticky first column; short club
   names under `sm`.

@@ -12,7 +12,7 @@ import {
 import { ClubCrest } from "@/components/games/ClubCrest";
 import { MissedGameBadge } from "@/components/players/MissedGameBadge";
 import { OutBadge } from "@/components/players/OutBadge";
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import { avatarSizes, PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { STRETCHED_LINK, StatTable } from "@/components/players/stats/StatTable";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Player } from "@/lib/euroleague/types";
@@ -262,6 +262,7 @@ function DesktopLead({ row: { player } }: { row: RosterRow }) {
         name={player.name}
         teamCode={player.team.code}
         sizeClass="size-9"
+        sizes={avatarSizes(36)}
       />
       <span className="flex min-w-0 flex-col gap-0.5">
         <Link
@@ -293,6 +294,7 @@ function PhoneLead({ player }: { player: Player }) {
           name={player.name}
           teamCode={player.team.code}
           sizeClass="size-7 max-[359px]:hidden"
+          sizes={avatarSizes(28)}
         />
         <span className="flex min-w-0 flex-col">
           <span className="line-clamp-2 leading-tight font-semibold group-hover/row:text-accent-ink">

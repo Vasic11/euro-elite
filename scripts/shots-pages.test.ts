@@ -5,6 +5,8 @@ import {
   PAGES,
   pageUrl,
   parseArgs,
+  loadedWidth,
+  photoShortfall,
   selectRuns,
   summarizeError,
   WIDTHS,
@@ -17,6 +19,7 @@ describe("parseArgs", () => {
       widths: [],
       themes: [],
       base: DEFAULT_BASE,
+      dpr: null,
       help: false,
     });
   });
@@ -40,6 +43,58 @@ describe("parseArgs", () => {
     expect(() => parseArgs(["--theme", "blue"])).toThrow(/Unknown theme/);
     expect(() => parseArgs(["--page"])).toThrow(/needs a value/);
     expect(() => parseArgs(["--page", "--width", "390"])).toThrow(/needs a value/);
+    expect(() => parseArgs(["--dpr", "4"])).toThrow(/Unknown dpr/);
+  });
+
+  it("reads --dpr", () => {
+    expect(parseArgs(["--dpr", "3"]).dpr).toBe(3);
+  });
+});
+
+describe("loadedWidth", () => {
+  it("reads the loader's width from currentSrc", () => {
+    expect(loadedWidth("https://cdn.test/a.png?width=384&quality=85&format=webp")).toBe(
+      384,
+    );
+  });
+
+  it("is null for the original file or no URL", () => {
+    expect(loadedWidth("https://cdn.test/a.png")).toBeNull();
+    expect(loadedWidth("")).toBeNull();
+  });
+});
+
+describe("photoShortfall", () => {
+  const src = (w: number) => `https://cdn.test/p.png?width=${w}&quality=85`;
+  // naturalWidth/Height as the browser reports them (only the 3:4 ratio matters)
+  const photo = { naturalWidth: 192, naturalHeight: 256, boxWidth: 203, boxHeight: 271 };
+
+  it("flags a file narrower than the drawn width x DPR", () => {
+    expect(photoShortfall({ ...photo, src: src(192), dpr: 1 })).toMatch(
+      /192w file, drawn 203 px x 1 = 203w/,
+    );
+    expect(photoShortfall({ ...photo, src: src(384), dpr: 2 })).toMatch(/= 407w needed/);
+  });
+
+  it("passes a file wide enough, within 3% for rounding", () => {
+    expect(photoShortfall({ ...photo, src: src(640), dpr: 2 })).toBeNull();
+    expect(photoShortfall({ ...photo, src: src(198), dpr: 1 })).toBeNull();
+  });
+
+  it("uses the height when object-cover draws the photo wider than its box", () => {
+    // 3:4 photo in a 66 x 132 box: drawn 99 px wide, so 2x needs 198
+    const tall = { naturalWidth: 192, naturalHeight: 256, boxWidth: 66, boxHeight: 132 };
+    expect(photoShortfall({ ...tall, src: src(192), dpr: 2 })).toMatch(
+      /drawn 99 px x 2 = 198w/,
+    );
+  });
+
+  it("never flags the original file, or an image not laid out", () => {
+    expect(photoShortfall({ ...photo, src: src(750), dpr: 3 })).toBeNull();
+    expect(
+      photoShortfall({ ...photo, src: "https://cdn.test/p.png", dpr: 3 }),
+    ).toBeNull();
+    expect(photoShortfall({ ...photo, src: src(96), boxWidth: 0, dpr: 2 })).toBeNull();
   });
 });
 

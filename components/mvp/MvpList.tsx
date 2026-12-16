@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
+import { avatarSizes, PlayerAvatar } from "@/components/players/PlayerAvatar";
 import type { MvpEntry } from "@/lib/data/mvp";
 import { formatStat, ordinal } from "@/lib/euroleague/format";
 
@@ -67,6 +67,7 @@ function Row({
         name={entry.name}
         teamCode={entry.team.code}
         sizeClass={detailed ? "size-11 sm:size-12" : undefined}
+        sizes={detailed ? avatarSizes(44, 48) : undefined}
       />
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
