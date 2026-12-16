@@ -3,8 +3,10 @@ import Link from "next/link";
 import { formatDayMonth, formatGameDate, formatTime } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import type { ScheduledGame } from "@/lib/stats/aggregate";
+import { syncedScore } from "@/lib/stats/live";
 
 import { ClubCrest } from "./ClubCrest";
+import { LiveTime } from "./LiveTime";
 
 /**
  * One game as a dense row (about 52 px): a narrow column on the left with the
@@ -13,7 +15,9 @@ import { ClubCrest } from "./ClubCrest";
  * bold, the loser muted. The whole row is one link to the game page.
  *
  * `showDate` puts the day above the time, for lists without day headers (the
- * home page round card, one club's season). `ranks` adds each club's place in
+ * home page round card, one club's season). While a game is live by the
+ * browser's clock (`LiveTime`) the time becomes a red "LIVE", with the score
+ * once a sync has stored one. `ranks` adds each club's place in
  * the table after its name ("Paris (8)").
  */
 export function MatchRow({
@@ -30,6 +34,8 @@ export function MatchRow({
   ranks?: Map<string, number>;
 }) {
   const { played, homeScore, awayScore } = game;
+  // A game in progress: the score the last sync stored, if any
+  const running = played ? null : syncedScore(game);
   const label = played
     ? `${game.home.name} ${homeScore}, ${game.away.name} ${awayScore}: game details`
     : `${game.home.name} vs ${game.away.name}, ${formatGameDate(game.date)}: game details`;
@@ -43,20 +49,28 @@ export function MatchRow({
       <span className="text-center text-xs leading-tight text-ink-muted tabular-nums">
         {showDate && <span className="block">{formatDayMonth(game.date)}</span>}
         <span className={`block font-semibold ${played ? "" : "text-ink"}`}>
-          {played ? (game.overtime ? "OT" : "FT") : formatTime(game.date)}
+          {played ? (
+            game.overtime ? (
+              "OT"
+            ) : (
+              "FT"
+            )
+          ) : (
+            <LiveTime date={game.date}>{formatTime(game.date)}</LiveTime>
+          )}
         </span>
       </span>
       <span className="min-w-0">
         <Side
           team={game.home}
-          score={played ? homeScore : null}
+          score={played ? homeScore : (running?.[0] ?? null)}
           result={played ? (homeScore > awayScore ? "won" : "lost") : null}
           highlight={game.home.code === highlight}
           rank={ranks?.get(game.home.code)}
         />
         <Side
           team={game.away}
-          score={played ? awayScore : null}
+          score={played ? awayScore : (running?.[1] ?? null)}
           result={played ? (awayScore > homeScore ? "won" : "lost") : null}
           highlight={game.away.code === highlight}
           rank={ranks?.get(game.away.code)}

@@ -304,6 +304,31 @@ of each section.
   Month / Season on a phone; under 360 px rows 2-10 show only PIR and PTS.
   Club names are `shortName` everywhere in the UI (crests, tables, MVP);
   the sponsor name stays only in page titles. No new cache entries.
+- **Home redesign (Dec 2026, `feat/redesign-home`):** season bar (round of
+  38, games played, next day; regular season / play-in / playoffs / Final
+  Four), a featured game and the round that is "current" by the clock
+  (`lib/stats/homeView.ts`). The page is static (ISR without expiry) and the
+  sync renders it only when rows change, so the server cannot know when a
+  round is 24 h away or a game has started. It sends the few games the rule
+  could pick (unplayed games of the next three rounds, the game of the last
+  round) and the browser runs the same `pickFeatured` with its clock
+  (`useClock`: server snapshot = the render's minute, so hydration matches).
+  There is no live data yet: "live" means started, not played, < 3 h since
+  tip-off; the score shows only once a sync has stored it, no quarters.
+  All three card states have the same fixed rows, so swapping one for
+  another after hydration does not shift the page. Times stay Belgrade, like
+  every other page. No new cache entries or reads: the featured final's best
+  player comes from the game entries the player of the round already reads.
+  Follow-up on the same branch: club-color cards (winner's color, crest
+  watermarks, a strip in both club colors) were tried and dropped: plain
+  cards read better next to the rest of the page. Kept: a 3 px orange line
+  on upcoming/final, a "why" chip (Derby from `DERBIES`, Top-4 clash, a win
+  streak of 5+, else the places); the live rule in `lib/stats/live.ts` and
+  `useClock` in `components/ui`, so every game row (`LiveTime`) shows
+  "LIVE" by the browser's clock, never rendered on the server. xl:
+  featured and player of the round beside the round (it spans both rows,
+  the second row is 1fr), then one row of three equal columns starting
+  level: MVP race | season leaders | standings.
 
 ## Known risks
 

@@ -74,8 +74,9 @@ preimenovanje u istom PR-u).
 
 ```
 app/                          rute (svaki folder = URL)
-  page.tsx                    /                 naslovna: kolo (poslednje/sledeće), Player of the round,
-                                                MVP trka (mesec/sezona), skraćena tabela, lideri sezone
+  page.tsx                    /                 naslovna: traka sezone, Featured utakmica (upcoming / live /
+                                                final), kolo (poslednje/sledeće, otvoreno po satu), Player of
+                                                the round, skraćena tabela, lideri sezone, MVP trka
   stats/page.tsx              /stats            Leaders: top 10 po kategoriji (Per game / Totals), link na Players
                                                 sortirano po toj koloni; Stats sekcija = /stats, /players, /teams,
                                                 /standings, /mvp, svaka strana u StatsShell-u
@@ -107,7 +108,9 @@ components/
                               nav.ts (sekcije i koja ruta pripada kojoj, testovi), tema (ThemeToggle,
                               ThemePicker, theme.ts sa theme-color)
   home/                       PanelSwitch (Segmented nad panelima renderovanim na serveru),
-                              PlayerOfRound, MvpCard, SeasonLeaders, HomeSection
+                              PlayerOfRound, MvpCard, SeasonLeaders, HomeSection, SeasonBar,
+                              Featured + FeaturedCard (narandžasta linija na vrhu, oznaka "zašto";
+                              live: crveno), RoundSwitch
   mvp/                        MvpView, MvpSwitch (telefon: Month / Season, #season), MonthNav (meseci u jednom
                               redu), MvpHero (lider na boji kluba ako je kontrast >= 4.5:1), MvpList, RaceNotes
   players/                    PlayerTable (/players), PlayerPanel (foto-ploča), PlayerImage, links.ts (playerHref),
@@ -118,7 +121,8 @@ components/
                               kao box score, po mesecima), GameLogTable, GameLogGroups (i Last 5 u Overview-u)
   players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
                               Splits)
-  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj), MatchList (kartica, po danima),
+  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime: "LIVE" po
+                              satu browsera), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
                               GameHeader (+ Periods, RelativeDay),
@@ -142,7 +146,8 @@ lib/data/                     ono što stranice uvoze (izvor je baza)
   players.ts                  getPlayers(), getPlayer(), getTeams(), getTeam()
   games.ts                    getPlayerGameLog(): utakmice igrača
   gameDetail.ts               getGame(): jedna utakmica (kod proveren u rasporedu pre keša)
-  home.ts                     getHomeRounds(), getPlayerOfTheRound() (postojeći game-v4 unosi poslednjeg kola)
+  home.ts                     getHomeRounds(), getPlayerOfTheRound(), getHomeView() (traka i Featured iz
+                              sezonskog unosa; game-v4 unosi poslednjeg kola dele se preko cache())
   gameCenter.ts               getGamePreview(): poređenje, rangovi, lideri, forma, međusobne, odsutni (samo iz sezonskog keša)
   standings.ts                getStandings(), getVenueStandings(), getNextRound(), getTeamGames()
   rounds.ts                   kola, dani i utakmice kluba za /games; parametri provereni u rasporedu iz sezonskog keša
