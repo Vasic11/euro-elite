@@ -91,7 +91,9 @@ app/                          rute (svaki folder = URL)
   games/date/[day]/page.tsx   /games/date/2026-12-10  utakmice jednog dana (Beograd); By date otvara prvi dan >= danas
   games/team/[code]/page.tsx  /games/team/zal   sve utakmice jednog kluba u sezoni
   games/[code]/page.tsx       /games/:code      game center: tabovi Overview / Box score / Statistics / H2H
-                                                (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H
+                                                (#box, #stats, #h2h u URL-u); pre utakmice Preview / H2H;
+                                                na dnu Overview-a "Next up" (posle utakmice) ili "Previous"
+                                                (pre nje), iz rasporeda (lib/stats/gameNeighbors.ts)
   teams/page.tsx              /teams            tabela svih klubova (W-L, poeni, šut, skokovi...), red vodi na klub
   teams/[code]/page.tsx       /teams/zal        klub: tabovi Overview / Roster / Games / Stats / Standings
                                                 (#roster, #games, #stats, #standings); stare podrute
@@ -100,7 +102,7 @@ app/                          rute (svaki folder = URL)
   mvp/page.tsx                /mvp              MVP trka: tekući mesec, sezona, objašnjenje formule
   mvp/[month]/page.tsx        /mvp/2026-10      jedan mesec (svi meseci iz mape su statični)
   template.tsx                                  animacija ulaska svake stranice
-  loading.tsx, error.tsx, not-found.tsx
+  loading.tsx, error.tsx, not-found.tsx   not-found: svaki 404 ("Air ball", Popular linkovi), statičan
 
 components/
   layout/                     okvir: SiteHeader (gore; od md meni sa Stats ▾ = StatsMenu), BottomNav
@@ -189,6 +191,8 @@ app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel S
 scripts/last-sync.mjs         npm run db:last-sync
 scripts/backfill-history.mjs  npm run db:backfill-history (čist deo: history-rows.mjs, testovi)
 scripts/screenshots.mjs       npm run shots (čist deo: shots-pages.mjs sa listom stranica, testovi)
+scripts/vercel-ignore.mjs     Vercel Ignored Build Step (vercel.json ignoreCommand): ne gradi dependabot/*
+                              grane (čist deo: build-filter.mjs, testovi)
 drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git)
 ```
 

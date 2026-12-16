@@ -7,11 +7,13 @@ import type { GameDetail } from "@/lib/data/types";
 import { formatStat, ordinal } from "@/lib/euroleague/format";
 import type { TeamSummary } from "@/lib/euroleague/types";
 import { better, LEADER_KEYS, type TeamLeader } from "@/lib/stats/gameCenter";
+import type { NeighborGame } from "@/lib/stats/gameNeighbors";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 import { formatRecord, type StandingRow } from "@/lib/stats/standings";
 
 import { ClubsHeader } from "../ClubsHeader";
 import { type LeaderEntry, LeaderTable } from "../LeaderTable";
+import { GameNeighbors } from "./GameNeighbors";
 import { HeadToHeadSummary } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { Card } from "./parts";
@@ -22,7 +24,8 @@ import { StandingsCard } from "./StandingsCard";
  * tabeli pa svih 11 stavki sa rangom u ligi), lideri timova i ko nedostaje
  * (samo ako neko nedostaje); desno red-sažetak međusobnih duela (vodi na tab
  * H2H), podaci o utakmici i kompaktna tabela sa oba tima. Telefon: jedna
- * kolona, tim redom. Sve iz keša: sezonski (`getGamePreview`) i istorija
+ * kolona, tim redom. Na dnu, preko cele širine, poslednji rezultat svakog
+ * kluba ("Previous"). Sve iz keša: sezonski (`getGamePreview`) i istorija
  * (`getHeadToHead`).
  */
 export function PreviewOverview({
@@ -30,11 +33,14 @@ export function PreviewOverview({
   preview,
   h2h,
   standings,
+  previous,
 }: {
   game: GameDetail;
   preview: GamePreview;
   h2h: HeadToHeadData;
   standings: StandingRow[];
+  /** Each club's latest played game (`previousGames`). */
+  previous: NeighborGame[];
 }) {
   const home = game.home.team;
   const away = game.away.team;
@@ -122,6 +128,12 @@ export function PreviewOverview({
         <MatchInfo game={game} stackFrom="lg" />
         <StandingsCard rows={standings} highlight={[home.code, away.code]} />
       </div>
+
+      {previous.length > 0 && (
+        <div className="min-w-0 lg:col-span-2">
+          <GameNeighbors title="Previous" games={previous} />
+        </div>
+      )}
     </div>
   );
 }

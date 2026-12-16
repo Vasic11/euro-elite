@@ -17,9 +17,20 @@ export function PlayerOfRound({ star }: { star: RoundStar }) {
 
   const body = (
     <>
-      {/* Narrower photo on a phone, so the text column keeps its width at 320 px */}
-      <div className="relative aspect-[4/5] w-24 shrink-0 min-[360px]:w-28 sm:w-36">
-        <PlayerPanel player={star.person} sizes="144px" priority decorative />
+      {/* Narrower photo on a phone, so the text column keeps its width at 320 px.
+          The panel is as tall as the card (flex stretch) and uses the profile
+          header's portrait frame: the photo sits on the panel's bottom edge,
+          cut at the waist, its 3:4 box wider than the panel, so there is no
+          gap under or beside the player. `sizes` is that box's width
+          (0.85 x the panel's height), so 2x screens get a sharp photo. */}
+      <div className="relative min-h-36 w-24 shrink-0 min-[360px]:w-28 sm:w-36">
+        <PlayerPanel
+          player={star.person}
+          sizes="(min-width: 640px) 192px, 160px"
+          frame="portrait"
+          priority
+          decorative
+        />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">

@@ -1,9 +1,11 @@
 import type { GameDetail } from "@/lib/data/types";
+import type { NeighborGame } from "@/lib/stats/gameNeighbors";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 import type { StandingRow } from "@/lib/stats/standings";
 
 import { BestOnTeam } from "./BestOnTeam";
 import { GameLeaders } from "./GameLeaders";
+import { GameNeighbors } from "./GameNeighbors";
 import { HeadToHeadSummary } from "./HeadToHead";
 import { MatchInfo } from "./MatchInfo";
 import { StandingsCard } from "./StandingsCard";
@@ -18,19 +20,23 @@ import { TeamComparison } from "./TeamComparison";
  * column, so they get two); on the right, the compact standings, the
  * head-to-head row and the match information. Below xl one column in
  * reading order: the wrappers are `contents` there, so their cards line up in
- * one list by `order`. Points by quarter are in the header.
+ * one list by `order`. Points by quarter are in the header. Each club's next
+ * game ends the tab, full width.
  */
 export function FinalOverview({
   game,
   headshots,
   h2h,
   standings,
+  next,
 }: {
   game: GameDetail;
   /** Current players' photos by code; a code in the map also has a profile page. */
   headshots: Map<string, string | null>;
   h2h: HeadToHeadData;
   standings: StandingRow[];
+  /** Each club's next unplayed game (`nextGames`). */
+  next: NeighborGame[];
 }) {
   const stack = "min-w-0 max-xl:contents xl:flex xl:flex-col xl:gap-6";
   return (
@@ -58,6 +64,11 @@ export function FinalOverview({
       <div className="min-w-0 max-xl:order-3 xl:col-span-2">
         <GameLeaders game={game} headshots={headshots} />
       </div>
+      {next.length > 0 && (
+        <div className="min-w-0 max-xl:order-7 xl:col-span-3">
+          <GameNeighbors title="Next up" games={next} />
+        </div>
+      )}
     </div>
   );
 }

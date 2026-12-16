@@ -24,6 +24,7 @@ import { formatTime } from "@/lib/euroleague/format";
 import { statRow } from "@/lib/stats/boxScore";
 import { gameState, type TeamBox, teamBox } from "@/lib/stats/game";
 import { seasonMeetings } from "@/lib/stats/gameCenter";
+import { nextGames, type NeighborGame, previousGames } from "@/lib/stats/gameNeighbors";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
 import type { StandingRow } from "@/lib/stats/standings";
 
@@ -85,6 +86,8 @@ export default async function GamePage({ params }: Props) {
     season.schedule,
     game.gameCode,
   );
+  // The other games of both clubs, from the same schedule: no extra read.
+  const ref = { gameCode: game.gameCode, home: game.home.team, away: game.away.team };
   const places = new Map<string, { rank: number; row: StandingRow }>(
     standings.map((row, i) => [row.team.code, { rank: i + 1, row }]),
   );
@@ -117,7 +120,13 @@ export default async function GamePage({ params }: Props) {
       />
 
       {final ? (
-        <FinalGameCenter game={game} h2h={h2h} h2hTab={h2hTab} standings={standings} />
+        <FinalGameCenter
+          game={game}
+          h2h={h2h}
+          h2hTab={h2hTab}
+          standings={standings}
+          next={nextGames(ref, season.schedule)}
+        />
       ) : (
         <GameTabs
           label="Game sections"
@@ -132,6 +141,7 @@ export default async function GamePage({ params }: Props) {
                   preview={await getGamePreview(game)}
                   h2h={h2h}
                   standings={standings}
+                  previous={previousGames(ref, season.schedule)}
                 />
               ),
             },
@@ -180,11 +190,13 @@ async function FinalGameCenter({
   h2h,
   h2hTab,
   standings,
+  next,
 }: {
   game: GameDetail;
   h2h: HeadToHeadData;
   h2hTab: GameTab;
   standings: StandingRow[];
+  next: NeighborGame[];
 }) {
   // Same cached season data as every other page: no query of its own.
   const players = await getPlayers();
@@ -220,6 +232,7 @@ async function FinalGameCenter({
                 headshots={headshots}
                 h2h={h2h}
                 standings={standings}
+                next={next}
               />
             ),
           },
