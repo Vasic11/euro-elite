@@ -325,9 +325,10 @@ of each section.
   on upcoming/final, a "why" chip (Derby from `DERBIES`, Top-4 clash, a win
   streak of 5+, else the places); the live rule in `lib/stats/live.ts` and
   `useClock` in `components/ui`, so every game row (`LiveTime`) shows
-  "LIVE" by the browser's clock, never rendered on the server. xl: two
-  columns, the right one (round, standings) spans both grid rows so the
-  left one has no gap.
+  "LIVE" by the browser's clock, never rendered on the server. xl:
+  featured and player of the round beside the round (it spans both rows,
+  the second row is 1fr), then one row of three equal columns starting
+  level: MVP race | season leaders | standings.
 
 ## Known risks
 
