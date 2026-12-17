@@ -118,7 +118,11 @@ that are missing or from the last 3 days, each game in one `db.batch`. Upserts
 only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 `RETURNING`); `revalidateTag("db", "max")` runs only when rows changed
 (`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs
-Vercel Runtime Cache writes.
+Vercel Runtime Cache writes. Then, in production only, the route warms up to
+60 pages in `after()` (`lib/sync/warm.ts` picks them from `runSync`'s
+`touched`, `lib/sync/warmPages.ts` waits for `/` to be STALE then fresh, then
+3 at a time), log line `[warm] … units≈N`; `WARM_PAGES=off` disables it
+(needs a Vercel Redeploy). `staleTimes.static` is 30 s.
 
 Data flow: API → sync → Neon → `lib/db/queries.ts` (`getCompactSeasonFromDb`:
 the whole season as ONE `unstable_cache` entry, key `season-db-v10`, tag `"db"`,
