@@ -7,9 +7,10 @@ import type { ScheduledGame } from "./aggregate";
 import { type DetailedBoxLine, type StatRow, statRow } from "./boxScore";
 
 /**
- * What the game page shows. "live" is reserved for the live-scores PR: a
- * static page cannot know "now", so for the moment a game is either final or
- * scheduled.
+ * What the game page renders on the server. "live" is reserved for the
+ * live-scores PR: a static page cannot know "now", so here a game is final or
+ * scheduled; the browser switches a scheduled header to "LIVE" by its clock
+ * (`liveStatus` in `./live`).
  */
 export type GameState = "scheduled" | "live" | "final";
 

@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 import { ClubCrest } from "./ClubCrest";
+import { LiveDot } from "./LiveDot";
+import { useLive } from "./useLive";
 
 /** Navbar (64) + this bar (44) + the gap above the tabs (24). */
 const SHOW_BELOW_PX = 132;
@@ -21,9 +23,10 @@ type Side = { team: TeamSummary; score: number | null; won: boolean };
  */
 export function StickyScoreBar({
   headerId,
-  home,
-  away,
+  home: homeSide,
+  away: awaySide,
   status,
+  pending,
 }: {
   /** Id of the header element whose bottom edge switches the bar on. */
   headerId: string;
@@ -31,9 +34,22 @@ export function StickyScoreBar({
   away: Side;
   /** "FT", "OT", or the tip-off time. */
   status: string;
+  /**
+   * For a game not yet played: tip-off and the scores the last sync stored.
+   * While it is live by the browser's clock (`useLive`) the status becomes a
+   * red "LIVE" and a synced score replaces "vs".
+   */
+  pending?: { date: string; homeScore: number; awayScore: number };
 }) {
   const [shown, setShown] = useState(false);
   const reduceMotion = useReducedMotion();
+  const live = useLive({
+    played: pending == null,
+    date: pending?.date ?? "",
+    ...pending,
+  });
+  const home = live?.score ? { ...homeSide, score: live.score[0] } : homeSide;
+  const away = live?.score ? { ...awaySide, score: live.score[1] } : awaySide;
 
   useEffect(() => {
     const el = document.getElementById(headerId);
@@ -81,7 +97,7 @@ export function StickyScoreBar({
             <span className="w-8 text-sm font-bold text-ink-muted">{away.team.code}</span>
             <ClubCrest team={away.team} className="size-6" width={48} />
             <span className="ml-1 rounded bg-canvas px-1.5 py-1 text-xs font-bold text-accent-ink">
-              {status}
+              {live ? <LiveDot /> : status}
             </span>
           </div>
         </motion.div>

@@ -329,6 +329,15 @@ of each section.
   featured and player of the round beside the round (it spans both rows,
   the second row is 1fr), then one row of three equal columns starting
   level: MVP race | season leaders | standings.
+- **Live game header** (`fix/game-live-header`): home and game rows said
+  LIVE while the game page still showed "18:00 · Today" (Bešiktaš–Milano,
+  16 Dec). The game page now uses the same rule (`liveStatus` = `isLiveAt` +
+  `syncedScore`, through `useLive` → `useClock()`): `LiveCenter` in the
+  header, the `StickyScoreBar` status and a calm `LiveNote` ("no live score
+  yet") switch in the browser only, so the static HTML never says LIVE. The
+  tabs stay Preview/H2H until `played`; after 3 h it is the scheduled view
+  again, as on home. On a phone "In progress" and the tip-off are two lines
+  (one line touched the club names at 390 px).
 
 ## Known risks
 
