@@ -20,6 +20,18 @@ export function isLiveAt(game: { played: boolean; date: string }, now: number): 
   return !game.played && now >= tip && now < tip + LIVE_WINDOW_MS;
 }
 
+/**
+ * What a game page shows for a game at `now`: null when it is not live (not
+ * started, played, or past the live window), otherwise live with the score
+ * the last sync stored, if any. The same rule as the home page and game rows.
+ */
+export function liveStatus(
+  game: { played: boolean; date: string; homeScore: number; awayScore: number },
+  now: number,
+): { score: [number, number] | null } | null {
+  return isLiveAt(game, now) ? { score: syncedScore(game) } : null;
+}
+
 /** The score the last sync stored for a game not yet played, or null (0–0). */
 export function syncedScore(game: {
   homeScore: number;

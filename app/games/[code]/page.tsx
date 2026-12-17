@@ -5,6 +5,7 @@ import { BoxScore } from "@/components/games/BoxScore";
 import { BoxScoreMobile, type MobileBoxTeam } from "@/components/games/BoxScoreMobile";
 import { finalLabel, GAME_HEADER_ID, GameHeader } from "@/components/games/GameHeader";
 import { type GameTab, GameTabs } from "@/components/games/GameTabs";
+import { LiveNote } from "@/components/games/LiveNote";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
 import { HeadToHead } from "@/components/games/overview/HeadToHead";
 import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
@@ -65,8 +66,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Game center: /games/[code]. A played game has tabs (Overview, Box score,
  * Statistics, H2H), a scheduled one Preview and H2H; the active tab is in the
  * URL hash (#box, #stats, #h2h). Everything comes from three cache entries:
- * the game (game-v3), the season and the pair's history. Live will be a
- * third state.
+ * the game (game-v4), the season and the pair's history. While an unplayed
+ * game is live by the browser's clock (same rule as home and game rows,
+ * `lib/stats/live.ts`), the header and the sticky bar show "LIVE" (or the
+ * synced score) and `LiveNote` explains there is no live data; the tabs stay
+ * Preview/H2H until the sync marks it played.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -117,7 +121,17 @@ export default async function GamePage({ params }: Props) {
           won: final && game.away.score > game.home.score,
         }}
         status={final ? finalLabel(periods).short : formatTime(game.date)}
+        pending={
+          final
+            ? undefined
+            : {
+                date: game.date,
+                homeScore: game.home.score,
+                awayScore: game.away.score,
+              }
+        }
       />
+      {!final && <LiveNote date={game.date} />}
 
       {final ? (
         <FinalGameCenter

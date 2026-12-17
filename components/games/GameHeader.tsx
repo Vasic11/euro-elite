@@ -13,6 +13,7 @@ import {
 import type { GameState } from "@/lib/stats/game";
 import { formatRecord, type StandingRow } from "@/lib/stats/standings";
 
+import { LiveCenter } from "./LiveCenter";
 import { Periods } from "./Periods";
 import { RelativeDay } from "./RelativeDay";
 
@@ -39,7 +40,8 @@ export function finalLabel(periods: number): { long: string; short: string } {
  * Zaglavlje utakmice: traka u bojama oba kluba, "EuroLeague · Round N" (link
  * na kolo), grb i ime oba kluba sa mestom i skorom na tabeli ("4th · 11-5"),
  * a u sredini rezultat (uvek u jednom redu) ili, pre utakmice, vreme, dan i
- * "in N days". Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
+ * "in N days"; dok je utakmica uživo po satu browsera, "LIVE" ili skor iz
+ * poslednjeg synca (`LiveCenter`). Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
  * sudije su u Overview tabu (`MatchInfo`).
  */
 export function GameHeader({
@@ -114,20 +116,29 @@ export function GameHeader({
               </p>
             </div>
           ) : (
-            <div className="text-center whitespace-nowrap">
+            <div>
               <h1 className="sr-only">
                 {game.home.team.name} vs {game.away.team.name}
               </h1>
-              <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-6xl">
-                {formatTime(game.date)}
-              </p>
-              <p className="mt-2 font-display text-sm font-bold uppercase sm:text-base">
-                {formatDayLabel(dayKey(game.date))}
-              </p>
-              {/* One line kept free, so "in N days" appearing moves nothing */}
-              <p className="min-h-5 text-sm font-semibold text-accent-ink">
-                <RelativeDay iso={game.date} />
-              </p>
+              {/* Live by the browser's clock: "LIVE" or the synced score */}
+              <LiveCenter
+                date={game.date}
+                homeScore={game.home.score}
+                awayScore={game.away.score}
+              >
+                <div className="text-center whitespace-nowrap">
+                  <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-6xl">
+                    {formatTime(game.date)}
+                  </p>
+                  <p className="mt-2 font-display text-sm font-bold uppercase sm:text-base">
+                    {formatDayLabel(dayKey(game.date))}
+                  </p>
+                  {/* One line kept free, so "in N days" appearing moves nothing */}
+                  <p className="min-h-5 text-sm font-semibold text-accent-ink">
+                    <RelativeDay iso={game.date} />
+                  </p>
+                </div>
+              </LiveCenter>
             </div>
           )}
 
