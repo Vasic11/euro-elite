@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // i može da izabere pogrešan folder (npr. C:\Users\user), pa ne prati izmene
   // fajlova kako treba (zato se ranije prikazivao stari CSS).
   turbopack: { root: path.join(__dirname) },
+  // The browser keeps prefetched static pages (all of ours are ISR) for 5 min
+  // by default, so a tab left open showed old results after a sync. 30 s is
+  // the minimum Next allows for `static`; `dynamic` stays at its default 0.
+  experimental: { staleTimes: { static: 30 } },
   images: {
     // Player photos and club crests come from EuroLeague's CDNs, which resize
     // images themselves (imgproxy). The custom loader asks them for the right

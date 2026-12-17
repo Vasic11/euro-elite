@@ -262,6 +262,29 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
   samo kad je `rows_changed > 0` (`cache_invalidated`). Svako pokretanje je
   zapisano u `sync_runs`.
   Pokretanje dva puta zaredom ne pravi duplikate.
+- **Zagrevanje posle sync-a:** `revalidateTag("db", "max")` je
+  stale-while-revalidate: prvi zahtev po stranici dobije staru verziju i tek on
+  pokrene novu. Zato cron ruta, kad je sync poništio keš, posle odgovora
+  (`after()`; Next primenjuje `revalidateTag` tek kad handler vrati odgovor)
+  sama zatraži najviše **60** strana (`lib/sync/warm.ts`): globalne (`/`,
+  `/games`, `/standings`, `/stats`, `/players`, `/teams`, kolo i dan promenjenih
+  utakmica, `/mvp` i njegov mesec), pa promenjene utakmice, njihove klubove i
+  igrače kojima se red promenio i koji su igrali (`seconds > 0`). Prvo čeka da
+  `/` bude `STALE` pa svež (sezonski zapis ponovo napunjen), isto za `/mvp`,
+  pa ostale po 3 odjednom (`lib/sync/warmPages.ts`). Traje ~10–20 s. Samo na
+  production. U logu:
+  `[warm] warmed=48 failed=0 ms=14200 units≈1080 (global 10/200, mvp 2/56, game 3/66, club 6/120, player 27/621)`:
+  vrste kao strane/jedinice, gde je `units` **procena** Runtime Cache čitanja
+  (jedinice od 8 KB: globalna 20, MVP 28, utakmica 22, klub 20, igrač 23);
+  prava cena je na Vercel → Usage. JSON odgovor rute ima `touched` (promenjene
+  utakmice i igrači) i `warm`: `scheduled`, `off` ili `skipped` (nema promena,
+  nije production).
+  **Isključivanje:** env promenljiva `WARM_PAGES=off` (Vercel → Settings →
+  Environment Variables, Production). Vercel je primenjuje tek na novom
+  deploymentu: posle izmene Deployments → poslednji production → **Redeploy**
+  (bez commit-a). Bez promenljive (ili bilo koja druga vrednost) zagrevanje radi.
+  U browseru: `experimental.staleTimes.static = 30` (`next.config.ts`), pa otvoren
+  tab prefetch-ovane strane drži najviše 30 s umesto 5 min.
 - **Istorija (H2H):** rezultati prošlih sezona su u posebnoj tabeli
   `history_games` (bez FK na `clubs`, stari klubovi tamo ne postoje). Puni je
   samo `npm run db:backfill-history`, jedan API poziv po sezoni, idempotentno;

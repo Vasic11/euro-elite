@@ -338,6 +338,23 @@ of each section.
   tabs stay Preview/H2H until `played`; after 3 h it is the scheduled view
   again, as on home. On a phone "In progress" and the tip-off are two lines
   (one line touched the club names at 390 px).
+- **Warm pages after a sync** (`fix/warm-after-sync`): after a sync with
+  changes the first visitor still saw the old home page and player pages
+  (`revalidateTag("db", "max")` is stale-while-revalidate: the first request
+  gets the stale page and only starts the new render). Kept `"max"`;
+  `{ expire: 0 }` would make every first visit after a sync a blocking render
+  (season reload from Neon, 1–3 s) and drop the stale page as a fallback when
+  the DB fails. Instead the cron route requests up to 60 pages itself
+  (`lib/sync/warm.ts`): global pages, the touched games, their clubs, and
+  players whose row changed and who played (no DNP players, no
+  `/games/team/<club>` for now). `runSync` returns `touched` (stats upsert now
+  returns `person_code` instead of `1`). It waits for `/` to be STALE and then
+  fresh (season entry refilled) and does the same for `/mvp`, so the other
+  regenerations do not all reload the same entry; then 3 at a time, with a
+  deadline inside `maxDuration`. `WARM_PAGES=off` turns it off (Vercel
+  needs a Redeploy for env changes). The `[warm]` log line has an estimated
+  Runtime Cache cost per page kind. In the browser `staleTimes.static` went
+  from 5 min to 30 s (the minimum) so an open tab refetches prefetched pages sooner.
 
 ## Known risks
 
@@ -380,6 +397,10 @@ of each section.
 - `revalidateTag(tag, "max")` serves the stale entry on the first request
   after a sync and refreshes in the background — a check right after a sync
   needs a second request to see new data.
+- In a route handler `revalidateTag` only queues the tag
+  (`pendingRevalidatedTags`); Next applies it after the handler returns
+  (`finalizeResponse` → `executeRevalidates`). Work that needs the
+  invalidation live (warming) must run in `after()` and check for it.
 - The bylaws' tiebreak text does not say what applies mid-season. Testing both
   readings against the official table of every round showed head-to-head is
   used only once the tied clubs have played all their mutual games; partial

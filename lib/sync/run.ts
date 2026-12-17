@@ -32,6 +32,7 @@ import {
   toGameRow,
 } from "./rows";
 import { shouldInvalidateCache, upsertChanged } from "./upsert";
+import { EMPTY_TOUCHED, type SyncTouched, type TouchedGame } from "./warm";
 
 const seasonPath = `/competitions/${COMPETITION_CODE}/seasons/${SEASON_CODE}`;
 
@@ -53,14 +54,17 @@ export type SyncResult = {
   rowsChanged: number;
   /** Whether cached pages were marked stale (only when rowsChanged > 0). */
   cacheInvalidated: boolean;
+  /** Games whose box score rows changed and the players in them, for warming pages. */
+  touched: SyncTouched;
   error?: string;
 };
 
 /**
- * Running count of changed rows, shared by every step. A counter instead of a
- * return value so rows written before a failure are still counted.
+ * Running count of changed rows, shared by every step, plus the games and
+ * players those changes touched. A counter instead of a return value so rows
+ * written before a failure are still counted.
  */
-type Changes = { rows: number };
+type Changes = { rows: number; touched: SyncTouched };
 
 /** Every upsert returns this one column, only for rows inserted or changed. */
 const CHANGED = { changed: sql<number>`1` };
@@ -146,7 +150,10 @@ async function syncSchedule(changes: Changes) {
 
 /** Fetches and stores one game's box score; true if it was stored. */
 async function syncBoxScore(
-  game: { gameCode: number; homeClubCode: string; awayClubCode: string },
+  game: { gameCode: number; round: number; phase: string; utcDate: Date } & Pick<
+    TouchedGame,
+    "homeClubCode" | "awayClubCode"
+  >,
   changes: Changes,
 ): Promise<boolean> {
   const db = getDb();
@@ -184,7 +191,7 @@ async function syncBoxScore(
           ],
           ...upsertChanged(playerGameStats, ["seasonCode", "gameCode", "personCode"]),
         })
-        .returning(CHANGED),
+        .returning({ personCode: playerGameStats.personCode }),
       db
         .update(games)
         .set({ boxScoreSyncedAt: sql`now()` })
@@ -197,6 +204,7 @@ async function syncBoxScore(
         ),
     ]);
     changes.rows += newPeople.length + changedStats.length;
+    if (changedStats.length > 0) touch(changes.touched, game, rows.stats, changedStats);
     return true;
   } catch (error) {
     // Skipped, not fatal: the game stays unsynced and is retried next run.
@@ -208,11 +216,39 @@ async function syncBoxScore(
   }
 }
 
+/**
+ * Records a game whose stats rows changed, and those of its players who
+ * played (seconds > 0): their pages are the ones worth warming.
+ */
+function touch(
+  touched: SyncTouched,
+  game: Parameters<typeof syncBoxScore>[0],
+  stats: { personCode: string; seconds: number }[],
+  changed: { personCode: string }[],
+) {
+  touched.games.push({
+    gameCode: game.gameCode,
+    round: game.round,
+    phase: game.phase,
+    utcDate: game.utcDate.toISOString(),
+    homeClubCode: game.homeClubCode,
+    awayClubCode: game.awayClubCode,
+  });
+  const changedCodes = new Set(changed.map((row) => row.personCode));
+  for (const line of stats) {
+    if (line.seconds > 0 && changedCodes.has(line.personCode)) {
+      touched.players.push(line.personCode);
+    }
+  }
+}
+
 async function syncBoxScores(now: Date, changes: Changes) {
   const db = getDb();
   const stored = await db
     .select({
       gameCode: games.gameCode,
+      round: games.round,
+      phase: games.phase,
       played: games.played,
       utcDate: games.utcDate,
       boxScoreSyncedAt: games.boxScoreSyncedAt,
@@ -252,8 +288,9 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
     boxScoresFailed: 0,
     rowsChanged: 0,
     cacheInvalidated: false,
+    touched: EMPTY_TOUCHED,
   };
-  const changes: Changes = { rows: 0 };
+  const changes: Changes = { rows: 0, touched: { games: [], players: [] } };
 
   try {
     Object.assign(result, await syncClubsAndRosters(changes));
@@ -268,6 +305,7 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
     console.error("Sync failed", result.error);
   }
   result.rowsChanged = changes.rows;
+  result.touched = changes.touched;
   result.cacheInvalidated = shouldInvalidateCache(changes.rows);
 
   await db
