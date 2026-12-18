@@ -22,6 +22,12 @@ export const PAGES = [
   { name: "game-144-stats", path: "/games/144", hash: "stats" },
   // A scheduled game (last regular round, unplayed the longest): Preview + "Previous".
   { name: "game-371", path: "/games/371" },
+  // Live states (round 18): with LIVE_FIXTURES_SHOTS from lib/live/devFixtures.ts
+  // they show Q2 with a clock, half-time and full time; without it, played games.
+  { name: "games-round-18", path: "/games/round/18" },
+  { name: "game-175", path: "/games/175" },
+  { name: "game-177", path: "/games/177" },
+  { name: "game-179", path: "/games/179" },
   { name: "players", path: "/players" },
   // Opened from Leaders: sorted by points, season totals.
   { name: "players-pts-totals", path: "/players?sort=pts&mode=totals" },

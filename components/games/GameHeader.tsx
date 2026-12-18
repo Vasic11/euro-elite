@@ -14,6 +14,7 @@ import type { GameState } from "@/lib/stats/game";
 import { formatRecord, type StandingRow } from "@/lib/stats/standings";
 
 import { LiveCenter } from "./LiveCenter";
+import { LivePeriods } from "./LivePeriods";
 import { Periods } from "./Periods";
 import { RelativeDay } from "./RelativeDay";
 
@@ -40,8 +41,9 @@ export function finalLabel(periods: number): { long: string; short: string } {
  * Zaglavlje utakmice: traka u bojama oba kluba, "EuroLeague · Round N" (link
  * na kolo), grb i ime oba kluba sa mestom i skorom na tabeli ("4th · 11-5"),
  * a u sredini rezultat (uvek u jednom redu) ili, pre utakmice, vreme, dan i
- * "in N days"; dok je utakmica uživo po satu browsera, "LIVE" ili skor iz
- * poslednjeg synca (`LiveCenter`). Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
+ * "in N days"; dok je utakmica uživo, rezultat, četvrtina i sat iz /api/live
+ * (`LiveCenter`, `LivePeriods`), a bez live podataka "LIVE" ili skor iz
+ * poslednjeg synca. Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
  * sudije su u Overview tabu (`MatchInfo`).
  */
 export function GameHeader({
@@ -122,6 +124,7 @@ export function GameHeader({
               </h1>
               {/* Live by the browser's clock: "LIVE" or the synced score */}
               <LiveCenter
+                gameCode={game.gameCode}
                 date={game.date}
                 homeScore={game.home.score}
                 awayScore={game.away.score}
@@ -145,7 +148,16 @@ export function GameHeader({
           <Club side={game.away} standing={standings.get(game.away.team.code)} />
         </div>
 
-        {final && <Periods game={game} />}
+        {final ? (
+          <Periods home={game.home} away={game.away} />
+        ) : (
+          <LivePeriods
+            gameCode={game.gameCode}
+            date={game.date}
+            home={game.home.team}
+            away={game.away.team}
+          />
+        )}
       </div>
     </section>
   );

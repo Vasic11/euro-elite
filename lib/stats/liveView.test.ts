@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+
+import type { LivePhase } from "./liveState";
+import {
+  type LiveScore,
+  POLL_ENDED_MS,
+  hasLiveScore,
+  liveLabel,
+  livePartials,
+  nextPollDelay,
+  periodLabel,
+} from "./liveView";
+
+const score = (patch: Partial<LiveScore>): LiveScore => ({
+  gameCode: 176,
+  phase: "live",
+  period: 2,
+  clock: "06:42",
+  score: [23, 31],
+  quarters: [
+    [20, 25],
+    [3, 6],
+  ],
+  ...patch,
+});
+
+describe("periodLabel", () => {
+  it("names quarters and overtimes", () => {
+    expect([1, 4, 5, 6, 7].map(periodLabel)).toEqual(["Q1", "Q4", "OT", "2OT", "3OT"]);
+  });
+});
+
+describe("liveLabel", () => {
+  it("labels every phase", () => {
+    expect(liveLabel(score({}))).toEqual({
+      short: "Q2 06:42",
+      long: "Q2 · 06:42",
+      running: true,
+    });
+    expect(liveLabel(score({ clock: null }))).toMatchObject({ short: "Q2", long: "Q2" });
+    expect(liveLabel(score({ period: 5, clock: "03:12" }))).toMatchObject({
+      short: "OT 03:12",
+    });
+    expect(liveLabel(score({ phase: "break", period: 1, clock: null }))).toMatchObject({
+      short: "End Q1",
+      long: "End of Q1",
+      running: true,
+    });
+    expect(liveLabel(score({ phase: "halftime", clock: null }))).toMatchObject({
+      short: "HT",
+      long: "Halftime",
+    });
+    expect(liveLabel(score({ phase: "ended", period: 4, clock: null }))).toEqual({
+      short: "FT",
+      long: "Full time",
+      running: false,
+    });
+    expect(liveLabel(score({ phase: "final", period: 4, clock: null }))).toEqual({
+      short: "FT",
+      long: "Final",
+      running: false,
+    });
+    expect(liveLabel(score({ phase: "final", period: 6, clock: null }))).toEqual({
+      short: "2OT",
+      long: "Final · 2OT",
+      running: false,
+    });
+    expect(liveLabel(score({ phase: "unknown", period: null }))).toMatchObject({
+      short: "LIVE",
+    });
+  });
+});
+
+describe("hasLiveScore", () => {
+  it("is false before tip-off and without data", () => {
+    expect(hasLiveScore(score({}))).toBe(true);
+    expect(hasLiveScore(score({ phase: "pregame", score: [0, 0] }))).toBe(false);
+    expect(hasLiveScore(score({ score: null }))).toBe(false);
+    expect(hasLiveScore(null)).toBe(false);
+  });
+});
+
+describe("livePartials", () => {
+  it("returns the quarters played so far", () => {
+    expect(livePartials(score({}))).toEqual({ home: [20, 3], away: [25, 6] });
+  });
+
+  it("adds one column for everything after Q4 in overtime", () => {
+    const quarters: [number, number][] = [
+      [20, 25],
+      [18, 20],
+      [13, 21],
+      [21, 11],
+    ];
+    expect(livePartials(score({ period: 6, score: [95, 92], quarters }))).toEqual({
+      home: [20, 18, 13, 21, 23],
+      away: [25, 20, 21, 11, 15],
+    });
+  });
+
+  it("is null before any quarter", () => {
+    expect(livePartials(score({ phase: "pregame", quarters: [] }))).toBeNull();
+  });
+});
+
+describe("nextPollDelay", () => {
+  const tip = Date.parse("2026-12-18T17:30:00Z");
+  const game = { gameCode: 176, date: "2026-12-18T17:30:00Z", played: false };
+  const base = {
+    games: [game],
+    phases: new Map<number, LivePhase>(),
+    now: tip + 30 * 60_000,
+    visible: true,
+    random: () => 0.5,
+  };
+
+  it("polls every 30 s while a game is live and the tab is visible", () => {
+    expect(nextPollDelay(base)).toBe(30_000);
+    expect(nextPollDelay({ ...base, random: () => 0 })).toBe(27_000);
+    expect(nextPollDelay({ ...base, random: () => 1 })).toBe(33_000);
+  });
+
+  it("does not poll in a hidden tab", () => {
+    expect(nextPollDelay({ ...base, visible: false })).toBeNull();
+  });
+
+  it("does not poll before tip-off, after the live window or for a played game", () => {
+    expect(nextPollDelay({ ...base, now: tip - 60_000 })).toBeNull();
+    expect(nextPollDelay({ ...base, now: tip + 3 * 3_600_000 })).toBeNull();
+    expect(nextPollDelay({ ...base, games: [{ ...game, played: true }] })).toBeNull();
+  });
+
+  it("force (dev fixtures) skips the clock check", () => {
+    expect(nextPollDelay({ ...base, now: tip - 60_000, force: true })).toBe(30_000);
+  });
+
+  it("slows down to 2 min once every live game ended, stops when all are final", () => {
+    const other = { ...game, gameCode: 179 };
+    const phases = (a: LivePhase, b: LivePhase) =>
+      new Map<number, LivePhase>([
+        [176, a],
+        [179, b],
+      ]);
+    const two = { ...base, games: [game, other] };
+    expect(nextPollDelay({ ...two, phases: phases("ended", "live") })).toBe(30_000);
+    expect(nextPollDelay({ ...two, phases: phases("ended", "final") })).toBe(
+      POLL_ENDED_MS,
+    );
+    expect(nextPollDelay({ ...two, phases: phases("final", "final") })).toBeNull();
+  });
+});

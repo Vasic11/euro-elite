@@ -3,31 +3,63 @@
 import type { ReactNode } from "react";
 
 import { formatTime } from "@/lib/euroleague/format";
+import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
 
 import { LiveDot } from "./LiveDot";
 import { useLive } from "./useLive";
+import { useLiveScore } from "./useLiveScore";
 
 /**
  * The middle of the game header for a game not yet played: the scheduled
- * view (`children`: time, day, "in N days") until the browser's clock says
- * the game is live (`useLive`, same rule as the home page and game rows).
- * Then a red "LIVE" (or the score, once a sync stored one) and "In progress ·
- * tip-off 18:00", in the same three lines, so nothing below moves.
+ * view (`children`: time, day, "in N days") until the game is live. With live
+ * data (`useLiveScore`) the score, the period and clock ("Q2 · 06:42",
+ * "Halftime", "Full time") and a red "LIVE"; live by the browser's clock only
+ * (`useLive`), a red "LIVE" (or the score a sync stored) and "In progress ·
+ * tip-off 18:00". Always three lines, so nothing below moves.
  */
 export function LiveCenter({
+  gameCode,
   date,
   homeScore,
   awayScore,
   children,
 }: {
+  gameCode: number;
   date: string;
   homeScore: number;
   awayScore: number;
   children: ReactNode;
 }) {
   const live = useLive({ played: false, date, homeScore, awayScore });
-  if (!live) return children;
+  const data = useLiveScore({ gameCode, date, played: false });
   const time = formatTime(date);
+
+  if (hasLiveScore(data)) {
+    const label = liveLabel(data);
+    const [home, away] = data.score;
+    const done = !label.running;
+    return (
+      <div className="text-center whitespace-nowrap">
+        <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-6xl">
+          <span className={done && home < away ? "text-ink-muted" : ""}>{home}</span>
+          <span className="px-1.5 text-ink-faint sm:px-3">–</span>
+          <span className={done && away < home ? "text-ink-muted" : ""}>{away}</span>
+        </p>
+        <p
+          className={`mt-2 font-display text-sm font-bold tracking-wide uppercase sm:text-base ${
+            done ? "text-accent-ink" : "text-loss"
+          }`}
+        >
+          {label.long}
+        </p>
+        <p className="min-h-5 text-sm text-ink-muted">
+          {done ? `Tip-off ${time}` : <LiveDot />}
+        </p>
+      </div>
+    );
+  }
+
+  if (!live) return children;
   return (
     <div className="text-center whitespace-nowrap">
       {live.score ? (

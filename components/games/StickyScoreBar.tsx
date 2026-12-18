@@ -4,10 +4,12 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import type { TeamSummary } from "@/lib/euroleague/types";
+import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
 
 import { ClubCrest } from "./ClubCrest";
 import { LiveDot } from "./LiveDot";
 import { useLive } from "./useLive";
+import { useLiveScore } from "./useLiveScore";
 
 /** Navbar (64) + this bar (44) + the gap above the tabs (24). */
 const SHOW_BELOW_PX = 132;
@@ -36,10 +38,11 @@ export function StickyScoreBar({
   status: string;
   /**
    * For a game not yet played: tip-off and the scores the last sync stored.
-   * While it is live by the browser's clock (`useLive`) the status becomes a
-   * red "LIVE" and a synced score replaces "vs".
+   * With live data (`useLiveScore`) the live score and the period and clock
+   * ("Q2 06:42", "HT", "FT"); live by the browser's clock only, a red "LIVE"
+   * and a synced score replaces "vs".
    */
-  pending?: { date: string; homeScore: number; awayScore: number };
+  pending?: { gameCode: number; date: string; homeScore: number; awayScore: number };
 }) {
   const [shown, setShown] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -48,8 +51,17 @@ export function StickyScoreBar({
     date: pending?.date ?? "",
     ...pending,
   });
-  const home = live?.score ? { ...homeSide, score: live.score[0] } : homeSide;
-  const away = live?.score ? { ...awaySide, score: live.score[1] } : awaySide;
+  const data = useLiveScore(pending ? { ...pending, played: false } : null);
+  const label = hasLiveScore(data) ? liveLabel(data) : null;
+  const liveScore = hasLiveScore(data) ? data.score : live?.score;
+  // Once the live game ended, the winner is bold as after a played game.
+  const done = label != null && !label.running && liveScore != null;
+  const home = liveScore
+    ? { ...homeSide, score: liveScore[0], won: done && liveScore[0] > liveScore[1] }
+    : homeSide;
+  const away = liveScore
+    ? { ...awaySide, score: liveScore[1], won: done && liveScore[1] > liveScore[0] }
+    : awaySide;
 
   useEffect(() => {
     const el = document.getElementById(headerId);
@@ -65,7 +77,9 @@ export function StickyScoreBar({
 
   const score = (side: Side) =>
     side.score == null ? null : (
-      <span className={side.won ? "text-ink" : "text-ink-muted"}>{side.score}</span>
+      <span className={side.won || !done ? "text-ink" : "text-ink-muted"}>
+        {side.score}
+      </span>
     );
 
   return (
@@ -96,8 +110,12 @@ export function StickyScoreBar({
             )}
             <span className="w-8 text-sm font-bold text-ink-muted">{away.team.code}</span>
             <ClubCrest team={away.team} className="size-6" width={48} />
-            <span className="ml-1 rounded bg-canvas px-1.5 py-1 text-xs font-bold text-accent-ink">
-              {live ? <LiveDot /> : status}
+            <span
+              className={`ml-1 rounded bg-canvas px-1.5 py-1 text-xs font-bold whitespace-nowrap ${
+                label?.running ? "text-loss" : "text-accent-ink"
+              }`}
+            >
+              {label ? label.short : live ? <LiveDot /> : status}
             </span>
           </div>
         </motion.div>

@@ -136,7 +136,9 @@ export function liveState(header: LiveHeaderDto | null): LiveState {
       period: ended,
       clock: null,
       score,
-      quarters: quarterPoints(header, 4),
+      // After overtime (`ended` > 4) the score includes overtime points, so Q4
+      // must come from the cumulative field, not from the score.
+      quarters: quarterPoints(header, ended ?? 4),
     };
   }
   if (minutes === 0 && !clock) {
