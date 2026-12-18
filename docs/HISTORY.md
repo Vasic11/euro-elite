@@ -386,6 +386,19 @@ of each section.
   computer sleeps, so a wait that ends > 30 s late is logged as a gap (and in
   `index.jsonl`). `--only header,playbyplay` limits the endpoints for a cheap
   test run.
+- **Live box score (Dec 2026, `feat/live-box`).** `/api/live/game/[code]`
+  answers Header + Boxscore of one game; the game page polls it instead of
+  `/api/live` (the store's "focus", `useLiveBox`), so it is still one request
+  per cycle. A code not live by the DB is a 404 without any API call, cached
+  5 min, or 30 s when that game tips off within 10 min (`soon` in
+  `liveGamesAt`), so a cached 404 cannot hide the first minutes. The score is
+  the higher of Header and the box per team: they are cached apart and either
+  can lead by a basket (fixture 176/09). The box tab exists only in the
+  browser while live; after `played` the page renders the database's box
+  score (the live one misses technical/flagrant fouls). Home: "+N more live"
+  skips games whose live state is ended/final; the featured card shows the
+  state ("Q4 · 08:44", "End Q1", "Halftime", "Final") under the score and no
+  second clock in its corner.
 
 ## Known risks
 

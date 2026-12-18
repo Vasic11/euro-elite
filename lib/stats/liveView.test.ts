@@ -4,6 +4,7 @@ import type { LivePhase } from "./liveState";
 import {
   type LiveScore,
   POLL_ENDED_MS,
+  featuredLiveLine,
   hasLiveScore,
   liveLabel,
   livePartials,
@@ -27,6 +28,32 @@ const score = (patch: Partial<LiveScore>): LiveScore => ({
 describe("periodLabel", () => {
   it("names quarters and overtimes", () => {
     expect([1, 4, 5, 6, 7].map(periodLabel)).toEqual(["Q1", "Q4", "OT", "2OT", "3OT"]);
+  });
+});
+
+describe("featuredLiveLine", () => {
+  it("period and clock, End Qn, Halftime, Final", () => {
+    const line = (patch: Partial<LiveScore>) => featuredLiveLine(score(patch));
+    expect(line({ period: 4, clock: "03:06" })).toEqual({
+      text: "Q4 · 03:06",
+      running: true,
+    });
+    expect(line({ clock: null })).toEqual({ text: "Q2", running: true });
+    expect(line({ phase: "break", period: 1, clock: null })).toEqual({
+      text: "End Q1",
+      running: true,
+    });
+    expect(line({ phase: "halftime", clock: null })).toEqual({
+      text: "Halftime",
+      running: true,
+    });
+    for (const phase of ["ended", "final"] as const) {
+      expect(line({ phase, period: 4, clock: null })).toEqual({
+        text: "Final",
+        running: false,
+      });
+      expect(line({ phase, period: 5, clock: null }).text).toBe("Final · OT");
+    }
   });
 });
 

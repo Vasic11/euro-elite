@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BoxScore } from "@/components/games/BoxScore";
-import { BoxScoreMobile, type MobileBoxTeam } from "@/components/games/BoxScoreMobile";
+import { BoxScoreMobile } from "@/components/games/BoxScoreMobile";
+import { mobileBoxTeam } from "@/components/games/boxData";
 import { finalLabel, GAME_HEADER_ID, GameHeader } from "@/components/games/GameHeader";
 import { type GameTab, GameTabs } from "@/components/games/GameTabs";
+import { LiveGameTabs } from "@/components/games/LiveGameTabs";
+import type { LiveRosterPlayer } from "@/components/games/LiveBoxScore";
 import { LiveNote } from "@/components/games/LiveNote";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
 import { HeadToHead } from "@/components/games/overview/HeadToHead";
@@ -23,7 +26,7 @@ import { getStandings } from "@/lib/data/standings";
 import type { GameDetail } from "@/lib/data/types";
 import { formatTime } from "@/lib/euroleague/format";
 import { statRow } from "@/lib/stats/boxScore";
-import { gameState, type TeamBox, teamBox } from "@/lib/stats/game";
+import { gameState, teamBox } from "@/lib/stats/game";
 import { seasonMeetings } from "@/lib/stats/gameCenter";
 import { nextGames, type NeighborGame, previousGames } from "@/lib/stats/gameNeighbors";
 import type { HeadToHead as HeadToHeadData } from "@/lib/stats/h2h";
@@ -70,7 +73,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * game is live, the header and the sticky bar show score, period and clock
  * from /api/live (polled in the browser only, the page stays static); live by
  * the browser's clock without live data, "LIVE" (or the synced score) and
- * `LiveNote`. The tabs stay Preview/H2H until the sync marks it played.
+ * `LiveNote`. On this page the browser polls /api/live/game/[code] instead,
+ * which adds the live box score: a "Box score" tab joins Preview/H2H while it
+ * is live (`LiveGameTabs`), until the sync marks the game played and the page
+ * renders the played layout from the database.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -143,9 +149,14 @@ export default async function GamePage({ params }: Props) {
           next={nextGames(ref, season.schedule)}
         />
       ) : (
-        <GameTabs
+        <LiveGameTabs
           label="Game sections"
           back={<BackIcon fallback="/games" />}
+          gameCode={game.gameCode}
+          date={game.date}
+          home={game.home.team}
+          away={game.away.team}
+          roster={await liveRoster(game)}
           tabs={[
             {
               id: "preview",
@@ -168,30 +179,15 @@ export default async function GamePage({ params }: Props) {
   );
 }
 
-/** One team's box score as the phone table needs it (serializable props). */
-function mobileBox(
-  game: GameDetail,
-  box: TeamBox,
-  isHome: boolean,
-  headshots: Map<string, string | null>,
-): MobileBoxTeam {
-  return {
-    team: (isHome ? game.home : game.away).team,
-    played: box.played.map((p) => ({
-      personCode: p.personCode,
-      name: p.name,
-      dorsal: p.dorsal,
-      started: p.line.started,
-      imageUrl: headshots.get(p.personCode) ?? null,
-      row: statRow([p.line], "totals")!,
-    })),
-    dnp: box.dnp.map((p) => ({
-      personCode: p.personCode,
-      name: p.name,
-      dorsal: p.dorsal,
-    })),
-    total: box.total,
-  };
+/**
+ * Names and photos for the live box score: the players of both clubs from the
+ * season data the page already reads (no cache entry of its own).
+ */
+async function liveRoster(game: GameDetail): Promise<LiveRosterPlayer[]> {
+  const clubs = new Set([game.home.team.code, game.away.team.code]);
+  return (await getPlayers())
+    .filter((p) => clubs.has(p.team.code))
+    .map((p) => ({ personCode: p.code, name: p.name, imageUrl: p.imageUrl }));
 }
 
 /**
@@ -270,8 +266,8 @@ async function FinalGameCenter({
                 <div className="lg:hidden">
                   <BoxScoreMobile
                     teams={[
-                      mobileBox(game, boxes[0], true, headshots),
-                      mobileBox(game, boxes[1], false, headshots),
+                      mobileBoxTeam(game.home.team, boxes[0], headshots),
+                      mobileBoxTeam(game.away.team, boxes[1], headshots),
                     ]}
                   />
                 </div>

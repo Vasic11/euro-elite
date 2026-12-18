@@ -12,6 +12,7 @@ import { BOX_GROUPS, type BoxColumnKey } from "@/lib/stats/gameView";
 import { BoxAvatar } from "./BoxAvatar";
 import { BOX_VIEWS, BoxGroupTable, type BoxView, ScrollShadow } from "./BoxGroupTable";
 import { ClubCrest } from "./ClubCrest";
+import { OnCourtDot, OnCourtLegend } from "./OnCourtDot";
 import { PlayerButton } from "./PlayerPanel";
 
 export type MobileBoxPlayer = {
@@ -21,6 +22,8 @@ export type MobileBoxPlayer = {
   started: boolean;
   imageUrl: string | null;
   row: StatRow;
+  /** On the court right now (live box score only). */
+  onCourt?: boolean;
 };
 
 export type MobileBoxTeam = {
@@ -87,9 +90,12 @@ export function BoxScoreMobile({ teams }: { teams: [MobileBoxTeam, MobileBoxTeam
               .join(", ")}
           </p>
         )}
-        <p className="flex items-center gap-2">
-          <span aria-hidden className="h-3 w-1 rounded-full bg-accent" />
-          Starting five
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="h-3 w-1 rounded-full bg-accent" />
+            Starting five
+          </span>
+          {teams.some((t) => t.played.some((p) => p.onCourt)) && <OnCourtLegend />}
         </p>
       </div>
     </section>
@@ -131,6 +137,7 @@ function PlayerCell({
           {first ? `${first[0]}. ${last}` : last}
         </span>
         {p.started && <span className="sr-only"> (starter)</span>}
+        {p.onCourt && <OnCourtDot />}
       </PlayerButton>
     </span>
   );

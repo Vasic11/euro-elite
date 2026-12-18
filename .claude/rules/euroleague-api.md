@@ -39,7 +39,7 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
   Panathinaikos' is "PAO", PAOK's code). One exception: `ULK` until E2005 is
   Ülkerspor, Fenerbahçe after → `CLUB_ALIASES` in `lib/stats/h2h.ts`.
 
-## Live endpoints (Header used by `/api/live`)
+## Live endpoints (Header by `/api/live`, Header + Boxscore by `/api/live/game/[code]`)
 
 Live data is not on `api-live` v3 (`/playbyplay`, `/points`, `/header` → 404).
 It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
@@ -85,9 +85,12 @@ It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
     `Age` cycling 0–30 s.
 - Zod: `liveHeaderSchema`, `liveBoxscoreSchema`, `parseLiveBody` (empty body
   → null) in `schemas.ts`; fetch only via `euroleagueLiveFetch` in
-  `client.ts` (`no-store`). Only `lib/live/scores.ts` calls it (Header of
-  games live by the DB, memo 15 s, 2 min+ pause after a 429); the browser
-  polls our `/api/live` (CDN `s-maxage=30`), never the API.
+  `client.ts` (`no-store`). Only `lib/live/scores.ts` calls it (Header and
+  Boxscore of games live by the DB, memo 15 s per endpoint and game, 2 min+
+  pause after a 429); the browser polls our `/api/live` or, on the game page,
+  `/api/live/game/[code]` (CDN `s-maxage=30`), never the API.
+- Header and Boxscore can each be a basket ahead (176/03 box ahead, 176/09
+  Header ahead): show the higher score per team (`mergeLiveScore`).
 - v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
   date, not the result).
 

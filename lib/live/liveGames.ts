@@ -15,7 +15,9 @@ export const STARTS_SOON_MS = 10 * 60_000;
 export type LiveGames = {
   /** Games live by the server's clock (`isLiveAt`, the browser's rule). */
   live: { gameCode: number; date: string }[];
-  /** An unplayed game tips off within `STARTS_SOON_MS`. */
+  /** Codes of the unplayed games that tip off within `STARTS_SOON_MS`. */
+  soon: number[];
+  /** An unplayed game tips off within `STARTS_SOON_MS` (`soon` is not empty). */
   startsSoon: boolean;
 };
 
@@ -61,9 +63,12 @@ export function liveGamesAt(
     .filter((g) => isLiveAt(g, now))
     .map(({ gameCode, date }) => ({ gameCode, date }))
     .toSorted((a, b) => a.gameCode - b.gameCode);
-  const startsSoon = rows.some((g) => {
-    const tip = Date.parse(g.date);
-    return !g.played && tip > now && tip - now <= STARTS_SOON_MS;
-  });
-  return { live, startsSoon };
+  const soon = rows
+    .filter((g) => {
+      const tip = Date.parse(g.date);
+      return !g.played && tip > now && tip - now <= STARTS_SOON_MS;
+    })
+    .map((g) => g.gameCode)
+    .toSorted((a, b) => a - b);
+  return { live, soon, startsSoon: soon.length > 0 };
 }

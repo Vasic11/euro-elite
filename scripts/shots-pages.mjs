@@ -24,8 +24,13 @@ export const PAGES = [
   { name: "game-371", path: "/games/371" },
   // Live states (round 18): with LIVE_FIXTURES_SHOTS from lib/live/devFixtures.ts
   // they show Q2 with a clock, half-time and full time; without it, played games.
+  // 176 is the recorded game itself (Header ahead of the box score: 52:69), so
+  // its live box score gets the page's own names and photos.
   { name: "games-round-18", path: "/games/round/18" },
   { name: "game-175", path: "/games/175" },
+  { name: "game-175-box", path: "/games/175", hash: "box" },
+  { name: "game-176", path: "/games/176" },
+  { name: "game-176-box", path: "/games/176", hash: "box" },
   { name: "game-177", path: "/games/177" },
   { name: "game-179", path: "/games/179" },
   { name: "players", path: "/players" },

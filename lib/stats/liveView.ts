@@ -2,14 +2,45 @@
  * What the site shows for a live game, and when the browser asks again.
  * Pure functions on the `/api/live` response, no fetch, DB or React.
  */
+import type { LiveBoxscoreDto, LiveHeaderDto } from "@/lib/euroleague/schemas";
+
 import { isLiveAt } from "./live";
-import type { LivePhase, LiveState } from "./liveState";
+import {
+  type LiveBoxPlayer,
+  type LivePhase,
+  type LiveState,
+  liveBoxPlayers,
+  liveState,
+  mergeLiveScore,
+} from "./liveState";
 
 /** One game in the `/api/live` response. */
 export type LiveScore = LiveState & { gameCode: number };
 
 /** The `/api/live` response body. */
 export type LiveResponse = { games: LiveScore[] };
+
+/** The live box score of one game: every player, home team first, DNP included. */
+export type LiveBox = { players: LiveBoxPlayer[] };
+
+/**
+ * The `/api/live/game/[code]` response body: the game's state (score raised to
+ * the box score's totals, `mergeLiveScore`) and its box score; null before the
+ * API has one (empty body) or when it failed with no earlier answer.
+ */
+export type LiveGameResponse = { game: LiveScore; box: LiveBox | null };
+
+/** Header and Boxscore of one game (null = empty body) → the game route's body. */
+export function liveGameBody(
+  gameCode: number,
+  header: LiveHeaderDto | null,
+  box: LiveBoxscoreDto | null,
+): LiveGameResponse {
+  return {
+    game: { gameCode, ...mergeLiveScore(liveState(header), box) },
+    box: box ? { players: liveBoxPlayers(box) } : null,
+  };
+}
 
 /** Phases with a score worth showing instead of the synced one. */
 export function hasLiveScore(s: LiveScore | null | undefined): s is LiveScore & {
@@ -62,6 +93,30 @@ export function liveLabel(s: Pick<LiveState, "phase" | "period" | "clock">): {
 }
 
 /**
+ * The state line under the score on the home page's featured card:
+ * "Q4 · 03:06" while a period is on, "End Q1" in a break, "Halftime", and
+ * "Final" (· OT) once the game ended, confirmed or not. `running` as in
+ * `liveLabel`.
+ */
+export function featuredLiveLine(s: Pick<LiveState, "phase" | "period" | "clock">): {
+  text: string;
+  running: boolean;
+} {
+  const label = liveLabel(s);
+  switch (s.phase) {
+    case "break":
+      return { text: label.short, running: true };
+    case "ended":
+    case "final": {
+      const ot = s.period != null && s.period > 4 ? ` · ${periodLabel(s.period)}` : "";
+      return { text: `Final${ot}`, running: false };
+    }
+    default:
+      return { text: label.long, running: label.running };
+  }
+}
+
+/**
  * Points per period for the live `Periods` table: the regulation quarters
  * played so far, plus one column with everything scored after Q4 (overtime,
  * whose own partials the live Header does not split).
@@ -84,6 +139,8 @@ export const POLL_JITTER_MS = 3_000;
 export const POLL_ENDED_MS = 120_000;
 /** After a failed request. */
 export const POLL_ERROR_MS = 60_000;
+/** The game route answered 404: the server does not see the game live yet. */
+export const POLL_NOT_LIVE_MS = 60_000;
 
 /**
  * Milliseconds until the next `/api/live` request, or null for none: the tab

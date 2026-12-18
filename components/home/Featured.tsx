@@ -1,6 +1,6 @@
 "use client";
 
-import { useLiveScore } from "@/components/games/useLiveScore";
+import { useLiveScore, useLiveScores } from "@/components/games/useLiveScore";
 import { useClock } from "@/components/ui/useClock";
 import {
   type Featured as FeaturedPick,
@@ -21,6 +21,7 @@ import { FeaturedCard, type FeaturedStar } from "./FeaturedCard";
  * new render or a new cache read. With live data from /api/live
  * (`useLiveScore`) the card shows the live score, period and clock, and an
  * upcoming game the server already sees as live becomes the live card.
+ * "+N more live" leaves out games the live data shows as ended or final.
  */
 export function Featured({
   renderedAt,
@@ -36,7 +37,13 @@ export function Featured({
   star: FeaturedStar | null;
 }) {
   const now = useClock(renderedAt);
-  const picked = pickFeatured({ rounds, candidates, gameOfRound }, now);
+  const all = useLiveScores();
+  const finished = new Set(
+    [...all.values()]
+      .filter((s) => s.phase === "ended" || s.phase === "final")
+      .map((s) => s.gameCode),
+  );
+  const picked = pickFeatured({ rounds, candidates, gameOfRound }, now, finished);
   const live = useLiveScore(picked && picked.kind !== "final" ? picked.game : null);
   const featured: FeaturedPick | null =
     picked?.kind === "upcoming" && hasLiveScore(live)

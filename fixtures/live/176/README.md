@@ -23,6 +23,7 @@ File name: `NN-<state>-<endpoint>.json`, endpoint one of `header`, `boxscore`
 | 06  | 19:49:18 | `after-buzzer`        | true  | `""`    | `"00:00"`            | 40:00    | 72:77 | 72:77     | false  |
 | 07  | 19:52:18 | `played-live-true`    | true  | `""`    | `"00:00"`            | 40:00    | 72:77 | 72:77     | true   |
 | 08  | 19:53:19 | `final`               | false | `""`    | `"00:00"`            | 40:00    | 72:77 | 72:77     | true   |
+| 09  | 19:09:13 | `q4-header-ahead`     | true  | `"4"`   | `"08:44"`            | 31:00    | 52:69 | 52:66     | false  |
 
 Notes:
 
@@ -35,6 +36,9 @@ Notes:
 - 06 and 07 have identical Header and Boxscore bodies; only game-v2 changed
   (`played` true, `EG` arrived in PBP 2 min after the buzzer). 07's
   `stats-v3` is the first full v3 box score (empty, 122 B, during the game).
+- 09 (out of time order, added for the live box score): Header is a basket
+  ahead of Boxscore for the away team, the opposite of 03. The site shows the
+  higher of the two per team (`mergeLiveScore`).
 - 08 vs 07: the live box score misses technical (`CMT1`) and flagrant
   (`CMU_FL`) fouls; four players have one foul less and PIR one higher than v3.
 
@@ -66,4 +70,7 @@ bc494b1afdb67e03449330a2a918251084b06c9730052cb6121dfa73b7c2e940  07-played-live
 cd1988df508ed8b0a9b20a44ab1e350571b4885541d13c46c944bb38918147ce  08-final-header.json
 c3d48d9f633247f36aa22776bbe0d37677c4baf675a3f688f8dc1fa0351007bf  08-final-boxscore.json
 bc494b1afdb67e03449330a2a918251084b06c9730052cb6121dfa73b7c2e940  08-final-game-v2.json
+87d23df233e36e846c099f2c4bd2ffc5f94caa53ce141533c5beea4eed7099c9  09-q4-header-ahead-header.json
+66d2a011c9ce8d16386398b97dc0fca2bd127d1506ea25ae1597c5646794219e  09-q4-header-ahead-boxscore.json
+9ad1420d4aa8024fb4a52baf7d4deb89d78e6baf5e5b44ebcefc0287d6d4fb38  09-q4-header-ahead-game-v2.json
 ```
