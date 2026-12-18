@@ -7,6 +7,11 @@
       "path": "/api/cron/sync",
       "requestMethod": "GET"
     },
+    "evening-live-sync": {
+      "schedule": "*/15 18-22 * * *",
+      "path": "/api/cron/sync-evening",
+      "requestMethod": "GET"
+    },
     "nightly-sync": {
       "schedule": "0 4 * * *",
       "path": "/api/cron/sync",

@@ -114,14 +114,23 @@ drizzle/        generated SQL migrations, committed
 DB sync: Vercel Schedules (`vercel.json` `schedules`, beta: hourly 18:05–23:05
 UTC and 04:00 UTC, GET, 15 min jitter on Hobby) → `/api/cron/sync` (Bearer `CRON_SECRET`) →
 `runSync()`: upsert clubs, rosters, schedule, then box scores of played games
-that are missing or from the last 3 days, each game in one `db.batch`. Upserts
+that are missing or from the last 3 days, each game in one `db.batch`. Plus
+`*/15 18-22` → `/api/cron/sync-evening` → `runEveningSync()`: API schedule
+only, `isGameEvening` (`lib/sync/evening.ts`: a game started < 6 h ago, or
+< 48 h and not played) false → `skipped: "no-games"` with no Neon query; else
+`runSync({ mode: "evening" })` (no clubs/rosters, box scores < 6 h). One sync
+at a time: partial unique index `sync_runs_one_running`, `claimRun` marks
+`running` rows > 5 min old failed and inserts `ON CONFLICT DO NOTHING`
+(`lib/sync/claim.ts`) → `skipped: "overlap"`. Both routes share
+`lib/sync/cronRoute.ts`. Upserts
 only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 `RETURNING`); `revalidateTag("db", "max")` runs only when rows changed
 (`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs
 Vercel Runtime Cache writes. Then, in production only, the route warms up to
 60 pages in `after()` (`lib/sync/warm.ts` picks them from `runSync`'s
 `touched`, `lib/sync/warmPages.ts` waits for `/` to be STALE then fresh, then
-3 at a time), log line `[warm] … units≈N`; `WARM_PAGES=off` disables it
+3 at a time), log line `[warm] … units≈N`, also stored on the run (`sync_runs.warmed`,
+`warm_failed`, `warm_units`, `warm_ms`, shown by `db:last-sync`); `WARM_PAGES=off` disables it
 (needs a Vercel Redeploy). `staleTimes.static` is 30 s.
 
 Data flow: API → sync → Neon → `lib/db/queries.ts` (`getCompactSeasonFromDb`:

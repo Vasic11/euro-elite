@@ -189,15 +189,17 @@ export type GameSyncState = {
 
 /**
  * Games whose box score the sync should fetch now: only played games, either
- * never synced or played in the last `RECENT_BOX_SCORE_DAYS` days. A game that
+ * never synced or played in the last `RECENT_BOX_SCORE_DAYS` days (or `recentMs`:
+ * the evening sync passes 6 h). A game that
  * is not `played` is never fetched or marked, even if the API already serves a
  * partial box score while it is in progress.
  */
 export function gamesNeedingBoxScore<T extends GameSyncState>(
   games: T[],
   now: Date,
+  recentMs = RECENT_BOX_SCORE_DAYS * 24 * 60 * 60 * 1000,
 ): T[] {
-  const recentFrom = now.getTime() - RECENT_BOX_SCORE_DAYS * 24 * 60 * 60 * 1000;
+  const recentFrom = now.getTime() - recentMs;
   return games.filter(
     (g) => g.played && (g.boxScoreSyncedAt === null || g.utcDate.getTime() >= recentFrom),
   );

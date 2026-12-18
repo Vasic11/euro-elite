@@ -1,6 +1,7 @@
 # Manual sync: the "Run workflow" button in the Actions tab calls /api/cron/sync.
 # Scheduled syncs run on Vercel Schedules (vercel.json): hourly 18:05–23:05 UTC
-# and 04:00 UTC. The GitHub cron was dropped because it skipped most evening runs.
+# and 04:00 UTC (full), every 15 min 18:00–23:00 UTC (/api/cron/sync-evening,
+# light). The GitHub cron was dropped because it skipped most evening runs.
 #
 # Needs the CRON_SECRET secret (same value as on Vercel):
 #   gh secret set CRON_SECRET

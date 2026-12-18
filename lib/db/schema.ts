@@ -5,6 +5,7 @@
  * season + game code), so the sync can upsert directly by code. We store raw
  * counts only; percentages and averages are computed in lib/stats.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -17,6 +18,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
@@ -207,21 +209,38 @@ export const historyGames = pgTable(
   (t) => [primaryKey({ columns: [t.seasonCode, t.gameCode] })],
 );
 
-/** One row per sync run; /api/health will check the latest successful one. */
-export const syncRuns = pgTable("sync_runs", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  startedAt: timestamptz("started_at").notNull().defaultNow(),
-  finishedAt: timestamptz("finished_at"),
-  /** "running" | "ok" | "partial" | "failed" */
-  status: text("status").notNull(),
-  gamesSynced: integer("games_synced").notNull().default(0),
-  boxScoresFailed: integer("box_scores_failed").notNull().default(0),
-  /** Rows inserted or really changed; 0 = the API had nothing new. */
-  rowsChanged: integer("rows_changed").notNull().default(0),
-  /** Whether this run called revalidateTag (only when rows changed). */
-  cacheInvalidated: boolean("cache_invalidated").notNull().default(false),
-  error: text("error"),
-});
+/** One row per sync run; /api/health checks the latest successful one. */
+export const syncRuns = pgTable(
+  "sync_runs",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    startedAt: timestamptz("started_at").notNull().defaultNow(),
+    finishedAt: timestamptz("finished_at"),
+    /** "running" | "ok" | "partial" | "failed" */
+    status: text("status").notNull(),
+    gamesSynced: integer("games_synced").notNull().default(0),
+    boxScoresFailed: integer("box_scores_failed").notNull().default(0),
+    /** Rows inserted or really changed; 0 = the API had nothing new. */
+    rowsChanged: integer("rows_changed").notNull().default(0),
+    /** Whether this run called revalidateTag (only when rows changed). */
+    cacheInvalidated: boolean("cache_invalidated").notNull().default(false),
+    error: text("error"),
+    /** Pages warmed after this run; null = no warming (no changes, off, not production). */
+    warmed: integer("warmed"),
+    /** Pages not warmed: failed requests plus those skipped at the deadline. */
+    warmFailed: integer("warm_failed"),
+    /** Estimated Runtime Cache reads of the warming, in 8 KB units (lib/sync/warm.ts). */
+    warmUnits: integer("warm_units"),
+    warmMs: integer("warm_ms"),
+  },
+  // At most one run in progress: a second sync that starts meanwhile gets a
+  // conflict on insert and stops (lib/sync/claim.ts).
+  (t) => [
+    uniqueIndex("sync_runs_one_running")
+      .on(t.status)
+      .where(sql`${t.status} = 'running'`),
+  ],
+);
 
 export type ClubRow = typeof clubs.$inferInsert;
 export type PersonRow = typeof people.$inferInsert;

@@ -298,6 +298,19 @@ describe("gamesNeedingBoxScore", () => {
     );
     expect(picked.map((x) => x.gameCode)).toEqual([4]);
   });
+
+  it("with a 6 h window re-picks only tonight's synced games", () => {
+    const picked = gamesNeedingBoxScore(
+      [
+        g(6, true, "2026-11-23T23:00:00Z", "2026-11-24T01:00:00Z"),
+        g(7, true, "2026-11-23T19:45:00Z", "2026-11-23T22:00:00Z"),
+        g(8, true, "2026-11-22T19:45:00Z", null),
+      ],
+      now,
+      6 * 60 * 60 * 1000,
+    );
+    expect(picked.map((x) => x.gameCode)).toEqual([6, 8]);
+  });
 });
 
 describe("boxScoreRows", () => {

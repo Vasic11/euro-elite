@@ -355,6 +355,26 @@ of each section.
   needs a Redeploy for env changes). The `[warm]` log line has an estimated
   Runtime Cache cost per page kind. In the browser `staleTimes.static` went
   from 5 min to 30 s (the minimum) so an open tab refetches prefetched pages sooner.
+- **Evening sync every 15 min (Dec 2026, `feat/evening-sync`).** With one
+  sync per hour a result reached the site up to ~90 min after the buzzer (the
+  API sets `played` ~10 min after it). Vercel Schedules on Hobby allow every
+  15 min (always a 15 min jitter, runs may overlap or be delivered twice; up
+  to 100 static schedules per deployment), so a third schedule
+  `*/15 18-22 * * *` calls `/api/cron/sync-evening`: typically +15–25 min,
+  rarely ~+40. It first reads only the API schedule: without a game started
+  in the last 6 h (or started in the last 48 h and still not `played`,
+  `isGameEvening` in `lib/sync/evening.ts`) it stops with no Neon query. With
+  games it runs a light sync: no clubs/rosters, the schedule it already has,
+  box scores from the last 6 h. Cost with nothing new: 1 + N (≈0–5) API
+  requests, 4 + N Neon requests; Neon stays awake ~5 min after each run (Free:
+  fixed 5 min scale-to-zero), ≈0.3 CU-h per game evening on top of the hourly
+  sync, ≈5–6 CU-h a month. Overlap: a partial unique index
+  `sync_runs_one_running` allows one `running` row; `runSync` marks `running`
+  rows older than 5 min (= maxDuration) failed and inserts with
+  `ON CONFLICT DO NOTHING` in one transaction; no row → `skipped: "overlap"`
+  (an `INSERT … WHERE NOT EXISTS` is not atomic). The warming result is now
+  stored on the run (`warmed`, `warm_failed`, `warm_units`, `warm_ms`)
+  because Hobby keeps runtime logs for 1 h; `db:last-sync` shows it.
 
 ## Known risks
 

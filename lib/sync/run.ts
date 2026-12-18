@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 
 import { getDb } from "@/lib/db/client";
@@ -22,11 +22,16 @@ import {
   syncBoxScoreResponseSchema,
   syncClubPeopleResponseSchema,
   syncScheduleResponseSchema,
+  type SyncScheduleGameDto,
 } from "@/lib/euroleague/schemas";
+
+import { claimResult, staleRunCutoff } from "./claim";
+import { EVENING_RECENT_MS, isGameEvening } from "./evening";
 
 import {
   boxScoreRows,
   gamesNeedingBoxScore,
+  parseApiDate,
   rosterRows,
   toClubRow,
   toGameRow,
@@ -40,6 +45,16 @@ const seasonPath = `/competitions/${COMPETITION_CODE}/seasons/${SEASON_CODE}`;
 const FRESH = { revalidate: 0 };
 
 export type SyncStatus = "ok" | "partial" | "failed";
+
+/**
+ * full: clubs, rosters, schedule, box scores from the last 3 days (hourly and
+ * nightly). evening: schedule and box scores from the last 6 h only, every
+ * 15 min while games are on (`/api/cron/sync-evening`).
+ */
+export type SyncMode = "full" | "evening";
+
+/** A run that did nothing: another sync was in progress, or no game tonight. */
+export type SyncSkipped = { status: "skipped"; skipped: "overlap" | "no-games" };
 
 export type SyncResult = {
   runId: number;
@@ -125,14 +140,18 @@ async function syncClubsAndRosters(changes: Changes) {
   return { clubs: clubList.length, people: personRows.length, stints: stints.length };
 }
 
-async function syncSchedule(changes: Changes) {
+/** The season schedule from the API, newest first. */
+async function fetchSchedule(): Promise<SyncScheduleGameDto[]> {
+  return (
+    await euroleagueFetch(`/v2${seasonPath}/games`, syncScheduleResponseSchema, FRESH)
+  ).data;
+}
+
+async function syncSchedule(changes: Changes, schedule?: SyncScheduleGameDto[]) {
   const db = getDb();
-  const schedule = await euroleagueFetch(
-    `/v2${seasonPath}/games`,
-    syncScheduleResponseSchema,
-    FRESH,
+  const rows = (schedule ?? (await fetchSchedule())).map((g) =>
+    toGameRow(SEASON_CODE, g),
   );
-  const rows = schedule.data.map((g) => toGameRow(SEASON_CODE, g));
 
   const changedGames = await db
     .insert(games)
@@ -242,7 +261,7 @@ function touch(
   }
 }
 
-async function syncBoxScores(now: Date, changes: Changes) {
+async function syncBoxScores(now: Date, mode: SyncMode, changes: Changes) {
   const db = getDb();
   const stored = await db
     .select({
@@ -258,24 +277,59 @@ async function syncBoxScores(now: Date, changes: Changes) {
     .from(games)
     .where(eq(games.seasonCode, SEASON_CODE));
 
-  const results = await mapLimit(gamesNeedingBoxScore(stored, now), 8, (game) =>
-    syncBoxScore(game, changes),
-  );
+  const needed =
+    mode === "evening"
+      ? gamesNeedingBoxScore(stored, now, EVENING_RECENT_MS)
+      : gamesNeedingBoxScore(stored, now);
+  const results = await mapLimit(needed, 8, (game) => syncBoxScore(game, changes));
   const synced = results.filter(Boolean).length;
   return { synced, failed: results.length - synced };
 }
 
 /**
- * Full sync from the EuroLeague API into the database: clubs, rosters,
- * schedule, then box scores of played games that are missing or recent.
- * Every write is an upsert, so running it twice is harmless.
+ * Claims the single `running` row (partial unique index
+ * `sync_runs_one_running`), in one transaction: first a `running` row of a
+ * run that died is marked failed, then the insert either gets the row or
+ * conflicts because another sync is in progress.
  */
-export async function runSync(now = new Date()): Promise<SyncResult> {
+async function claimRun(now: Date) {
   const db = getDb();
-  const [run] = await db
-    .insert(syncRuns)
-    .values({ status: "running" })
-    .returning({ id: syncRuns.id });
+  const [, inserted] = await db.batch([
+    db
+      .update(syncRuns)
+      .set({
+        status: "failed",
+        finishedAt: sql`now()`,
+        error: sql`coalesce(${syncRuns.error}, 'stale')`,
+      })
+      .where(
+        and(eq(syncRuns.status, "running"), lt(syncRuns.startedAt, staleRunCutoff(now))),
+      ),
+    db
+      .insert(syncRuns)
+      .values({ status: "running" })
+      .onConflictDoNothing()
+      .returning({ id: syncRuns.id }),
+  ]);
+  return claimResult(inserted);
+}
+
+/**
+ * Sync from the EuroLeague API into the database: in `full` mode clubs,
+ * rosters, schedule, then box scores of played games that are missing or
+ * from the last 3 days; in `evening` mode only the schedule (passed in when
+ * the caller already has it) and box scores from the last 6 h.
+ * Every write is an upsert, so running it twice is harmless; two at once are
+ * prevented by `claimRun`.
+ */
+export async function runSync(
+  options: { now?: Date; mode?: SyncMode; schedule?: SyncScheduleGameDto[] } = {},
+): Promise<SyncResult | SyncSkipped> {
+  const { now = new Date(), mode = "full", schedule } = options;
+  const db = getDb();
+  const claim = await claimRun(now);
+  if ("skipped" in claim) return { status: "skipped", skipped: claim.skipped };
+  const run = { id: claim.runId };
 
   const result: SyncResult = {
     runId: run.id,
@@ -293,9 +347,9 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
   const changes: Changes = { rows: 0, touched: { games: [], players: [] } };
 
   try {
-    Object.assign(result, await syncClubsAndRosters(changes));
-    result.games = await syncSchedule(changes);
-    const box = await syncBoxScores(now, changes);
+    if (mode === "full") Object.assign(result, await syncClubsAndRosters(changes));
+    result.games = await syncSchedule(changes, schedule);
+    const box = await syncBoxScores(now, mode, changes);
     result.boxScoresSynced = box.synced;
     result.boxScoresFailed = box.failed;
     result.status = box.failed === 0 ? "ok" : "partial";
@@ -328,4 +382,28 @@ export async function runSync(now = new Date()): Promise<SyncResult> {
   if (result.cacheInvalidated) revalidateTag(DB_CACHE_TAG, "max");
 
   return result;
+}
+
+/**
+ * The 15-minute evening sync: one API request decides whether a game is on
+ * or just ended (`isGameEvening`); if not, it stops without a database query.
+ */
+export async function runEveningSync(
+  now = new Date(),
+): Promise<SyncResult | SyncSkipped> {
+  const schedule = await fetchSchedule();
+  const games = schedule.flatMap((g) => {
+    const utcDate = parseApiDate(g.utcDate);
+    return utcDate ? [{ utcDate, played: g.played }] : [];
+  });
+  if (!isGameEvening(games, now)) return { status: "skipped", skipped: "no-games" };
+  return runSync({ now, mode: "evening", schedule });
+}
+
+/** Stores a finished warming on its sync run (Hobby keeps runtime logs only 1 h). */
+export async function recordWarming(
+  runId: number,
+  columns: { warmed: number; warmFailed: number; warmUnits: number; warmMs: number },
+) {
+  await getDb().update(syncRuns).set(columns).where(eq(syncRuns.id, runId));
 }

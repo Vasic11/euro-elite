@@ -4,6 +4,7 @@ import {
   EMPTY_TOUCHED,
   estimateUnits,
   isWarmingEnabled,
+  warmColumns,
   warmLogLine,
   warmPaths,
   type SyncTouched,
@@ -154,5 +155,21 @@ describe("isWarmingEnabled", () => {
     expect(isWarmingEnabled("on")).toBe(true);
     expect(isWarmingEnabled("off")).toBe(false);
     expect(isWarmingEnabled(" OFF ")).toBe(false);
+  });
+});
+
+describe("warmColumns", () => {
+  it("counts failed and deadline-skipped pages as not warmed", () => {
+    expect(
+      warmColumns({
+        warmed: [
+          { path: "/", kind: "global" },
+          { path: "/players/1", kind: "player" },
+        ],
+        failed: 1,
+        skipped: 3,
+        ms: 14_200.4,
+      }),
+    ).toEqual({ warmed: 2, warmFailed: 4, warmUnits: 43, warmMs: 14_200 });
   });
 });
