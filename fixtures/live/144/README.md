@@ -1,7 +1,7 @@
 # Live fixtures: game 144 (ULK–RED 95:85, 2026-12-03)
 
 Curated from the raw recording in `fixtures/live-raw/144/` (gitignored, made
-with `npm run live:record -- 144`, 156 cycles polled every 60 s, every 5 min
+with `npm run live:record -- 144` (now `npm run record:live -- --game 144`), 156 cycles polled every 60 s, every 5 min
 after the end). Each cycle below keeps all 6 endpoints, copied byte for byte
 (SHA-256 checked), never parsed or formatted. Git keeps them exact (`-text` in
 `.gitattributes`), Prettier ignores this folder.

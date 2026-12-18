@@ -43,7 +43,7 @@ default `E2026` = 2026-27). All calls go through `euroleagueFetch(path, schema,
 
 Live data is not on `api-live` v3 (`/playbyplay`, `/points`, `/header` → 404).
 It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
-`cache-control: public, max-age=60`. Raw recordings: `npm run live:record`.
+`cache-control: public, max-age=60`. Raw recordings: `npm run record:live -- --game <code>`.
 
 | Name         | Size    | State fields                                                                                                                                                                  |
 | ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

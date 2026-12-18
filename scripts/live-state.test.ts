@@ -3,10 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   describeHeader,
   fileStamp,
+  formatBytes,
   hasEndGame,
+  maxAgeMs,
   nextStep,
   parseHeader,
   parsePlayed,
+  parseStart,
+  politeDelay,
+  retryAfterMs,
+  sleepGap,
+  waitBeforeStart,
 } from "./live-state.mjs";
 
 // Trimmed real Header of game 139 (E2026, MAD-ZAL) after the final whistle.
@@ -78,20 +85,116 @@ describe("fileStamp", () => {
   });
 });
 
+describe("describeHeader quarters", () => {
+  it("shows Q1-Q4 and OT", () => {
+    const at = (Quarter: string) =>
+      describeHeader(
+        parseHeader(JSON.stringify({ ...JSON.parse(HEADER_139), Live: true, Quarter })),
+      );
+    expect(at("2")).toBe("live Q2 00:00  MAD 108 - 93 ZAL");
+    expect(at("5")).toBe("live OT1 00:00  MAD 108 - 93 ZAL");
+  });
+});
+
+describe("parseStart", () => {
+  it("reads utcDate, with or without Z", () => {
+    const ms = Date.parse("2026-12-18T17:30:00Z");
+    expect(parseStart('{"utcDate":"2026-12-18T17:30:00Z"}')).toBe(ms);
+    expect(parseStart('{"utcDate":"2026-12-18T17:30:00"}')).toBe(ms);
+    expect(parseStart("{}")).toBeNull();
+    expect(parseStart("")).toBeNull();
+  });
+});
+
+describe("waitBeforeStart", () => {
+  const MIN = 60_000;
+  it("waits until lead time before tip-off, never negative", () => {
+    expect(waitBeforeStart({ now: 0, startMs: 60 * MIN, leadMs: 10 * MIN })).toBe(
+      50 * MIN,
+    );
+    expect(waitBeforeStart({ now: 55 * MIN, startMs: 60 * MIN, leadMs: 10 * MIN })).toBe(
+      0,
+    );
+    expect(waitBeforeStart({ now: 0, startMs: null, leadMs: 10 * MIN })).toBe(0);
+  });
+});
+
+describe("cache headers", () => {
+  it("reads max-age", () => {
+    expect(maxAgeMs("public, max-age=60")).toBe(60_000);
+    expect(maxAgeMs("no-cache")).toBeNull();
+    expect(maxAgeMs(null)).toBeNull();
+  });
+
+  it("reads Retry-After as seconds or a date", () => {
+    const now = Date.parse("2026-12-18T17:00:00Z");
+    expect(retryAfterMs("120", now)).toBe(120_000);
+    expect(retryAfterMs("Fri, 18 Dec 2026 17:05:00 GMT", now)).toBe(300_000);
+    expect(retryAfterMs("", now)).toBeNull();
+  });
+});
+
+describe("politeDelay", () => {
+  const base = { intervalMs: 60_000, now: 0 };
+  it("uses the interval when the API allows it", () => {
+    expect(
+      politeDelay({ ...base, responses: [{ status: 200, cacheControl: "max-age=30" }] }),
+    ).toEqual({ delayMs: 60_000, rateLimited: false });
+  });
+
+  it("waits for a longer max-age or Retry-After", () => {
+    expect(
+      politeDelay({ ...base, responses: [{ status: 200, cacheControl: "max-age=90" }] })
+        .delayMs,
+    ).toBe(90_000);
+    expect(
+      politeDelay({ ...base, responses: [{ cacheControl: "public, max-age=7200" }] })
+        .delayMs,
+    ).toBe(300_000);
+    expect(
+      politeDelay({ ...base, responses: [{ status: 503, retryAfter: "75" }] }).delayMs,
+    ).toBe(75_000);
+  });
+
+  it("pauses at least 2 min on 429", () => {
+    expect(politeDelay({ ...base, responses: [{ status: 429 }] })).toEqual({
+      delayMs: 120_000,
+      rateLimited: true,
+    });
+    expect(
+      politeDelay({ ...base, responses: [{ status: 429, retryAfter: "600" }] }).delayMs,
+    ).toBe(600_000);
+  });
+});
+
+describe("sleepGap", () => {
+  it("flags a wake-up much later than planned", () => {
+    expect(sleepGap({ plannedMs: 60_000, actualMs: 75_000 })).toBeNull();
+    expect(sleepGap({ plannedMs: 60_000, actualMs: 900_000 })).toBe(840_000);
+  });
+});
+
+describe("formatBytes", () => {
+  it("formats sizes", () => {
+    expect(formatBytes(980)).toBe("980 B");
+    expect(formatBytes(412 * 1024)).toBe("412 KB");
+    expect(formatBytes(1.4 * 1024 * 1024)).toBe("1.4 MB");
+  });
+});
+
 describe("nextStep", () => {
   const MIN = 60_000;
   const base = {
     now: 0,
     startedAt: 0,
     endedAt: null,
-    playedCycles: 0,
-    intervalMs: MIN,
-    postEndIntervalMs: 5 * MIN,
-    afterEndMs: 60 * MIN,
+    overAtStart: false,
+    delayMs: MIN,
+    afterEndMs: 15 * MIN,
     maxRunMs: 240 * MIN,
   };
 
-  it("polls at the interval before the end", () => {
+  it("polls at the given delay before the end", () => {
     expect(nextStep({ ...base, now: 90 * MIN })).toEqual({ stop: false, delayMs: MIN });
   });
 
@@ -99,26 +202,23 @@ describe("nextStep", () => {
     expect(nextStep({ ...base, now: 240 * MIN }).stop).toBe(true);
   });
 
-  it("after the end waits 5 min until played, then one more cycle", () => {
-    const ended = { ...base, endedAt: 100 * MIN, now: 100 * MIN };
-    expect(nextStep(ended)).toEqual({ stop: false, delayMs: 5 * MIN });
-    expect(nextStep({ ...ended, playedCycles: 1 })).toEqual({
-      stop: false,
-      delayMs: 5 * MIN,
-    });
-    expect(nextStep({ ...ended, playedCycles: 2 }).stop).toBe(true);
-  });
-
-  it("gives up 60 min after the end, never waiting past it", () => {
+  it("keeps polling 15 min after the end, never waiting past it", () => {
     const ended = { ...base, endedAt: 100 * MIN };
-    expect(nextStep({ ...ended, now: 158 * MIN })).toEqual({
+    expect(nextStep({ ...ended, now: 100 * MIN })).toEqual({ stop: false, delayMs: MIN });
+    expect(nextStep({ ...ended, now: 114.5 * MIN })).toEqual({
       stop: false,
-      delayMs: 2 * MIN,
+      delayMs: 0.5 * MIN,
     });
-    expect(nextStep({ ...ended, now: 160 * MIN }).stop).toBe(true);
+    expect(nextStep({ ...ended, now: 115 * MIN })).toEqual({
+      stop: true,
+      reason: "time after end reached",
+    });
   });
 
-  it("--after-end 0 stops right after the end (test runs)", () => {
-    expect(nextStep({ ...base, afterEndMs: 0, endedAt: 5, now: 5 }).stop).toBe(true);
+  it("stops at once when the game was already over", () => {
+    expect(nextStep({ ...base, overAtStart: true, endedAt: 0 })).toEqual({
+      stop: true,
+      reason: "game already over",
+    });
   });
 });
