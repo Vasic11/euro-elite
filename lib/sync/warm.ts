@@ -141,3 +141,18 @@ export function warmLogLine(result: {
 export function isWarmingEnabled(value: string | undefined): boolean {
   return value?.trim().toLowerCase() !== "off";
 }
+
+/** What a finished warming stores in `sync_runs` (pages not warmed = failed + skipped). */
+export function warmColumns(result: {
+  warmed: WarmPath[];
+  failed: number;
+  skipped: number;
+  ms: number;
+}): { warmed: number; warmFailed: number; warmUnits: number; warmMs: number } {
+  return {
+    warmed: result.warmed.length,
+    warmFailed: result.failed + result.skipped,
+    warmUnits: estimateUnits(result.warmed).units,
+    warmMs: Math.round(result.ms),
+  };
+}

@@ -19,10 +19,16 @@ function age(date) {
     : `${minutes} min ago`;
 }
 
+/** "48/0 ≈1080u 14.2s" from the warm_* columns, "-" when the run warmed nothing. */
+function warmLabel(r) {
+  if (r.warmed === null) return "-";
+  return `${r.warmed}/${r.warm_failed} ≈${r.warm_units}u ${(r.warm_ms / 1000).toFixed(1)}s`;
+}
+
 try {
   const rows = await neon(url)`
     select id, started_at, finished_at, status, games_synced, box_scores_failed,
-      rows_changed, cache_invalidated, error
+      rows_changed, cache_invalidated, error, warmed, warm_failed, warm_units, warm_ms
     from sync_runs order by id desc limit 5`;
 
   if (rows.length === 0) {
@@ -43,6 +49,8 @@ try {
         // Rows inserted or really changed; cache = whether pages were marked stale.
         changed: r.rows_changed,
         cache: r.cache_invalidated ? "invalidated" : "kept",
+        // Pages warmed/not warmed, estimated cache units, seconds; "-" = no warming.
+        warm: warmLabel(r),
         error: r.error ?? "",
       })),
     );

@@ -191,6 +191,7 @@ lib/sync/                     sync API -> baza
   upsert.ts                   upsert koji menja samo izmenjene redove + pravilo za keš (testovi)
 lib/images/cdnLoader.ts       next/image loader: CDN (imgproxy) menja veličinu, ne Vercel (testovi)
 app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel Schedules (i ručni workflow)
+app/api/cron/sync-evening/    isto, lagani sync na 15 min uveče (samo kad ima utakmica)
 scripts/last-sync.mjs         npm run db:last-sync
 scripts/backfill-history.mjs  npm run db:backfill-history (čist deo: history-rows.mjs, testovi)
 scripts/screenshots.mjs       npm run shots (čist deo: shots-pages.mjs sa listom stranica, testovi)
@@ -246,9 +247,20 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
   protiv, faulovi napravljeni i dobijeni, +/-, PIR, sekunde). Čuvamo brojeve, a
   procente i proseke računamo (proseci samo iz utakmica sa `seconds > 0`).
 - **Kad:** Vercel Schedules (`vercel.json`, beta): uveče svakog sata 18:05–23:05
-  UTC i jednom u 04:00 UTC, `GET` sa `Authorization: Bearer $CRON_SECRET`. Na Hobby
-  planu svako pokretanje kreće u prozoru od 15 min posle zadatog vremena. Ručno:
-  dugme "Run workflow" u `.github/workflows/sync.yml` (secret `CRON_SECRET`).
+  UTC i jednom u 04:00 UTC pun sync (`/api/cron/sync`), plus na 15 min
+  18:00–23:00 UTC lagani večernji (`/api/cron/sync-evening`), `GET` sa
+  `Authorization: Bearer $CRON_SECRET`. Na Hobby planu svako pokretanje kreće u
+  prozoru od 15 min posle zadatog vremena. Ručno: dugme "Run workflow" u
+  `.github/workflows/sync.yml` (secret `CRON_SECRET`).
+- **Večernji sync:** prvo samo raspored sa API-ja; ako nijedna utakmica nije
+  počela u poslednjih 6 h (ili počela u poslednjih 48 h a još nije `played`,
+  `lib/sync/evening.ts`), staje bez ijednog upita u bazu (`skipped: "no-games"`).
+  Inače: raspored + box score-ovi iz poslednjih 6 h, bez klubova i rostera.
+  Rezultat je na sajtu obično 15–25 min posle kraja utakmice.
+- **Jedan sync u isto vreme:** delimični jedinstveni indeks
+  `sync_runs_one_running` dozvoljava jedan red `running`; drugi sync dobije
+  `skipped: "overlap"`. `running` red stariji od 5 min (pokretanje koje je palo)
+  se označi kao `failed` (`stale`).
 - **Health:** `/api/health` vraća 503 i kad poslednji `ok` sync nije mlađi od 36 h.
   Iz terminala: `npm run db:last-sync`.
 - **Analitika:** Vercel Web Analytics (`<Analytics />` u `app/layout.tsx`), samo
@@ -278,7 +290,9 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
   (jedinice od 8 KB: globalna 20, MVP 28, utakmica 22, klub 20, igrač 23);
   prava cena je na Vercel → Usage. JSON odgovor rute ima `touched` (promenjene
   utakmice i igrači) i `warm`: `scheduled`, `off` ili `skipped` (nema promena,
-  nije production).
+  nije production). Rezultat zagrevanja se upisuje i u `sync_runs` (`warmed`,
+  `warm_failed`, `warm_units`, `warm_ms`; NULL = nije bilo zagrevanja), jer
+  Hobby čuva runtime logove samo 1 h; `npm run db:last-sync` ga prikazuje.
   **Isključivanje:** env promenljiva `WARM_PAGES=off` (Vercel → Settings →
   Environment Variables, Production). Vercel je primenjuje tek na novom
   deploymentu: posle izmene Deployments → poslednji production → **Redeploy**
