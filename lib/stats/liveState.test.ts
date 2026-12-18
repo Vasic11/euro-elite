@@ -192,6 +192,19 @@ describe("liveState, hand-made headers (overtime and Q3 break: assumptions)", ()
     ).toMatchObject({ phase: "live", period: 5, clock: "03:12", score: [80, 79] });
   });
 
+  it("final after overtime: Q4 comes from the cumulative field, without OT points", () => {
+    // Cumulative Q4 of the base header is 72:77; the final score adds two overtimes.
+    const regulation = [
+      [20, 25],
+      [18, 20],
+      [13, 21],
+      [21, 11],
+    ];
+    const after = { ScoreA: 95, ScoreB: 92, GameTime: "50:00" };
+    expect(liveState(fake({ ...after, Live: false })).quarters).toEqual(regulation);
+    expect(liveState(fake(after)).quarters).toEqual(regulation);
+  });
+
   it("tied at 45:00 → break before a second overtime", () => {
     expect(liveState(fake({ ScoreA: 85, ScoreB: 85, GameTime: "45:00" }))).toMatchObject({
       phase: "break",

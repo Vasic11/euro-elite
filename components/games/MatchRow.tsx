@@ -6,6 +6,7 @@ import type { ScheduledGame } from "@/lib/stats/aggregate";
 import { syncedScore } from "@/lib/stats/live";
 
 import { ClubCrest } from "./ClubCrest";
+import { LiveRowScore } from "./LiveRowScore";
 import { LiveTime } from "./LiveTime";
 
 /**
@@ -16,8 +17,9 @@ import { LiveTime } from "./LiveTime";
  *
  * `showDate` puts the day above the time, for lists without day headers (the
  * home page round card, one club's season). While a game is live by the
- * browser's clock (`LiveTime`) the time becomes a red "LIVE", with the score
- * once a sync has stored one. `ranks` adds each club's place in
+ * live data (`LiveTime`, `LiveRowScore`: one shared poll of /api/live) the
+ * time becomes the period and clock and the scores follow the game; live by
+ * the browser's clock only, a red "LIVE" with the score a sync stored, if any. `ranks` adds each club's place in
  * the table after its name ("Paris (8)").
  */
 export function MatchRow({
@@ -56,21 +58,43 @@ export function MatchRow({
               "FT"
             )
           ) : (
-            <LiveTime date={game.date}>{formatTime(game.date)}</LiveTime>
+            <LiveTime gameCode={game.gameCode} date={game.date}>
+              {formatTime(game.date)}
+            </LiveTime>
           )}
         </span>
       </span>
       <span className="min-w-0">
         <Side
           team={game.home}
-          score={played ? homeScore : (running?.[0] ?? null)}
+          score={played ? homeScore : null}
+          live={
+            played
+              ? null
+              : {
+                  gameCode: game.gameCode,
+                  date: game.date,
+                  side: 0,
+                  fallback: running?.[0] ?? null,
+                }
+          }
           result={played ? (homeScore > awayScore ? "won" : "lost") : null}
           highlight={game.home.code === highlight}
           rank={ranks?.get(game.home.code)}
         />
         <Side
           team={game.away}
-          score={played ? awayScore : (running?.[1] ?? null)}
+          score={played ? awayScore : null}
+          live={
+            played
+              ? null
+              : {
+                  gameCode: game.gameCode,
+                  date: game.date,
+                  side: 1,
+                  fallback: running?.[1] ?? null,
+                }
+          }
           result={played ? (awayScore > homeScore ? "won" : "lost") : null}
           highlight={game.away.code === highlight}
           rank={ranks?.get(game.away.code)}
@@ -83,12 +107,15 @@ export function MatchRow({
 function Side({
   team,
   score,
+  live,
   result,
   highlight,
   rank,
 }: {
   team: TeamSummary;
   score: number | null;
+  /** A game not yet played: the score follows /api/live. */
+  live: { gameCode: number; date: string; side: 0 | 1; fallback: number | null } | null;
   result: "won" | "lost" | null;
   highlight: boolean;
   rank?: number;
@@ -113,12 +140,19 @@ function Side({
           </span>
         )}
       </span>
-      {score != null && (
-        <span
+      {live ? (
+        <LiveRowScore
+          {...live}
           className={`shrink-0 font-display text-lg leading-tight tabular-nums ${weight}`}
-        >
-          {score}
-        </span>
+        />
+      ) : (
+        score != null && (
+          <span
+            className={`shrink-0 font-display text-lg leading-tight tabular-nums ${weight}`}
+          >
+            {score}
+          </span>
+        )
       )}
     </span>
   );

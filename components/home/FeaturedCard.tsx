@@ -11,6 +11,7 @@ import {
   meetingsLine,
   tipOff,
 } from "@/lib/stats/homeView";
+import { type LiveScore, liveLabel } from "@/lib/stats/liveView";
 import { roundLabel } from "@/lib/stats/rounds";
 
 /** The best player of a finished featured game, trimmed for the browser. */
@@ -41,14 +42,24 @@ const SURFACE: Record<Featured["kind"], string> = {
 export function FeaturedCard({
   featured,
   now,
+  live = null,
   star,
 }: {
   featured: Featured;
   now: number;
+  /** Only for `live`: score, period and clock from /api/live. */
+  live?: (LiveScore & { score: [number, number] }) | null;
   /** Only for `final`. */
   star: FeaturedStar | null;
 }) {
-  const { kind, game } = featured;
+  const { kind } = featured;
+  // A live score replaces the one the last sync stored.
+  const game = live
+    ? { ...featured.game, homeScore: live.score[0], awayScore: live.score[1] }
+    : featured.game;
+  const status = live ? liveLabel(live) : null;
+  // Live data says the game is over: no red "LIVE", the calm final surface.
+  const finished = status != null && !status.running;
   const { day, time } = tipOff(game.date);
   const round = roundLabel(game.round, game.phase);
   const hasScore = game.played || game.homeScore + game.awayScore > 0;
@@ -60,7 +71,7 @@ export function FeaturedCard({
 
   return (
     <article
-      className={`relative grid grid-rows-[1.5rem_auto_4rem] gap-4 overflow-hidden rounded-xl p-4 ring-1 transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none sm:p-5 ${SURFACE[kind]} ${
+      className={`relative grid grid-rows-[1.5rem_auto_4rem] gap-4 overflow-hidden rounded-xl p-4 ring-1 transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none sm:p-5 ${SURFACE[finished ? "final" : kind]} ${
         // Upcoming / final: the 1 px edge turns orange on hover (Tailwind's
         // `hover:` only applies where the device can hover) and when the
         // card's link has keyboard focus. Live keeps its red edge.
@@ -82,7 +93,11 @@ export function FeaturedCard({
       {/* Top line: what this card is, and the state on the right */}
       <div className="flex min-w-0 items-center justify-between gap-3 text-sm">
         <p className="flex min-w-0 items-center gap-2">
-          {kind === "live" ? (
+          {finished ? (
+            <span className="shrink-0 font-display font-bold text-ink-muted uppercase">
+              Just finished
+            </span>
+          ) : kind === "live" ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-loss px-1.5 py-0.5 font-display text-xs leading-none font-bold tracking-wide text-white">
               <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" />
               LIVE
@@ -105,7 +120,11 @@ export function FeaturedCard({
         </p>
         <span className="shrink-0 font-semibold text-ink-muted tabular-nums">
           {kind === "upcoming" && countdownLabel(game.date, now)}
-          {kind === "live" && "In progress"}
+          {kind === "live" && (
+            <span className={status?.running ? "text-loss" : "text-accent-ink"}>
+              {status?.long ?? "In progress"}
+            </span>
+          )}
           {kind === "final" && (game.overtime ? "Final · OT" : "Final")}
         </span>
       </div>
@@ -187,7 +206,11 @@ export function FeaturedCard({
         {kind === "live" && (
           <>
             <p className="truncate text-ink-muted">
-              {hasScore ? "Score from the last update" : "Score after the next update"}
+              {live
+                ? "Live score · updates every 30 s"
+                : hasScore
+                  ? "Score from the last update"
+                  : "Score after the next update"}
             </p>
             {featured.kind === "live" && featured.moreLive > 0 ? (
               <Link

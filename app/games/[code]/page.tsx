@@ -67,10 +67,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Statistics, H2H), a scheduled one Preview and H2H; the active tab is in the
  * URL hash (#box, #stats, #h2h). Everything comes from three cache entries:
  * the game (game-v4), the season and the pair's history. While an unplayed
- * game is live by the browser's clock (same rule as home and game rows,
- * `lib/stats/live.ts`), the header and the sticky bar show "LIVE" (or the
- * synced score) and `LiveNote` explains there is no live data; the tabs stay
- * Preview/H2H until the sync marks it played.
+ * game is live, the header and the sticky bar show score, period and clock
+ * from /api/live (polled in the browser only, the page stays static); live by
+ * the browser's clock without live data, "LIVE" (or the synced score) and
+ * `LiveNote`. The tabs stay Preview/H2H until the sync marks it played.
  */
 export default async function GamePage({ params }: Props) {
   const { code } = await params;
@@ -125,13 +125,14 @@ export default async function GamePage({ params }: Props) {
           final
             ? undefined
             : {
+                gameCode: game.gameCode,
                 date: game.date,
                 homeScore: game.home.score,
                 awayScore: game.away.score,
               }
         }
       />
-      {!final && <LiveNote date={game.date} />}
+      {!final && <LiveNote gameCode={game.gameCode} date={game.date} />}
 
       {final ? (
         <FinalGameCenter

@@ -43,6 +43,14 @@ ima horizontalni prelaz, grešku u konzoli, pokvarenu sliku ili pogrešan HTTP s
 je u `scripts/shots-pages.mjs`; animacije su isključene (`reducedMotion`), pa gestove i dalje
 proveravamo na pravom telefonu.
 
+Rezultat uživo bez prave utakmice: dev server sa snimljenim fixture-ima (`lib/live/devFixtures.ts`,
+nikad u production build-u; vrednost je `LIVE_FIXTURES_SHOTS` iz tog fajla), pa stranice
+`games-round-18`, `game-175`, `game-177`, `game-179`:
+
+```bash
+LIVE_FIXTURES="175=176/03-q2-box-ahead,176=176/02-tipoff-no-clock,177=176/04-halftime,178=176/05-q4-start-clock-0000,179=176/06-after-buzzer,180=176/08-final" NEXT_PUBLIC_LIVE_FIXTURES=1 npm run dev
+```
+
 ### Dve baze: dev i prod
 
 Postoje dva odvojena Neon projekta, svaki sa svojim env fajlom (oba su u
@@ -125,8 +133,9 @@ components/
                               kao box score, po mesecima), GameLogTable, GameLogGroups (i Last 5 u Overview-u)
   players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
                               Splits)
-  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime: "LIVE" po
-                              satu browsera), MatchList (kartica, po danima),
+  games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime +
+                              LiveRowScore: četvrtina, sat i rezultat iz /api/live, "LIVE" po satu browsera
+                              dok podataka nema), useLiveScore (jedan deljeni poll /api/live po stranici), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
                               GameHeader (+ Periods, RelativeDay),
@@ -192,6 +201,7 @@ lib/sync/                     sync API -> baza
 lib/images/cdnLoader.ts       next/image loader: CDN (imgproxy) menja veličinu, ne Vercel (testovi)
 app/api/cron/sync/route.ts    GET, zaštićen sa CRON_SECRET; poziva ga Vercel Schedules (i ručni workflow)
 app/api/cron/sync-evening/    isto, lagani sync na 15 min uveče (samo kad ima utakmica)
+app/api/live/route.ts         GET bez parametara: rezultat, četvrtina i sat svih utakmica uživo (lib/live/)
 scripts/last-sync.mjs         npm run db:last-sync
 scripts/backfill-history.mjs  npm run db:backfill-history (čist deo: history-rows.mjs, testovi)
 scripts/screenshots.mjs       npm run shots (čist deo: shots-pages.mjs sa listom stranica, testovi)
@@ -213,6 +223,8 @@ drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git
 ## Izvor podataka
 
 Zvanični EuroLeague API (`api-live.euroleague.net`). Sajt ga ne čita direktno: sync ga prepisuje u bazu, a stranice čitaju bazu (vidi „Baza i sync“).
+
+Izuzetak je rezultat uživo: `/api/live` čita `live.euroleague.net/api/Header` za utakmice koje su po bazi uživo (`isLiveAt`), bez Next keša (`no-store`, memo u memoriji 15 s, posle 429 pauza ≥ 2 min). Odgovor kešira Vercel CDN (`s-maxage=30`; nema utakmica → 300; greška → 120, poslednji dobar rezultat), pa broj posetilaca ne menja broj poziva API-ja. Browser (`useLiveScore`) pita samo dok je utakmica uživo po njegovom satu i tab vidljiv: 30 s ± 3 s, 2 min kad su sve završene, stop kad su sve `final`. Stranice ostaju statične; rezultat iz baze stiže sa sync-om posle utakmice.
 
 | Endpoint                                                      | Sadržaj                                        |
 | ------------------------------------------------------------- | ---------------------------------------------- |

@@ -1,17 +1,20 @@
-import type { GameDetail } from "@/lib/data/types";
+import type { GameSide } from "@/lib/data/types";
 import { periodHeaders } from "@/lib/stats/gameView";
 
 /**
  * Points by quarter (and overtime), then the total, under the score in the
  * game header. The side that won a period is bold, so the flow of the game
  * shows at a glance. Narrow fixed columns and club codes on a phone, so it
- * fits 320 px even with two overtimes.
+ * fits 320 px even with two overtimes. No hooks: the game header draws it
+ * for a played game, `LivePeriods` for one in progress.
  */
-export function Periods({ game }: { game: GameDetail }) {
-  const periods = Math.max(game.home.partials.length, game.away.partials.length);
+type PeriodsSide = Pick<GameSide, "team" | "partials" | "score">;
+
+export function Periods({ home, away }: { home: PeriodsSide; away: PeriodsSide }) {
+  const periods = Math.max(home.partials.length, away.partials.length);
   if (periods === 0) return null;
   const labels = periodHeaders(periods);
-  const sides = [game.home, game.away];
+  const sides = [home, away];
 
   return (
     <table className="mx-auto w-full max-w-md table-fixed border-separate border-spacing-0 text-sm tabular-nums sm:text-base">
