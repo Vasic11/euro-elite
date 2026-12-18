@@ -62,13 +62,30 @@ It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
   - `Quarter` is `"1"`..`"4"` (string), "" in breaks and after the end.
   - Start of a quarter: `Quarter` set, clock "" for ~1 min.
   - `Live` stays true at half-time.
-  - Quarter break, half-time and the end look the same in Header (`Live`
-    true, `Quarter` "", `"00:00"`): use PBP (`ActualQuarter`, `"EP"`,
-    `"EG"`) or v2 to tell them apart.
+  - Quarter break, half-time and the end look alike in Header (`Live`
+    true, `Quarter` "", `"00:00"`), but `GameTime` (whole minutes played)
+    tells them apart: 10:00 / 30:00 break, 20:00 half-time, 40:00 the end
+    (tied → overtime; OT breaks 45:00, 50:00… assumed, never recorded).
+    Rules in `liveState` (`lib/stats/liveState.ts`).
   - `"EG"` arrives ~5 min after the buzzer; v2 `played` true and `Live`
     false ~10 min after it.
   - The clock can stand still for minutes (timeout, review), and the score
     can jump several baskets between two responses (`max-age=60`).
+- Recorded game 176 (`fixtures/live/176/`, table in its README):
+  - Header's end (40:00, `Quarter` "") came 2 min before `EG`/`played` and
+    4 min before `Live` false.
+  - A period can start with the clock `null` (tip-off) or `"00:00"`.
+  - Header and Boxscore are cached apart (score differs in ~13 % of
+    responses), and Header's cumulative `ScoreQuarterN` can differ from its
+    own `ScoreA/B`: the current quarter is the score minus the previous one.
+  - v3 `/stats` is empty during the game, full once `played`.
+  - Live Boxscore leaves technical/flagrant fouls out of `FoulsCommited`
+    (PIR one higher each): after the game the v3 box score in the DB wins.
+  - PlayByPlay now answers `no-store`; Header/Boxscore `max-age=60` with
+    `Age` cycling 0–30 s.
+- Zod: `liveHeaderSchema`, `liveBoxscoreSchema`, `parseLiveBody` (empty body
+  → null) in `schemas.ts`; fetch only via `euroleagueLiveFetch` in
+  `client.ts` (`no-store`, not called by the app yet).
 - v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
   date, not the result).
 

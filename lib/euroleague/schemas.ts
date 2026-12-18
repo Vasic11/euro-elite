@@ -191,6 +191,117 @@ export const syncBoxScoreResponseSchema = z.object({
   road: syncBoxScoreSideSchema,
 });
 
+/*
+ * Live endpoints on `https://live.euroleague.net/api/<Name>` (not on api-live).
+ * Shapes checked against the recordings in fixtures/live/144 and fixtures/live/176.
+ * Before tip-off they answer 200 with an empty body: use `parseLiveBody`, never
+ * `JSON.parse` directly. Team and player codes come space-padded ("IST       ").
+ */
+
+/** A number the API sends as a string ("37") in Header. */
+const numericString = z
+  .string()
+  .regex(/^\s*\d+\s*$/)
+  .transform(Number);
+
+/** `live.euroleague.net/api/Header`: score, period and clock. Team A is the home team. */
+export const liveHeaderSchema = z.object({
+  Live: z.boolean(),
+  /** "1".."4" while a quarter is on (overtime probably "5"…, never recorded), "" in breaks. */
+  Quarter: z.string(),
+  /** "mm:ss" left in the period; null before tip-off, "" at the start of a period. */
+  RemainingPartialTime: z.string().nullable(),
+  /** Game time played, "mm:00" (whole minutes): exactly 10:00, 20:00… in breaks. */
+  GameTime: z.string(),
+  CodeTeamA: z.string(),
+  CodeTeamB: z.string(),
+  ScoreA: numericString,
+  ScoreB: numericString,
+  /** Cumulative: ScoreQuarter2A is the home score after Q2; quarters not started are 0. */
+  ScoreQuarter1A: z.number(),
+  ScoreQuarter2A: z.number(),
+  ScoreQuarter3A: z.number(),
+  ScoreQuarter4A: z.number(),
+  ScoreQuarter1B: z.number(),
+  ScoreQuarter2B: z.number(),
+  ScoreQuarter3B: z.number(),
+  ScoreQuarter4B: z.number(),
+});
+
+const livePlayerStatsSchema = z.object({
+  /** "P013431   ": trim and drop the "P" for our person code. */
+  Player_ID: z.string(),
+  IsStarter: z.number(),
+  /** 1 while the player is on the court. */
+  IsPlaying: z.number(),
+  Team: z.string(),
+  Dorsal: z.string(),
+  /** "SURNAME, NAME" */
+  Player: z.string(),
+  /** "mm:ss", or "DNP" for a player who did not play. */
+  Minutes: z.string().nullable(),
+  Points: z.number(),
+  FieldGoalsMade2: z.number(),
+  FieldGoalsAttempted2: z.number(),
+  FieldGoalsMade3: z.number(),
+  FieldGoalsAttempted3: z.number(),
+  FreeThrowsMade: z.number(),
+  FreeThrowsAttempted: z.number(),
+  OffensiveRebounds: z.number(),
+  DefensiveRebounds: z.number(),
+  TotalRebounds: z.number(),
+  Assistances: z.number(),
+  Steals: z.number(),
+  Turnovers: z.number(),
+  BlocksFavour: z.number(),
+  BlocksAgainst: z.number(),
+  /** API spelling. Technical and flagrant fouls are NOT counted here (v3 counts them). */
+  FoulsCommited: z.number(),
+  FoulsReceived: z.number(),
+  /** PIR; one point higher than v3 for each technical/flagrant foul. */
+  Valuation: z.number(),
+  Plusminus: z.number(),
+});
+
+/** `live.euroleague.net/api/Boxscore`: the box score while the game is on. */
+export const liveBoxscoreSchema = z.object({
+  Live: z.boolean(),
+  /** Points scored in each quarter (not cumulative), home first. */
+  ByQuarter: z.array(
+    z.object({
+      Team: z.string(),
+      Quarter1: z.number(),
+      Quarter2: z.number(),
+      Quarter3: z.number(),
+      Quarter4: z.number(),
+    }),
+  ),
+  /** Home team first, then away. */
+  Stats: z.array(
+    z.object({
+      Team: z.string(),
+      PlayersStats: z.array(livePlayerStatsSchema),
+      totr: z.object({ Points: z.number() }),
+    }),
+  ),
+});
+
+export type LiveHeaderDto = z.infer<typeof liveHeaderSchema>;
+export type LiveBoxscoreDto = z.infer<typeof liveBoxscoreSchema>;
+export type LivePlayerStatsDto = z.infer<typeof livePlayerStatsSchema>;
+
+/**
+ * Parses a live endpoint's body: null for the empty body sent before tip-off,
+ * otherwise the schema's result (throws on JSON that does not match).
+ */
+export function parseLiveBody<TSchema extends z.ZodType>(
+  text: string,
+  schema: TSchema,
+): z.infer<TSchema> | null {
+  if (!text.trim()) return null;
+  return schema.parse(JSON.parse(text));
+}
+
 export type SyncScheduleGameDto = z.infer<typeof syncScheduleGameSchema>;
 export type SyncPersonEntryDto = z.infer<typeof syncPersonEntrySchema>;
 export type SyncBoxScoreDto = z.infer<typeof syncBoxScoreResponseSchema>;
