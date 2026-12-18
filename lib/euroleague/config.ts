@@ -7,6 +7,9 @@
  */
 export const EUROLEAGUE_API_BASE = "https://api-live.euroleague.net";
 
+/** Live endpoints (Header, Boxscore…): another host, not on api-live. */
+export const EUROLEAGUE_LIVE_API_BASE = "https://live.euroleague.net/api";
+
 export const COMPETITION_CODE = "E";
 
 export const SEASON_CODE = process.env.EUROLEAGUE_SEASON ?? "E2026";
