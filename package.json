@@ -21,7 +21,7 @@
     "db:last-sync:prod": "node scripts/prod-db.mjs scripts/last-sync.mjs",
     "db:backfill-history": "node --env-file=.env.local scripts/backfill-history.mjs",
     "db:backfill-history:prod": "node scripts/prod-db.mjs scripts/backfill-history.mjs",
-    "live:record": "node scripts/record-live.mjs",
+    "record:live": "node scripts/record-live.mjs",
     "shots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

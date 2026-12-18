@@ -375,6 +375,17 @@ of each section.
   (an `INSERT … WHERE NOT EXISTS` is not atomic). The warming result is now
   stored on the run (`warmed`, `warm_failed`, `warm_units`, `warm_ms`)
   because Hobby keeps runtime logs for 1 h; `db:last-sync` shows it.
+- **Live recorder, second version (Dec 2026, `chore/live-recorder`).** Renamed
+  to `npm run record:live -- --game <code>`. It can now be started hours ahead:
+  it reads `utcDate` from game-v2 and waits until 10 min before tip-off
+  (`--lead`). It never polls faster than the live endpoints' `max-age` (60 s)
+  or a `Retry-After`, and a 429 pauses at least 2 min; game-v2's
+  `max-age=7200` is ignored (CDN value, `played` flips within minutes). Stop
+  rule simplified: 15 min after PBP `"EG"` or `played` (`--after-end`), at once
+  when the game was already over, 4 h at most. Timers do not run while the
+  computer sleeps, so a wait that ends > 30 s late is logged as a gap (and in
+  `index.jsonl`). `--only header,playbyplay` limits the endpoints for a cheap
+  test run.
 
 ## Known risks
 
