@@ -37,6 +37,7 @@ function stubApi(...answers: (Buffer | number)[]) {
 
 const live = (...codes: number[]): LiveGames => ({
   live: codes.map((gameCode) => ({ gameCode, date: "2026-12-18T17:30:00Z" })),
+  soon: [],
   startsSoon: false,
 });
 
@@ -62,7 +63,7 @@ afterEach(() => {
 
 describe("GET /api/live", () => {
   it("no live game: empty list, cached 5 min, no API call", async () => {
-    getLiveGames.mockResolvedValue({ live: [], startsSoon: false });
+    getLiveGames.mockResolvedValue({ live: [], soon: [], startsSoon: false });
     const calls = stubApi(fixture("03-q2-box-ahead"));
     const { res, body } = await call();
     expect(body).toEqual({ games: [] });
@@ -71,7 +72,7 @@ describe("GET /api/live", () => {
   });
 
   it("a game about to start: empty list cached only 30 s", async () => {
-    getLiveGames.mockResolvedValue({ live: [], startsSoon: true });
+    getLiveGames.mockResolvedValue({ live: [], soon: [999], startsSoon: true });
     stubApi(fixture("03-q2-box-ahead"));
     const { res } = await call();
     expect(res.headers.get("cache-control")).toContain("s-maxage=30,");
@@ -173,7 +174,7 @@ describe("GET /api/live", () => {
     expect(calls).toHaveLength(0);
 
     vi.stubEnv("NODE_ENV", "production");
-    getLiveGames.mockResolvedValue({ live: [], startsSoon: false });
+    getLiveGames.mockResolvedValue({ live: [], soon: [], startsSoon: false });
     const prod = await call();
     expect(prod.body).toEqual({ games: [] });
     expect(getLiveGames).toHaveBeenCalled();

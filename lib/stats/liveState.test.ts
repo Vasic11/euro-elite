@@ -9,7 +9,13 @@ import {
   parseLiveBody,
 } from "@/lib/euroleague/schemas";
 
-import { type LiveState, liveBoxPlayers, liveState, minutesToSeconds } from "./liveState";
+import {
+  type LiveState,
+  liveBoxPlayers,
+  liveState,
+  mergeLiveScore,
+  minutesToSeconds,
+} from "./liveState";
 
 // Raw recordings, byte for byte (see the README in each folder).
 const dir = (game: number) => new URL(`../../fixtures/live/${game}/`, import.meta.url);
@@ -79,6 +85,11 @@ const CASES: [game: number, moment: string, expected: Expected][] = [
     { phase: "ended", period: 4, clock: null, score: [72, 77] },
   ],
   [176, "08-final", { phase: "final", period: 4, clock: null, score: [72, 77] }],
+  [
+    176,
+    "09-q4-header-ahead",
+    { phase: "live", period: 4, clock: "08:44", score: [52, 69] },
+  ],
 ];
 
 describe("live fixtures", () => {
@@ -246,6 +257,44 @@ describe("minutesToSeconds", () => {
     expect(minutesToSeconds("200:00")).toBe(12000);
     expect(minutesToSeconds("DNP")).toBe(0);
     expect(minutesToSeconds(null)).toBe(0);
+  });
+});
+
+describe("mergeLiveScore: the higher of Header and box score, per team", () => {
+  const merged = (moment: string) =>
+    mergeLiveScore(liveState(header(176, moment)), boxscore(176, moment));
+
+  it("Header ahead (176/09: Header 52:69, box 52:66) keeps Header's score", () => {
+    expect(boxscore(176, "09-q4-header-ahead")!.Stats.map((t) => t.totr.Points)).toEqual([
+      52, 66,
+    ]);
+    const state = merged("09-q4-header-ahead");
+    expect(state).toEqual(liveState(header(176, "09-q4-header-ahead")));
+    expect(state).toMatchObject({ score: [52, 69], period: 4, clock: "08:44" });
+  });
+
+  it("box ahead (176/03: Header 23:31, box 26:31) raises the home score and its quarter", () => {
+    const state = merged("03-q2-box-ahead");
+    expect(state).toMatchObject({
+      phase: "live",
+      period: 2,
+      clock: "06:42",
+      score: [26, 31],
+    });
+    expect(state.quarters).toEqual([
+      [20, 25],
+      [6, 6],
+    ]);
+    const sum = state.quarters.reduce((a, [home]) => a + home, 0);
+    expect(sum).toBe(26);
+  });
+
+  it("equal totals or no box change nothing", () => {
+    const halftime = liveState(header(176, "04-halftime"));
+    expect(mergeLiveScore(halftime, boxscore(176, "04-halftime"))).toBe(halftime);
+    expect(mergeLiveScore(halftime, null)).toBe(halftime);
+    const pregame = liveState(null);
+    expect(mergeLiveScore(pregame, boxscore(176, "03-q2-box-ahead"))).toBe(pregame);
   });
 });
 

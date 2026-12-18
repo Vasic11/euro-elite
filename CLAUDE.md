@@ -204,6 +204,13 @@ frozen into the static page. No live data: "live" is derived (started, not
 played, < 3 h; `lib/stats/live.ts`), shown on the featured card, in every
 game row (`LiveTime`, `components/ui/useClock`) and on the game page (header
 `LiveCenter`, `StickyScoreBar`, `LiveNote`; all via `components/games/useLive`).
+Live: `/api/live` (Header of every game live by the DB) and, on the game page
+instead of it, `/api/live/game/[code]` (Header + Boxscore, 404 without any API
+call unless the DB sees that code live; `lib/live/scores.ts`, memo 15 s per
+endpoint and game, one 429 pause). The browser store `useLiveScore.ts` polls
+one of them: `useLiveBox` (from `LiveGameTabs`) focuses the game. Score per
+team = the higher of Header and box (`mergeLiveScore`). Dev: `LIVE_FIXTURES`
+(`lib/live/devFixtures.ts`) serves recorded fixtures to both routes.
 `/api/health` is dynamic: API checks + last `ok` sync < 36 h, returns 200/503.
 
 Head-to-head history: past seasons (E2000 → last season) are in

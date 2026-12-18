@@ -311,7 +311,9 @@ export type Featured =
  * b) else, when the current round is under way or starts within 24 h, its next
  *    game not yet started, best-placed pair first;
  * c) else the game of the last completed round (`gameOfRound`).
- * Null when there is nothing to show (empty schedule).
+ * Null when there is nothing to show (empty schedule). `finished` = games the
+ * live data already shows as ended or final: still live by the clock until
+ * the sync stores them, but no longer counted in "+N more live".
  */
 export function pickFeatured(
   {
@@ -324,9 +326,13 @@ export function pickFeatured(
     gameOfRound: FeaturedGame | null;
   },
   now: number,
+  finished: ReadonlySet<number> = new Set(),
 ): Featured | null {
   const live = candidates.filter((g) => isLiveAt(g, now)).toSorted(byInterest);
-  if (live.length > 0) return { kind: "live", game: live[0], moreLive: live.length - 1 };
+  if (live.length > 0) {
+    const moreLive = live.slice(1).filter((g) => !finished.has(g.gameCode)).length;
+    return { kind: "live", game: live[0], moreLive };
+  }
 
   const current = currentRound(rounds, now);
   const round = rounds.find((r) => r.round === current);

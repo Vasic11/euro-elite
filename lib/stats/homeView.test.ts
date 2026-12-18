@@ -222,6 +222,17 @@ describe("pickFeatured", () => {
     const f = pickFeatured(input, at("2026-12-16T18:30:00Z"));
     expect(f?.kind).toBe("live");
     expect(f?.kind === "live" && [f.game.home.team.code, f.moreLive]).toEqual(["A", 1]);
+
+    // The other game already ended by the live data: no longer "+1 more live".
+    const other = input.candidates.find((g) => g.home.team.code === "D")!;
+    const ended = pickFeatured(
+      input,
+      at("2026-12-16T18:30:00Z"),
+      new Set([other.gameCode]),
+    );
+    expect(ended?.kind === "live" && [ended.game.home.team.code, ended.moreLive]).toEqual(
+      ["A", 0],
+    );
   });
 
   it("stops calling a game live 3 h after tip-off if the sync never marked it played", () => {

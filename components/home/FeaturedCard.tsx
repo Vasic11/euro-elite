@@ -11,7 +11,7 @@ import {
   meetingsLine,
   tipOff,
 } from "@/lib/stats/homeView";
-import { type LiveScore, liveLabel } from "@/lib/stats/liveView";
+import { type LiveScore, featuredLiveLine, liveLabel } from "@/lib/stats/liveView";
 import { roundLabel } from "@/lib/stats/rounds";
 
 /** The best player of a finished featured game, trimmed for the browser. */
@@ -36,6 +36,9 @@ const SURFACE: Record<Featured["kind"], string> = {
  * fixed height (top line, the two clubs, a two-line footer), so swapping one
  * for another after hydration never moves the page. Upcoming and final carry
  * a 3 px orange line on top and a "why" chip (`featuredReason`); live is red.
+ * With live data the line under the score is the game's state ("Q4 · 03:06",
+ * "End Q1", "Halftime", "Final") and the top right stays empty, so the clock
+ * is shown once; "Tip-off 20:45" only while there is no live state yet.
  * The whole card links to
  * the game (stretched link); a link inside it sits above that layer.
  */
@@ -58,6 +61,7 @@ export function FeaturedCard({
     ? { ...featured.game, homeScore: live.score[0], awayScore: live.score[1] }
     : featured.game;
   const status = live ? liveLabel(live) : null;
+  const stateLine = live ? featuredLiveLine(live) : null;
   // Live data says the game is over: no red "LIVE", the calm final surface.
   const finished = status != null && !status.running;
   const { day, time } = tipOff(game.date);
@@ -120,11 +124,8 @@ export function FeaturedCard({
         </p>
         <span className="shrink-0 font-semibold text-ink-muted tabular-nums">
           {kind === "upcoming" && countdownLabel(game.date, now)}
-          {kind === "live" && (
-            <span className={status?.running ? "text-loss" : "text-accent-ink"}>
-              {status?.long ?? "In progress"}
-            </span>
-          )}
+          {/* With live data the state is under the score: no second clock here */}
+          {kind === "live" && !live && <span className="text-loss">In progress</span>}
           {kind === "final" && (game.overtime ? "Final · OT" : "Final")}
         </span>
       </div>
@@ -153,9 +154,20 @@ export function FeaturedCard({
                   <span className="text-ink-faint">vs</span>
                 )}
               </p>
-              <p className="mt-1.5 text-sm text-ink-muted">
-                {kind === "live" ? `Tip-off ${time}` : day}
-              </p>
+              {stateLine ? (
+                // Same 20 px line box as the text it replaces: nothing moves.
+                <p
+                  className={`mt-1.5 font-display text-base leading-5 font-bold whitespace-nowrap tabular-nums ${
+                    stateLine.running ? "text-loss" : "text-accent-ink"
+                  }`}
+                >
+                  {stateLine.text}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-sm text-ink-muted">
+                  {kind === "live" ? `Tip-off ${time}` : day}
+                </p>
+              )}
             </>
           )}
         </div>

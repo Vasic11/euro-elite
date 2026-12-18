@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BoxAvatar } from "@/components/games/BoxAvatar";
 import { ClubCrest } from "@/components/games/ClubCrest";
+import { OnCourtDot, OnCourtLegend } from "@/components/games/OnCourtDot";
 import { PlayerButton } from "@/components/games/PlayerPanel";
 import { StatTable } from "@/components/players/stats/StatTable";
 import { clubColor } from "@/lib/euroleague/clubColors";
@@ -23,6 +24,7 @@ export function BoxScore({
   box,
   profiles,
   headshots,
+  onCourt,
 }: {
   team: TeamSummary;
   box: TeamBox;
@@ -30,6 +32,8 @@ export function BoxScore({
   profiles: Set<string>;
   /** Current players' photos by code. */
   headshots: Map<string, string | null>;
+  /** Live box score: codes of the players on the court right now. */
+  onCourt?: Set<string>;
 }) {
   // Photo and name are one button: it opens the player's panel (his whole
   // line and a profile link).
@@ -46,6 +50,7 @@ export function BoxScore({
       <span className="group-hover/name:text-accent-ink group-hover/name:underline">
         {p.name}
       </span>
+      {onCourt?.has(p.personCode) && <OnCourtDot />}
     </PlayerButton>
   );
 
@@ -140,9 +145,12 @@ export function BoxScore({
           <span />
         )}
         {items.length > 0 && (
-          <p className="flex items-center gap-2 text-xs text-ink-muted">
-            <span aria-hidden className="h-3 w-1 rounded-full bg-accent" />
-            Starting five
+          <p className="flex items-center gap-4 text-xs text-ink-muted">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="h-3 w-1 rounded-full bg-accent" />
+              Starting five
+            </span>
+            {onCourt && onCourt.size > 0 && <OnCourtLegend />}
           </p>
         )}
       </div>

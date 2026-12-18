@@ -158,6 +158,32 @@ export function liveState(header: LiveHeaderDto | null): LiveState {
   return { phase: "unknown", period: null, clock: null, score, quarters: [] };
 }
 
+/**
+ * Header's state with the score raised to the box score's team totals where
+ * those are higher. Header and Boxscore are cached apart, so either can be a
+ * basket ahead (box ahead in 176/03, Header ahead in 176/09); a score never
+ * goes down, so the higher one per team is the newer one. Points the box adds
+ * go to the last quarter shown, so the quarters still add up to the score
+ * (after Q4 the overtime column is the score minus the quarters anyway).
+ * Period and clock always come from Header.
+ */
+export function mergeLiveScore(state: LiveState, box: LiveBoxscoreDto | null): LiveState {
+  if (!state.score || !box || box.Stats.length < 2) return state;
+  const totals = [box.Stats[0].totr.Points, box.Stats[1].totr.Points];
+  const extra = [
+    Math.max(0, totals[0] - state.score[0]),
+    Math.max(0, totals[1] - state.score[1]),
+  ];
+  if (extra[0] === 0 && extra[1] === 0) return state;
+  const score: [number, number] = [state.score[0] + extra[0], state.score[1] + extra[1]];
+  const last = state.quarters.length - 1;
+  const inRegulation = (state.period ?? 0) <= 4;
+  const quarters = state.quarters.map(([home, away], i): [number, number] =>
+    i === last && inRegulation ? [home + extra[0], away + extra[1]] : [home, away],
+  );
+  return { ...state, score, quarters };
+}
+
 /** One player's line from the live box score. */
 export type LiveBoxPlayer = {
   /** Our person code: "P013431   " → "013431". */
