@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
 
 import { LiveDot } from "./LiveDot";
+import { PeriodText } from "./PeriodText";
 import { useLive } from "./useLive";
 import { useLiveScore } from "./useLiveScore";
 
@@ -33,7 +34,7 @@ export function LiveTime({
     return (
       <>
         <span className="block font-display font-bold tracking-wide text-loss">
-          {first}
+          <PeriodText text={first} />
         </span>
         {rest.length > 0 && (
           <span className="block font-normal text-ink-muted">{rest.join(" ")}</span>

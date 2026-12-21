@@ -17,8 +17,14 @@ import {
 /** One game in the `/api/live` response. */
 export type LiveScore = LiveState & { gameCode: number };
 
-/** The `/api/live` response body. */
-export type LiveResponse = { games: LiveScore[] };
+/**
+ * The `/api/live` response body. `off`: live scores are switched off
+ * (`LIVE_SCORES=off`), the browser stops asking for this page view.
+ */
+export type LiveResponse = { games: LiveScore[]; off?: true };
+
+/** `/api/live/game/[code]` while live scores are switched off. */
+export type LiveOffResponse = { off: true };
 
 /** The live box score of one game: every player, home team first, DNP included. */
 export type LiveBox = { players: LiveBoxPlayer[] };
@@ -59,7 +65,9 @@ export function periodLabel(period: number): string {
 /**
  * Labels for a live game: `short` for narrow places (game row, sticky bar),
  * `long` for the game header and the featured card. `running` = the game is
- * on (shown in red with the live dot), false once it ended.
+ * on (shown in red with the live dot), false once it ended. Ended and final
+ * read the same ("Final"), so the page does not change words when the API
+ * confirms the end a few minutes after the buzzer.
  */
 export function liveLabel(s: Pick<LiveState, "phase" | "period" | "clock">): {
   short: string;
@@ -83,9 +91,7 @@ export function liveLabel(s: Pick<LiveState, "phase" | "period" | "clock">): {
     case "final": {
       const ot = s.period != null && s.period > 4 ? ` · ${periodLabel(s.period)}` : "";
       const short = ot ? periodLabel(s.period!) : "FT";
-      return s.phase === "final"
-        ? { short, long: `Final${ot}`, running: false }
-        : { short, long: `Full time${ot}`, running: false };
+      return { short, long: `Final${ot}`, running: false };
     }
     default:
       return { short: "LIVE", long: "In progress", running: true };
@@ -103,17 +109,45 @@ export function featuredLiveLine(s: Pick<LiveState, "phase" | "period" | "clock"
   running: boolean;
 } {
   const label = liveLabel(s);
-  switch (s.phase) {
-    case "break":
-      return { text: label.short, running: true };
-    case "ended":
-    case "final": {
-      const ot = s.period != null && s.period > 4 ? ` · ${periodLabel(s.period)}` : "";
-      return { text: `Final${ot}`, running: false };
-    }
-    default:
-      return { text: label.long, running: label.running };
-  }
+  return s.phase === "break"
+    ? { text: label.short, running: true }
+    : { text: label.long, running: label.running };
+}
+
+/**
+ * When the page asks the server again (`router.refresh()`) after a game it
+ * shows turned `final`, in ms after that moment: the database marks it played
+ * about 10 min after the buzzer, plus up to 15 min until the next evening
+ * sync, so a few spaced tries, then none.
+ */
+export const FINAL_REFRESH_AT_MS = [2, 6, 12, 20].map((min) => min * 60_000);
+
+/**
+ * Milliseconds until the next refresh, or null once every try is used.
+ * `finalSince` = when the page first saw the game final, `attempts` = tries so far.
+ */
+export function finalRefreshDelay(
+  finalSince: number,
+  attempts: number,
+  now: number,
+): number | null {
+  const at = FINAL_REFRESH_AT_MS[attempts];
+  return at == null ? null : Math.max(0, finalSince + at - now);
+}
+
+/**
+ * The games of `scores` worth a refresh: confirmed final (`ended` is only
+ * Header's buzzer; the database will not have the result yet) and still shown
+ * as unplayed on this page (`isShown`), sorted, so the list is a stable key.
+ */
+export function finalGameCodes(
+  scores: Iterable<LiveScore>,
+  isShown: (gameCode: number) => boolean,
+): number[] {
+  return [...scores]
+    .filter((s) => s.phase === "final" && isShown(s.gameCode))
+    .map((s) => s.gameCode)
+    .toSorted((a, b) => a - b);
 }
 
 /**

@@ -6,6 +6,7 @@ import { formatTime } from "@/lib/euroleague/format";
 import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
 
 import { LiveDot } from "./LiveDot";
+import { PeriodText } from "./PeriodText";
 import { useLive } from "./useLive";
 import { useLiveScore } from "./useLiveScore";
 
@@ -13,7 +14,7 @@ import { useLiveScore } from "./useLiveScore";
  * The middle of the game header for a game not yet played: the scheduled
  * view (`children`: time, day, "in N days") until the game is live. With live
  * data (`useLiveScore`) the score, the period and clock ("Q2 · 06:42",
- * "Halftime", "Full time") and a red "LIVE"; live by the browser's clock only
+ * "Halftime", "Final") and a red "LIVE"; live by the browser's clock only
  * (`useLive`), a red "LIVE" (or the score a sync stored) and "In progress ·
  * tip-off 18:00". Always three lines, so nothing below moves.
  */
@@ -50,7 +51,7 @@ export function LiveCenter({
             done ? "text-accent-ink" : "text-loss"
           }`}
         >
-          {label.long}
+          <PeriodText text={label.long} />
         </p>
         <p className="min-h-5 text-sm text-ink-muted">
           {done ? `Tip-off ${time}` : <LiveDot />}

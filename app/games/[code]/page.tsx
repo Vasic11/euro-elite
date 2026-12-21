@@ -126,7 +126,7 @@ export default async function GamePage({ params }: Props) {
           score: final ? game.away.score : null,
           won: final && game.away.score > game.home.score,
         }}
-        status={final ? finalLabel(periods).short : formatTime(game.date)}
+        status={final ? finalLabel(periods).sticky : formatTime(game.date)}
         pending={
           final
             ? undefined

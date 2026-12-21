@@ -20,6 +20,7 @@ describe("parseArgs", () => {
       themes: [],
       base: DEFAULT_BASE,
       dpr: null,
+      time: null,
       help: false,
     });
   });
@@ -44,6 +45,13 @@ describe("parseArgs", () => {
     expect(() => parseArgs(["--page"])).toThrow(/needs a value/);
     expect(() => parseArgs(["--page", "--width", "390"])).toThrow(/needs a value/);
     expect(() => parseArgs(["--dpr", "4"])).toThrow(/Unknown dpr/);
+  });
+
+  it("reads --time as ms, rejects a bad date", () => {
+    expect(parseArgs(["--time", "2026-12-10T20:30:00Z"]).time).toBe(
+      Date.parse("2026-12-10T20:30:00Z"),
+    );
+    expect(() => parseArgs(["--time", "tonight"])).toThrow(/Unknown time/);
   });
 
   it("reads --dpr", () => {

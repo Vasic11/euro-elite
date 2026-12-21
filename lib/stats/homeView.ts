@@ -307,13 +307,15 @@ export type Featured =
 
 /**
  * Which game the home page features at `now`:
- * a) a game in progress (best-placed pair; the others are counted as "+N more");
+ * a) a game in progress (best-placed pair still running, else the best-placed
+ *    one; the other running games are counted as "+N more");
  * b) else, when the current round is under way or starts within 24 h, its next
  *    game not yet started, best-placed pair first;
  * c) else the game of the last completed round (`gameOfRound`).
  * Null when there is nothing to show (empty schedule). `finished` = games the
  * live data already shows as ended or final: still live by the clock until
- * the sync stores them, but no longer counted in "+N more live".
+ * the sync stores them, but never featured over a running game and never
+ * counted in "+N more live".
  */
 export function pickFeatured(
   {
@@ -330,8 +332,11 @@ export function pickFeatured(
 ): Featured | null {
   const live = candidates.filter((g) => isLiveAt(g, now)).toSorted(byInterest);
   if (live.length > 0) {
-    const moreLive = live.slice(1).filter((g) => !finished.has(g.gameCode)).length;
-    return { kind: "live", game: live[0], moreLive };
+    // A game the live data shows as over gives way to one still running.
+    const running = live.filter((g) => !finished.has(g.gameCode));
+    const game = running[0] ?? live[0];
+    const moreLive = running.filter((g) => g !== game).length;
+    return { kind: "live", game, moreLive };
   }
 
   const current = currentRound(rounds, now);

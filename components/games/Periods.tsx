@@ -1,6 +1,8 @@
 import type { GameSide } from "@/lib/data/types";
 import { periodHeaders } from "@/lib/stats/gameView";
 
+import { PeriodText } from "./PeriodText";
+
 /**
  * Points by quarter (and overtime), then the total, under the score in the
  * game header. The side that won a period is bold, so the flow of the game
@@ -33,7 +35,7 @@ export function Periods({ home, away }: { home: PeriodsSide; away: PeriodsSide }
           </th>
           {labels.map((l) => (
             <th key={l} scope="col" className="px-1 py-1.5 text-right">
-              {l}
+              <PeriodText text={l} />
             </th>
           ))}
           <th scope="col" className="py-1.5 pl-1 text-right text-ink">

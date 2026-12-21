@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
   type LiveBox,
   type LiveGameResponse,
+  type LiveOffResponse,
   type LiveResponse,
   type LiveScore,
   POLL_ERROR_MS,
@@ -24,6 +25,9 @@ import {
  * `/api/live/game/<code>` instead, which also carries the live box score, so
  * that page still makes one request per cycle. A 404 there means the server
  * does not see the game live yet: no error, ask again in 60 s.
+ *
+ * An answer with `off` (LIVE_SCORES=off on the server) stops the store for
+ * this page view: no more requests, no live scores.
  */
 
 type Game = { gameCode: number; date: string; played: boolean };
@@ -46,6 +50,8 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 /** Earliest time of the next request. */
 let nextAt = 0;
 let fetching = false;
+/** The server said live scores are off: nothing more for this page view. */
+let off = false;
 
 const visible = () => document.visibilityState === "visible";
 
@@ -66,7 +72,7 @@ function plan(now: number): number | null {
 
 async function tick() {
   timer = null;
-  if (registered.size === 0 || !visible() || fetching) return;
+  if (off || registered.size === 0 || !visible() || fetching) return;
   const now = Date.now();
   if (plan(now) === null) return schedule(RECHECK_MS);
   if (now < nextAt) return schedule(nextAt - now);
@@ -78,9 +84,12 @@ async function tick() {
       const code = focus.gameCode;
       const res = await fetch(`/api/live/game/${code}`);
       if (res.ok) {
-        const body = (await res.json()) as LiveGameResponse;
-        scores = new Map([[code, body.game]]);
-        boxes = body.box ? new Map([[code, body.box]]) : new Map();
+        const body = (await res.json()) as LiveGameResponse | LiveOffResponse;
+        if ("off" in body) off = true;
+        else {
+          scores = new Map([[code, body.game]]);
+          boxes = body.box ? new Map([[code, body.box]]) : new Map();
+        }
         result = "ok";
       } else if (res.status === 404) {
         scores = new Map();
@@ -91,6 +100,7 @@ async function tick() {
       const res = await fetch("/api/live");
       if (res.ok) {
         const body = (await res.json()) as LiveResponse;
+        if (body.off) off = true;
         scores = new Map(body.games.map((g) => [g.gameCode, g]));
         result = "ok";
       }
@@ -100,6 +110,12 @@ async function tick() {
     // Offline or the server failed: keep the last scores, try again later.
   } finally {
     fetching = false;
+  }
+  if (off) {
+    scores = new Map();
+    boxes = new Map();
+    listeners.forEach((notify) => notify());
+    return;
   }
   const after = Date.now();
   nextAt =
@@ -143,6 +159,11 @@ function setFocus(gameCode: number): () => void {
   return () => {
     if (focus?.gameCode === gameCode && --focus.count === 0) focus = null;
   };
+}
+
+/** Whether a component on this page shows the game as not yet played. */
+export function isRegistered(gameCode: number): boolean {
+  return registered.has(gameCode);
 }
 
 function subscribe(notify: () => void) {
@@ -191,6 +212,15 @@ export function useLiveBox(game: Game | null): LiveBox | null {
     subscribe,
     () => (code == null ? null : (boxes.get(code) ?? null)),
     () => null,
+  );
+}
+
+/** Whether the server switched live scores off (false on the server and during hydration). */
+export function useLiveOff(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => off,
+    () => false,
   );
 }
 

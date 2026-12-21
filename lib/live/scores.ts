@@ -11,13 +11,14 @@ import { liveBoxscoreSchema, liveHeaderSchema } from "@/lib/euroleague/schemas";
 import { liveState } from "@/lib/stats/liveState";
 import {
   type LiveGameResponse,
+  type LiveOffResponse,
   type LiveResponse,
   type LiveScore,
   liveGameBody,
 } from "@/lib/stats/liveView";
 
 import { devFixtureGame, devFixtureScores } from "./devFixtures";
-import { getLiveGames } from "./liveGames";
+import { type LiveGames, getLiveGames } from "./liveGames";
 
 /*
  * Cache-Control of `/api/live` and `/api/live/game/[code]`. Vercel's CDN keeps
@@ -26,10 +27,31 @@ import { getLiveGames } from "./liveGames";
  * EuroLeague API sees only those calls. The API itself refreshes about every 30 s.
  */
 export const CACHE_LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
-/** No game live and none about to start. */
+/** No game live, the next one tips off within 2 h. */
 export const CACHE_IDLE = "public, max-age=0, s-maxage=300";
+/**
+ * No game live and none within 2 h: 30 min, so a bot polling all day wakes
+ * the database at most twice an hour per region. It expires before a game
+ * more than 2 h away gets within 1.5 h of tip-off, so nothing live is hidden.
+ */
+export const CACHE_IDLE_LONG = "public, max-age=0, s-maxage=1800";
 /** The database or the API failed: the last good scores, kept longer. */
 export const CACHE_ERROR = "public, max-age=0, s-maxage=120";
+
+/**
+ * LIVE_SCORES: on unless set to "off" (any case, spaces ignored), like
+ * WARM_PAGES. Off, both routes answer without the database or the API and
+ * the browser stops asking (takes effect after a Redeploy on Vercel).
+ */
+export function isLiveEnabled(value: string | undefined): boolean {
+  return (value ?? "").trim().toLowerCase() !== "off";
+}
+
+/** No game live: how long the CDN keeps that answer (`soon` = this game starts within 10 min). */
+function idleCache(live: LiveGames, soon: boolean): string {
+  if (soon) return CACHE_LIVE;
+  return live.startsWithin2h ? CACHE_IDLE : CACHE_IDLE_LONG;
+}
 
 /** One upstream answer is reused this long by this instance (Fluid compute shares it). */
 const MEMO_MS = 15_000;
@@ -117,6 +139,9 @@ async function upstreamOrLast<TSchema extends z.ZodType>(
 export async function getLiveResponse(
   now = Date.now(),
 ): Promise<{ body: LiveResponse; cacheControl: string }> {
+  if (!isLiveEnabled(process.env.LIVE_SCORES)) {
+    return { body: { games: [], off: true }, cacheControl: CACHE_IDLE_LONG };
+  }
   const fixtures = devFixtureScores();
   if (fixtures) return { body: { games: fixtures }, cacheControl: "no-store" };
 
@@ -130,7 +155,7 @@ export async function getLiveResponse(
   if (live.live.length === 0) {
     return {
       body: { games: [] },
-      cacheControl: live.startsSoon ? CACHE_LIVE : CACHE_IDLE,
+      cacheControl: idleCache(live, live.startsSoon),
     };
   }
 
@@ -152,19 +177,23 @@ export async function getLiveResponse(
 }
 
 export type LiveGameResult =
-  | { status: 200; body: LiveGameResponse; cacheControl: string }
+  | { status: 200; body: LiveGameResponse | LiveOffResponse; cacheControl: string }
   | { status: 404 | 503; body: null; cacheControl: string };
 
 /**
  * `/api/live/game/[code]`: one game's state and live box score. The code is
  * checked against the database's live games first, so a made-up or not-live
- * code never reaches the EuroLeague API: 404, cached 5 min, or 30 s when that
- * game tips off within 10 min (a cached 404 must not hide its first minutes).
+ * code never reaches the EuroLeague API: 404, cached like an empty `/api/live`
+ * (30 s when that game tips off within 10 min, so a cached 404 never hides its
+ * first minutes; 5 min within 2 h of any tip-off; else 30 min).
  */
 export async function getLiveGameResponse(
   code: string,
   now = Date.now(),
 ): Promise<LiveGameResult> {
+  if (!isLiveEnabled(process.env.LIVE_SCORES)) {
+    return { status: 200, body: { off: true }, cacheControl: CACHE_IDLE_LONG };
+  }
   const fixture = devFixtureGame(code);
   if (fixture !== undefined) {
     return fixture
@@ -173,7 +202,7 @@ export async function getLiveGameResponse(
   }
 
   if (!/^\d{1,4}$/.test(code)) {
-    return { status: 404, body: null, cacheControl: CACHE_IDLE };
+    return { status: 404, body: null, cacheControl: CACHE_IDLE_LONG };
   }
   const gameCode = Number(code);
 
@@ -188,7 +217,7 @@ export async function getLiveGameResponse(
     return {
       status: 404,
       body: null,
-      cacheControl: live.soon.includes(gameCode) ? CACHE_LIVE : CACHE_IDLE,
+      cacheControl: idleCache(live, live.soon.includes(gameCode)),
     };
   }
 
