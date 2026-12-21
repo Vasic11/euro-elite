@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 
+import { warmUpcomingCodes } from "@/lib/data/prerender";
 import { getDb } from "@/lib/db/client";
 import { describeError } from "@/lib/db/errors";
 import { DB_CACHE_TAG } from "@/lib/db/queries";
@@ -147,10 +148,19 @@ async function fetchSchedule(): Promise<SyncScheduleGameDto[]> {
   ).data;
 }
 
-async function syncSchedule(changes: Changes, schedule?: SyncScheduleGameDto[]) {
+async function syncSchedule(
+  changes: Changes,
+  now: Date,
+  schedule?: SyncScheduleGameDto[],
+) {
   const db = getDb();
   const rows = (schedule ?? (await fetchSchedule())).map((g) =>
     toGameRow(SEASON_CODE, g),
+  );
+  // Games about to start, for the warm-up: their pages are not all built ahead.
+  changes.touched.upcoming = warmUpcomingCodes(
+    rows.map((r) => ({ ...r, date: r.utcDate.toISOString() })),
+    now.getTime(),
   );
 
   const changedGames = await db
@@ -348,7 +358,7 @@ export async function runSync(
 
   try {
     if (mode === "full") Object.assign(result, await syncClubsAndRosters(changes));
-    result.games = await syncSchedule(changes, schedule);
+    result.games = await syncSchedule(changes, now, schedule);
     const box = await syncBoxScores(now, mode, changes);
     result.boxScoresSynced = box.synced;
     result.boxScoresFailed = box.failed;

@@ -24,6 +24,7 @@ import {
 import { BackButton, BackIcon } from "@/components/ui/BackButton";
 import { getPlayerGames } from "@/lib/data/games";
 import { getPlayer, getPlayerCareer, getPlayers } from "@/lib/data/players";
+import { prerenderPlayerCodes } from "@/lib/data/prerender";
 import { isPreviewBuild, previewSample } from "@/lib/data/previewSample";
 import { getSeason } from "@/lib/data/season";
 import { getStandings } from "@/lib/data/standings";
@@ -52,15 +53,19 @@ import {
 type Props = { params: Promise<{ code: string }> };
 
 /**
- * Profili svih igrača se prave unapred, pri build-u (ISR): posetilac dobija gotovu
- * stranicu odmah, a podaci se osvežavaju u pozadini. Igrač koji se pojavi kasnije
- * (novi transfer) dobija stranicu pri prvoj poseti.
- * Preview build pravi samo uzorak (`previewSample`): svaki build piše keš po
- * igraču, a ostali profili se i tamo renderuju pri prvoj poseti.
+ * A production build renders ahead only the 100 players with the most minutes
+ * (`prerenderPlayerCodes`: every profile is ~0.5 MB of build output); every
+ * other profile, and a player who arrives later, renders on its first visit
+ * (`dynamicParams` stays on) and is then cached like the rest. A preview build
+ * renders only a sample (`previewSample`), because every build writes a cache
+ * entry per player.
  */
 export async function generateStaticParams() {
-  const codes = (await getPlayers()).map((p) => p.code);
-  return (isPreviewBuild() ? previewSample(codes) : codes).map((code) => ({ code }));
+  const players = await getPlayers();
+  const codes = isPreviewBuild()
+    ? previewSample(players.map((p) => p.code))
+    : prerenderPlayerCodes(players);
+  return codes.map((code) => ({ code }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
