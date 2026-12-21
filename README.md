@@ -134,7 +134,7 @@ components/
   players/stats/              StatTable (deli je i box score), StatsTab (Averages / Totals / Per 36, rang, po klubu,
                               Splits)
   games/                      MatchRow (gust red ~52px, ceo red je link; i na naslovnoj; LiveTime +
-                              LiveRowScore: četvrtina, sat i rezultat iz /api/live, "LIVE" po satu browsera
+                              LiveRowSide: četvrtina, sat i rezultat iz /api/live, "LIVE" po satu browsera
                               dok podataka nema), useLiveScore (jedan deljeni poll /api/live po stranici), MatchList (kartica, po danima),
                               GamesShell (Games okvir: By round / By date, izbor kluba, tabela desno), PagerNav +
                               PagerMenu (‹ ▾ ›: linkovi, stanje u URL-u), RoundView (jedno kolo),
@@ -225,9 +225,11 @@ drizzle/                      SQL migracije (generiše ih drizzle-kit, idu u git
 
 Zvanični EuroLeague API (`api-live.euroleague.net`). Sajt ga ne čita direktno: sync ga prepisuje u bazu, a stranice čitaju bazu (vidi „Baza i sync“).
 
-Izuzetak je rezultat uživo: `/api/live` čita `live.euroleague.net/api/Header` za utakmice koje su po bazi uživo (`isLiveAt`), bez Next keša (`no-store`, memo u memoriji 15 s, posle 429 pauza ≥ 2 min). Odgovor kešira Vercel CDN (`s-maxage=30`; nema utakmica → 300; greška → 120, poslednji dobar rezultat), pa broj posetilaca ne menja broj poziva API-ja. Browser (`useLiveScore`) pita samo dok je utakmica uživo po njegovom satu i tab vidljiv: 30 s ± 3 s, 2 min kad su sve završene, stop kad su sve `final`. Stranice ostaju statične; rezultat iz baze stiže sa sync-om posle utakmice.
+Izuzetak je rezultat uživo: `/api/live` čita `live.euroleague.net/api/Header` za utakmice koje su po bazi uživo (`isLiveAt`), bez Next keša (`no-store`, memo u memoriji 15 s, posle 429 pauza ≥ 2 min). Odgovor kešira Vercel CDN (`s-maxage=30`; nema utakmica → 300 ako sledeća počinje za ≤ 2 h, inače 1800, da bot ne budi Neon; greška → 120, poslednji dobar rezultat), pa broj posetilaca ne menja broj poziva API-ja. Browser (`useLiveScore`) pita samo dok je utakmica uživo po njegovom satu i tab vidljiv: 30 s ± 3 s, 2 min kad su sve završene, stop kad su sve `final`. Stranice ostaju statične; rezultat iz baze stiže sa sync-om posle utakmice: kad utakmica na stranici postane `final`, `LiveFinalRefresh` (u root layout-u) radi `router.refresh()` 2, 6, 12 i 20 min posle toga, dok stranica ne dobije `played`. "Final" je isti tekst za `ended` i `final`; "Q" u oznaci četvrtine je u Barlow fontu (`PeriodText`), jer u Barlow Condensed "Q4" liči na "04".
 
-Na stranici utakmice browser umesto `/api/live` zove `/api/live/game/[code]` (jedan zahtev po ciklusu): Header i Boxscore paralelno, isti memo/back-off/Cache-Control. Šifra koja po bazi nije uživo → 404 bez poziva API-ja (`s-maxage=300`, ili 30 ako ta utakmica počinje za ≤ 10 min). Rezultat po timu je veći od Header i Boxscore zbira (`mergeLiveScore`, ta dva se keširaju odvojeno), sat i period samo iz Header-a. Dok je utakmica uživo pojavljuje se tab "Box score" (`LiveGameTabs`, `LiveBoxScore`: iste tabele kao za odigranu, imena i slike iz season podataka po `personCode`, zelena tačka = na terenu). Kad sync upiše `played`, stranica se renderuje iz baze.
+**Isključivanje:** `LIVE_SCORES=off` (Vercel → Settings → Environment Variables, pa Redeploy): obe live rute odmah vraćaju `{ games: [], off: true }` / `{ off: true }` (`s-maxage=1800`) bez baze i API-ja, browser prestaje da pita i ne prikazuje ništa uživo (ostaje samo crveni "LIVE" po satu browsera).
+
+Na stranici utakmice browser umesto `/api/live` zove `/api/live/game/[code]` (jedan zahtev po ciklusu): Header i Boxscore paralelno, isti memo/back-off/Cache-Control. Šifra koja po bazi nije uživo → 404 bez poziva API-ja (30 ako ta utakmica počinje za ≤ 10 min, 300 ako neka počinje za ≤ 2 h, inače 1800). Rezultat po timu je veći od Header i Boxscore zbira (`mergeLiveScore`, ta dva se keširaju odvojeno), sat i period samo iz Header-a. Dok je utakmica uživo pojavljuje se tab "Box score" (`LiveGameTabs`, `LiveBoxScore`: iste tabele kao za odigranu, imena i slike iz season podataka po `personCode`, zelena tačka = na terenu). Kad sync upiše `played`, stranica se renderuje iz baze.
 
 | Endpoint                                                      | Sadržaj                                        |
 | ------------------------------------------------------------- | ---------------------------------------------- |

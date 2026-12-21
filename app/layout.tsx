@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 
+import { LiveFinalRefresh } from "@/components/games/LiveFinalRefresh";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -54,6 +55,8 @@ export default function RootLayout({
           <Footer />
         </div>
         <BottomNav />
+        {/* A live game on this page turned final: refresh until the sync has it. */}
+        <LiveFinalRefresh />
         {/* Vercel Web Analytics: pageviews only (no custom events on Hobby), no
             cookies. Loads /_vercel/insights/script.js, which exists only on Vercel. */}
         <Analytics />

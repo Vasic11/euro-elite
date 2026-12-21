@@ -233,6 +233,28 @@ describe("pickFeatured", () => {
     expect(ended?.kind === "live" && [ended.game.home.team.code, ended.moreLive]).toEqual(
       ["A", 0],
     );
+
+    // The featured game itself ended: the one still running takes its place.
+    const top = input.candidates.find((g) => g.home.team.code === "A")!;
+    const swapped = pickFeatured(
+      input,
+      at("2026-12-16T18:30:00Z"),
+      new Set([top.gameCode]),
+    );
+    expect(
+      swapped?.kind === "live" && [swapped.game.home.team.code, swapped.moreLive],
+    ).toEqual(["D", 0]);
+
+    // Both ended: the best-placed one stays, nothing more live.
+    const both = pickFeatured(
+      input,
+      at("2026-12-16T18:30:00Z"),
+      new Set([top.gameCode, other.gameCode]),
+    );
+    expect(both?.kind === "live" && [both.game.home.team.code, both.moreLive]).toEqual([
+      "A",
+      0,
+    ]);
   });
 
   it("stops calling a game live 3 h after tip-off if the sync never marked it played", () => {

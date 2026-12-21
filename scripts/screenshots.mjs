@@ -12,6 +12,7 @@
  *   npm run dev                                  (in another terminal)
  *   npm run shots
  *   npm run shots -- --page /players/012597 --width 390
+ *   npm run shots -- --page / --time 2026-12-10T20:30:00Z   (browser clock)
  *
  * Contexts use reducedMotion "reduce" so nothing is captured mid-animation;
  * touch gestures and real motion still need a real phone.
@@ -98,6 +99,7 @@ try {
       colorScheme: group.theme,
       reducedMotion: "reduce",
     });
+    if (args.time != null) await context.clock.setFixedTime(args.time);
     const queue = [...group.pages];
     const worker = async () => {
       for (let page = queue.shift(); page; page = queue.shift()) {

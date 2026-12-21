@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
+import { PeriodText } from "@/components/games/PeriodText";
 import { FormMarks } from "@/components/standings/StandingsTable";
 import { ordinal } from "@/lib/euroleague/format";
 import {
@@ -161,7 +162,7 @@ export function FeaturedCard({
                     stateLine.running ? "text-loss" : "text-accent-ink"
                   }`}
                 >
-                  {stateLine.text}
+                  <PeriodText text={stateLine.text} />
                 </p>
               ) : (
                 <p className="mt-1.5 text-sm text-ink-muted">

@@ -39,6 +39,7 @@ const live = (...codes: number[]): LiveGames => ({
   live: codes.map((gameCode) => ({ gameCode, date: "2026-12-18T17:30:00Z" })),
   soon: [],
   startsSoon: false,
+  startsWithin2h: false,
 });
 
 /** A fresh module each test: the in-memory memo and back-off start empty. */
@@ -62,17 +63,38 @@ afterEach(() => {
 });
 
 describe("GET /api/live", () => {
-  it("no live game: empty list, cached 5 min, no API call", async () => {
-    getLiveGames.mockResolvedValue({ live: [], soon: [], startsSoon: false });
+  it("no live game, none within 2 h: empty list, cached 30 min, no API call", async () => {
+    getLiveGames.mockResolvedValue({
+      live: [],
+      soon: [],
+      startsSoon: false,
+      startsWithin2h: false,
+    });
     const calls = stubApi(fixture("03-q2-box-ahead"));
     const { res, body } = await call();
     expect(body).toEqual({ games: [] });
-    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=300");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=1800");
     expect(calls).toHaveLength(0);
   });
 
+  it("no live game, one tips off within 2 h: empty list, cached 5 min", async () => {
+    getLiveGames.mockResolvedValue({
+      live: [],
+      soon: [],
+      startsSoon: false,
+      startsWithin2h: true,
+    });
+    const { res } = await call();
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=300");
+  });
+
   it("a game about to start: empty list cached only 30 s", async () => {
-    getLiveGames.mockResolvedValue({ live: [], soon: [999], startsSoon: true });
+    getLiveGames.mockResolvedValue({
+      live: [],
+      soon: [999],
+      startsSoon: true,
+      startsWithin2h: true,
+    });
     stubApi(fixture("03-q2-box-ahead"));
     const { res } = await call();
     expect(res.headers.get("cache-control")).toContain("s-maxage=30,");
@@ -174,9 +196,31 @@ describe("GET /api/live", () => {
     expect(calls).toHaveLength(0);
 
     vi.stubEnv("NODE_ENV", "production");
-    getLiveGames.mockResolvedValue({ live: [], soon: [], startsSoon: false });
+    getLiveGames.mockResolvedValue(live());
     const prod = await call();
     expect(prod.body).toEqual({ games: [] });
     expect(getLiveGames).toHaveBeenCalled();
+  });
+
+  it("LIVE_SCORES=off: off and no games for 30 min, no database, no API", async () => {
+    getLiveGames.mockResolvedValue(live(176));
+    const calls = stubApi(fixture("03-q2-box-ahead"));
+    for (const value of ["off", "OFF", " off "]) {
+      vi.stubEnv("LIVE_SCORES", value);
+      const { res, body } = await call();
+      expect(body).toEqual({ games: [], off: true });
+      expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=1800");
+    }
+    expect(getLiveGames).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("LIVE_SCORES set to anything else keeps live scores on", async () => {
+    vi.stubEnv("LIVE_SCORES", "on");
+    getLiveGames.mockResolvedValue(live(176));
+    stubApi(fixture("03-q2-box-ahead"));
+    const { body } = await call();
+    expect(body.games).toHaveLength(1);
+    expect(body.off).toBeUndefined();
   });
 });

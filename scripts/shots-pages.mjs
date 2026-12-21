@@ -89,16 +89,19 @@ export const DPRS = [1, 2, 3];
 
 export const DEFAULT_BASE = "http://localhost:3000";
 
-const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--dpr 1|2|3] [--base <url>]
+const USAGE = `Usage: npm run shots -- [--page <path|name>] [--width <px>[,<px>]] [--theme light|dark] [--dpr 1|2|3] [--time <ISO>] [--base <url>]
   --page   repeatable; a path matches all its tabs and ?query variants (/players/012597), a name only one (player-012597-log)
   --width  repeatable or comma list, one of ${WIDTHS.map((w) => w.width).join(", ")}
   --theme  light or dark (default: both)
   --dpr    device pixel ratio for every width (default: 2 on phones, 1 on desktop)
+  --time   the browser's clock (Date only, timers run normally), e.g. 2026-12-10T20:30:00Z
+           to see a past evening's games as live with LIVE_FIXTURES
   --base   server URL (default: BASE_URL env or ${DEFAULT_BASE})`;
 
 /**
- * Parses CLI flags. Returns `{ pages, widths, themes, base, dpr, help }` (empty
- * arrays = no filter, `dpr` null = per width) or throws an Error with a readable message.
+ * Parses CLI flags. Returns `{ pages, widths, themes, base, dpr, time, help }` (empty
+ * arrays = no filter, `dpr` null = per width, `time` null = real clock, else ms)
+ * or throws an Error with a readable message.
  */
 export function parseArgs(argv, env = {}) {
   const out = {
@@ -107,6 +110,7 @@ export function parseArgs(argv, env = {}) {
     themes: [],
     base: env.BASE_URL || DEFAULT_BASE,
     dpr: null,
+    time: null,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -117,7 +121,7 @@ export function parseArgs(argv, env = {}) {
     }
     const [flag, inline] = arg.split(/=(.*)/s, 2);
     const value = inline ?? argv[++i];
-    if (!["--page", "--width", "--theme", "--dpr", "--base"].includes(flag)) {
+    if (!["--page", "--width", "--theme", "--dpr", "--time", "--base"].includes(flag)) {
       throw new Error(`Unknown argument "${arg}".\n${USAGE}`);
     }
     if (value === undefined || value.startsWith("--")) {
@@ -125,6 +129,11 @@ export function parseArgs(argv, env = {}) {
     }
     if (flag === "--page") out.pages.push(value);
     if (flag === "--base") out.base = value.replace(/\/+$/, "");
+    if (flag === "--time") {
+      const time = Date.parse(value);
+      if (Number.isNaN(time)) throw new Error(`Unknown time "${value}" (ISO 8601).`);
+      out.time = time;
+    }
     if (flag === "--dpr") {
       if (!DPRS.includes(Number(value)))
         throw new Error(`Unknown dpr "${value}" (${DPRS.join(", ")}).`);

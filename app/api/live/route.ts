@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
  * the EuroLeague live Header. No parameters, so the whole site shares one CDN
  * entry; each page picks its own games from `games`. Which games are live
  * comes from the database (`isLiveAt`), never from the request, so no request
- * can make the server call the API for an arbitrary game.
+ * can make the server call the API for an arbitrary game. With
+ * LIVE_SCORES=off: `{ games: [], off: true }`, no database, no API.
  */
 export async function GET() {
   const { body, cacheControl } = await getLiveResponse();

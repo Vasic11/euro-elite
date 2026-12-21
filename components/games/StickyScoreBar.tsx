@@ -8,6 +8,7 @@ import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
 
 import { ClubCrest } from "./ClubCrest";
 import { LiveDot } from "./LiveDot";
+import { PeriodText } from "./PeriodText";
 import { useLive } from "./useLive";
 import { useLiveScore } from "./useLiveScore";
 
@@ -34,12 +35,12 @@ export function StickyScoreBar({
   headerId: string;
   home: Side;
   away: Side;
-  /** "FT", "OT", or the tip-off time. */
+  /** "Final", "Final OT", or the tip-off time. */
   status: string;
   /**
    * For a game not yet played: tip-off and the scores the last sync stored.
    * With live data (`useLiveScore`) the live score and the period and clock
-   * ("Q2 06:42", "HT", "FT"); live by the browser's clock only, a red "LIVE"
+   * ("Q2 06:42", "HT", "Final", like a played game); live by the browser's clock only, a red "LIVE"
    * and a synced score replaces "vs".
    */
   pending?: { gameCode: number; date: string; homeScore: number; awayScore: number };
@@ -115,7 +116,17 @@ export function StickyScoreBar({
                 label?.running ? "text-loss" : "text-accent-ink"
               }`}
             >
-              {label ? label.short : live ? <LiveDot /> : status}
+              {label ? (
+                label.running ? (
+                  <PeriodText text={label.short} />
+                ) : (
+                  label.long.replace(" · ", " ")
+                )
+              ) : live ? (
+                <LiveDot />
+              ) : (
+                status
+              )}
             </span>
           </div>
         </motion.div>

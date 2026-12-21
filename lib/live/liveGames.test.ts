@@ -21,6 +21,7 @@ describe("liveGamesAt", () => {
     expect(result.live.map((g) => g.gameCode)).toEqual([176, 179]);
     expect(result.soon).toEqual([181, 182]);
     expect(result.startsSoon).toBe(true);
+    expect(result.startsWithin2h).toBe(true);
   });
 
   it("nothing about to start: soon is empty, startsSoon false", () => {
@@ -29,6 +30,16 @@ describe("liveGamesAt", () => {
       live: [{ gameCode: 176, date: at(-30) }],
       soon: [],
       startsSoon: false,
+      startsWithin2h: false,
     });
+  });
+
+  it("startsWithin2h: an unplayed game tips off in 2 h or less", () => {
+    const next = (minutes: number, played = false) =>
+      liveGamesAt([{ gameCode: 190, date: at(minutes), played }], now);
+    expect(next(11)).toMatchObject({ startsSoon: false, startsWithin2h: true });
+    expect(next(120)).toMatchObject({ startsSoon: false, startsWithin2h: true });
+    expect(next(121).startsWithin2h).toBe(false);
+    expect(next(60, true).startsWithin2h).toBe(false);
   });
 });

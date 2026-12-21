@@ -207,7 +207,12 @@ game row (`LiveTime`, `components/ui/useClock`) and on the game page (header
 Live: `/api/live` (Header of every game live by the DB) and, on the game page
 instead of it, `/api/live/game/[code]` (Header + Boxscore, 404 without any API
 call unless the DB sees that code live; `lib/live/scores.ts`, memo 15 s per
-endpoint and game, one 429 pause). The browser store `useLiveScore.ts` polls
+endpoint and game, one 429 pause; nothing live → CDN 30 s if a game starts
+< 10 min, 300 s < 2 h, else 1800 s). `LIVE_SCORES=off` (needs a Redeploy):
+both routes answer `off` with no DB/API, the browser stops polling. A game
+turning `final` makes `LiveFinalRefresh` (root layout) `router.refresh()` at
++2/6/12/20 min until the page has it `played`. Quarter labels go through
+`PeriodText` ("Q" in Barlow: condensed "Q4" reads "04"). The browser store `useLiveScore.ts` polls
 one of them: `useLiveBox` (from `LiveGameTabs`) focuses the game. Score per
 team = the higher of Header and box (`mergeLiveScore`). Dev: `LIVE_FIXTURES`
 (`lib/live/devFixtures.ts`) serves recorded fixtures to both routes.

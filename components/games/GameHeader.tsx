@@ -30,11 +30,15 @@ const PHASES: Record<string, string> = {
 export const GAME_HEADER_ID = "game-header";
 
 /** "FINAL", "FINAL · OT", "FINAL · 2OT" from the number of periods. */
-export function finalLabel(periods: number): { long: string; short: string } {
-  if (periods <= 4) return { long: "Final", short: "FT" };
+export function finalLabel(periods: number): {
+  long: string;
+  short: string;
+  sticky: string;
+} {
+  if (periods <= 4) return { long: "Final", short: "FT", sticky: "Final" };
   const ot = periods - 4;
   const tag = ot === 1 ? "OT" : `${ot}OT`;
-  return { long: `Final · ${tag}`, short: tag };
+  return { long: `Final · ${tag}`, short: tag, sticky: `Final ${tag}` };
 }
 
 /**

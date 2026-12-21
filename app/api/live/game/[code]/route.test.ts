@@ -50,13 +50,19 @@ const moment = (name: string) => ({
   boxscore: [fixture(name, "boxscore")],
 });
 
-const live = (codes: number[], soon: number[] = []): LiveGames => ({
+const live = (
+  codes: number[],
+  soon: number[] = [],
+  startsWithin2h = soon.length > 0,
+): LiveGames => ({
   live: codes.map((gameCode) => ({ gameCode, date: "2026-12-18T17:30:00Z" })),
   soon,
   startsSoon: soon.length > 0,
+  startsWithin2h,
 });
 
 const IDLE = "public, max-age=0, s-maxage=300";
+const IDLE_LONG = "public, max-age=0, s-maxage=1800";
 const LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
 const ERROR = "public, max-age=0, s-maxage=120";
 
@@ -85,22 +91,29 @@ afterEach(() => {
 });
 
 describe("GET /api/live/game/[code]", () => {
-  it("a code that is not a number: 404 for 5 min, no database, no API", async () => {
+  it("a code that is not a number: 404 for 30 min, no database, no API", async () => {
     const calls = stubApi(moment("09-q4-header-ahead"));
     const { res } = await (await load())("abc");
     expect(res.status).toBe(404);
-    expect(res.headers.get("cache-control")).toBe(IDLE);
+    expect(res.headers.get("cache-control")).toBe(IDLE_LONG);
     expect(getLiveGames).not.toHaveBeenCalled();
     expect(calls).toHaveLength(0);
   });
 
-  it("a game the database does not see live: 404 for 5 min, no API call", async () => {
+  it("a game the database does not see live: 404, no API call", async () => {
     getLiveGames.mockResolvedValue(live([179]));
     const calls = stubApi(moment("09-q4-header-ahead"));
-    const { res } = await (await load())("176");
+    const get = await load();
+    const { res } = await get("176");
     expect(res.status).toBe(404);
-    expect(res.headers.get("cache-control")).toBe(IDLE);
+    // No game within 2 h: 30 min.
+    expect(res.headers.get("cache-control")).toBe(IDLE_LONG);
     expect(calls).toHaveLength(0);
+    // A game tips off within 2 h: 5 min.
+    vi.resetModules();
+    getLiveGames.mockResolvedValue(live([179], [], true));
+    const within = await (await load())("176");
+    expect(within.res.headers.get("cache-control")).toBe(IDLE);
   });
 
   it("not live yet but tipping off within 10 min: 404 cached only 30 s", async () => {
@@ -226,7 +239,21 @@ describe("GET /api/live/game/[code]", () => {
     getLiveGames.mockResolvedValue(live([]));
     const prod = await get("371");
     expect(prod.res.status).toBe(404);
-    expect(prod.res.headers.get("cache-control")).toBe(IDLE);
+    expect(prod.res.headers.get("cache-control")).toBe(IDLE_LONG);
     expect(getLiveGames).toHaveBeenCalled();
+  });
+
+  it("LIVE_SCORES=off: { off: true } for 30 min, no database, no API", async () => {
+    getLiveGames.mockResolvedValue(live([176]));
+    const calls = stubApi(moment("09-q4-header-ahead"));
+    for (const value of ["off", "OFF", " off "]) {
+      vi.stubEnv("LIVE_SCORES", value);
+      const { res, body } = await (await load())("176");
+      expect(res.status).toBe(200);
+      expect(body).toEqual({ off: true });
+      expect(res.headers.get("cache-control")).toBe(IDLE_LONG);
+    }
+    expect(getLiveGames).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 });

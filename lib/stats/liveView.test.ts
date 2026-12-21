@@ -5,6 +5,8 @@ import {
   type LiveScore,
   POLL_ENDED_MS,
   featuredLiveLine,
+  finalGameCodes,
+  finalRefreshDelay,
   hasLiveScore,
   liveLabel,
   livePartials,
@@ -77,9 +79,10 @@ describe("liveLabel", () => {
       short: "HT",
       long: "Halftime",
     });
+    // Ended (Header's buzzer) and final (EG) read the same.
     expect(liveLabel(score({ phase: "ended", period: 4, clock: null }))).toEqual({
       short: "FT",
-      long: "Full time",
+      long: "Final",
       running: false,
     });
     expect(liveLabel(score({ phase: "final", period: 4, clock: null }))).toEqual({
@@ -127,6 +130,38 @@ describe("livePartials", () => {
 
   it("is null before any quarter", () => {
     expect(livePartials(score({ phase: "pregame", quarters: [] }))).toBeNull();
+  });
+});
+
+describe("finalRefreshDelay", () => {
+  const since = Date.parse("2026-12-18T19:20:00Z");
+  const min = 60_000;
+
+  it("tries at +2, +6, +12 and +20 min after the game went final, then stops", () => {
+    expect(finalRefreshDelay(since, 0, since)).toBe(2 * min);
+    expect(finalRefreshDelay(since, 1, since + 2 * min)).toBe(4 * min);
+    expect(finalRefreshDelay(since, 2, since + 6 * min)).toBe(6 * min);
+    expect(finalRefreshDelay(since, 3, since + 12 * min)).toBe(8 * min);
+    expect(finalRefreshDelay(since, 4, since + 20 * min)).toBeNull();
+  });
+
+  it("an overdue try (tab was asleep) runs at once", () => {
+    expect(finalRefreshDelay(since, 1, since + 30 * min)).toBe(0);
+  });
+});
+
+describe("finalGameCodes", () => {
+  it("only confirmed final games the page still shows as unplayed", () => {
+    const scores = [
+      score({ gameCode: 180, phase: "final" }),
+      score({ gameCode: 179, phase: "ended" }),
+      score({ gameCode: 175, phase: "live" }),
+      score({ gameCode: 172, phase: "final" }),
+      score({ gameCode: 171, phase: "final" }),
+    ];
+    const shown = new Set([180, 179, 175, 172]);
+    expect(finalGameCodes(scores, (c) => shown.has(c))).toEqual([172, 180]);
+    expect(finalGameCodes(scores, () => false)).toEqual([]);
   });
 });
 
