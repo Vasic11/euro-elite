@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { WARM_UPCOMING_MAX } from "@/lib/data/prerender";
+
 import {
   EMPTY_TOUCHED,
   estimateUnits,
@@ -97,6 +99,33 @@ describe("warmPaths", () => {
     expect(paths).toHaveLength(60);
     expect(paths.slice(0, 6).map((p) => p.path)).toEqual(GLOBALS);
     expect(paths.at(-1)).toEqual({ path: "/players/000046", kind: "player" });
+  });
+
+  it("puts upcoming games after the played ones and before clubs", () => {
+    const paths = warmPaths({
+      games: [game()],
+      players: ["012597"],
+      // 141 is also a played game: listed once, in its played place.
+      upcoming: [151, 141, 152],
+    }).map((p) => p.path);
+    expect(paths.slice(-6)).toEqual([
+      "/games/141",
+      "/games/151",
+      "/games/152",
+      "/teams/red",
+      "/teams/pan",
+      "/players/012597",
+    ]);
+  });
+
+  it(`warms at most ${WARM_UPCOMING_MAX} upcoming games, the first ones`, () => {
+    const upcoming = Array.from({ length: 14 }, (_, i) => 200 + i);
+    const games = warmPaths({ ...EMPTY_TOUCHED, upcoming }).filter(
+      (p) => p.kind === "game",
+    );
+    expect(games.map((p) => p.path)).toEqual(
+      upcoming.slice(0, WARM_UPCOMING_MAX).map((code) => `/games/${code}`),
+    );
   });
 
   it("returns nothing for a limit of 0 or less", () => {

@@ -399,6 +399,17 @@ of each section.
   skips games whose live state is ended/final; the featured card shows the
   state ("Q4 · 08:44", "End Q1", "Halftime", "Final") under the score and no
   second clock in its corner.
+- **Fewer prerendered pages (Dec 2026, `perf/fewer-prerender`).** The
+  deployment was ~0.55 GB and filled Vercel Deployment Storage once: every
+  played game page is ~1.8 MB of build output (HTML 0.8 MB, RSC 0.34 MB,
+  segments 0.69 MB) and every player page ~0.5 MB. A production build now
+  renders only the last 2 played rounds, the next round and unplayed games
+  < 72 h ahead, plus the top 100 players by minutes (`lib/data/prerender.ts`);
+  the rest render on first visit (`dynamicParams` on) and are cached as ISR.
+  Local build: `.next/server` 597 MB → 247 MB (games 167 → 30 pages, players
+  342 → 100). Before, unplayed games were never built ahead; now the next
+  round is, and the warm-up after a sync requests up to 10 games tipping off
+  within 24 h (`touched.upcoming`), after the played games, before clubs.
 
 ## Known risks
 
@@ -411,6 +422,9 @@ of each section.
   code that expects columns prod does not have. Migrations must be backward
   compatible, since prod runs the old code on the new schema until the
   deploy. The dev DB also drifts from prod data (no scheduled sync there).
+- Game and player pages outside the prerendered set exist only after a first
+  visit (or a warm-up). If the DB or the cache is down on that first visit,
+  the visitor gets `error.tsx` instead of an older copy.
 - Solved: the season cache entry outgrowing Next's 2 MB limit
   (`perf/season-cache`, see Decisions). Re-measure if something large is
   added to `SeasonData`; anything per game belongs in the per-player entry.

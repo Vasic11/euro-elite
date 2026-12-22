@@ -8,6 +8,7 @@
  * first (and the ones the new games changed) right after the sync lets that
  * stale request be ours instead of a visitor's.
  */
+import { WARM_UPCOMING_MAX } from "@/lib/data/prerender";
 import { dayKey } from "@/lib/euroleague/format";
 import { monthForRound } from "@/lib/stats/mvpMonths";
 
@@ -27,6 +28,13 @@ export type SyncTouched = {
   games: TouchedGame[];
   /** Players with seconds > 0 in those games (DNP players are not warmed). */
   players: string[];
+  /**
+   * Unplayed games tipping off within 24 h (`warmUpcomingCodes`), earliest
+   * first: game pages are no longer all built ahead, so the warm-up renders
+   * the next games before their visitors arrive. Only the first
+   * `WARM_UPCOMING_MAX` are used.
+   */
+  upcoming?: number[];
 };
 
 export const EMPTY_TOUCHED: SyncTouched = { games: [], players: [] };
@@ -57,7 +65,8 @@ const GLOBAL_PATHS = ["/", "/games", "/standings", "/stats", "/players", "/teams
 
 /**
  * Pages to warm, most visited first: global pages (with the rounds, days and
- * MVP months of the touched games), then the games, then their clubs, then
+ * MVP months of the touched games), then the touched games, then up to
+ * `WARM_UPCOMING_MAX` upcoming games, then the touched games' clubs, then
  * players who played. Without duplicates, cut at `limit`.
  */
 export function warmPaths(touched: SyncTouched, limit = WARM_LIMIT): WarmPath[] {
@@ -82,6 +91,9 @@ export function warmPaths(touched: SyncTouched, limit = WARM_LIMIT): WarmPath[] 
     if (month) add(`/mvp/${month.key}`, "mvp");
   }
   for (const g of games) add(`/games/${g.gameCode}`, "game");
+  for (const code of (touched.upcoming ?? []).slice(0, WARM_UPCOMING_MAX)) {
+    add(`/games/${code}`, "game");
+  }
   for (const g of games) {
     add(`/teams/${g.homeClubCode.toLowerCase()}`, "club");
     add(`/teams/${g.awayClubCode.toLowerCase()}`, "club");

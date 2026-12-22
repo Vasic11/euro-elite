@@ -20,6 +20,7 @@ import { getGamePreview } from "@/lib/data/gameCenter";
 import { getGame, getPlayedGameCodes } from "@/lib/data/gameDetail";
 import { getHeadToHead } from "@/lib/data/h2h";
 import { getPlayers } from "@/lib/data/players";
+import { prerenderGameCodes } from "@/lib/data/prerender";
 import { isPreviewBuild, PREVIEW_GAMES, previewSample } from "@/lib/data/previewSample";
 import { getSeason } from "@/lib/data/season";
 import { getStandings } from "@/lib/data/standings";
@@ -35,15 +36,17 @@ import type { StandingRow } from "@/lib/stats/standings";
 type Props = { params: Promise<{ code: string }> };
 
 /**
- * Every played game is rendered ahead, at build time; unplayed ones (and games
- * played after the build) on their first visit. A preview build renders only
- * a sample, because every game writes its own cache entry.
+ * A production build renders ahead only the last two played rounds and the
+ * next one (`prerenderGameCodes`: every game page is ~1.8 MB of build output);
+ * every other game renders on its first visit (`dynamicParams` stays on) and
+ * is then cached like the rest. A preview build renders only a sample, because
+ * every game writes its own cache entry.
  */
 export async function generateStaticParams() {
-  const codes = await getPlayedGameCodes();
-  return (isPreviewBuild() ? previewSample(codes, PREVIEW_GAMES) : codes).map((code) => ({
-    code,
-  }));
+  const codes = isPreviewBuild()
+    ? previewSample(await getPlayedGameCodes(), PREVIEW_GAMES)
+    : prerenderGameCodes((await getSeason()).schedule, Date.now());
+  return codes.map((code) => ({ code }));
 }
 
 function title(game: GameDetail): string {

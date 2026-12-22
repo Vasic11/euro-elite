@@ -189,7 +189,13 @@ season entry via `getStandingsViews`, view and venue in the query like
 and switches Month / Season on a phone. A club's name in the UI is always
 `team.shortName` (the sponsor name only in page titles). Components never use raw API
 or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
-caches); pages refresh only after a sync that changed rows. Preview builds
+caches); pages refresh only after a sync that changed rows. Production builds
+prerender only some game and player pages (`lib/data/prerender.ts`: last 2
+played rounds + next round + unplayed games < 72 h; top 100 players by
+minutes), since building all of them filled Vercel Deployment Storage; the
+rest render on first visit (`dynamicParams` on) and are cached like any ISR
+page; the warm-up after a sync adds up to 10 games tipping off < 24 h
+(`warmUpcomingCodes` → `touched.upcoming`). Preview builds
 prerender a 20-player and 20-game sample and 3 rounds / 3 MVP months
 (`lib/data/previewSample.ts`); club pages are always built in full. Images use a custom
 loader (`lib/images/cdnLoader.ts`): the EuroLeague CDNs (imgproxy) resize, not

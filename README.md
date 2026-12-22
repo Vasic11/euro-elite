@@ -297,8 +297,11 @@ Promašaji se vide u logu kao `[cache-miss] season <KB>` / `[cache-miss] player-
   (`after()`; Next primenjuje `revalidateTag` tek kad handler vrati odgovor)
   sama zatraži najviše **60** strana (`lib/sync/warm.ts`): globalne (`/`,
   `/games`, `/standings`, `/stats`, `/players`, `/teams`, kolo i dan promenjenih
-  utakmica, `/mvp` i njegov mesec), pa promenjene utakmice, njihove klubove i
-  igrače kojima se red promenio i koji su igrali (`seconds > 0`). Prvo čeka da
+  utakmica, `/mvp` i njegov mesec), pa promenjene utakmice, pa najviše **10**
+  neodigranih utakmica sa tip-offom u narednih 24 h (`warmUpcomingCodes`,
+  `lib/data/prerender.ts`: njihove stranice se više ne prave sve pri build-u),
+  pa klubove promenjenih utakmica i igrače kojima se red promenio i koji su
+  igrali (`seconds > 0`). Prvo čeka da
   `/` bude `STALE` pa svež (sezonski zapis ponovo napunjen), isto za `/mvp`,
   pa ostale po 3 odjednom (`lib/sync/warmPages.ts`). Traje ~10–20 s. Samo na
   production. U logu:
@@ -375,4 +378,4 @@ Kartica Form pokazuje stubić PIR-a za svaku od poslednjih 3/5/10 utakmica (link
 
 ## Kako se stranice prave
 
-Sve stranice, uključujući profil svakog igrača, stranice klubova i svaku odigranu utakmicu, prave se **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača, 20 utakmica, 3 kola i 3 MVP meseca (`lib/data/previewSample.ts`), ostali se tamo renderuju pri prvoj poseti; stranice klubova se prave sve, jer imaju `dynamicParams = false` (nepoznat klub je 404 bez čitanja keša). Posetilac uvek dobija gotovu stranicu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a dugme "Back" (`BackButton`) odlučuje u browseru: ako je prethodna stranica u kartici naša, radi kao "nazad" (`router.back()`), inače vodi na podrazumevanu listu.
+Stranice se prave **unapred pri build-u** (`generateStaticParams`) i osvežavaju u pozadini posle sync-a koji je promenio podatke (ISR, bez vremenskog isteka). Izuzetak su utakmice i igrači, jer je build sa svim stranicama punio Vercel Deployment Storage (~1,8 MB po utakmici, ~0,5 MB po igraču): production build pravi samo utakmice iz poslednja 2 odigrana kola, sledećeg kola i svaku neodigranu sa tip-offom u narednih 72 h, i 100 igrača sa najviše minuta (`lib/data/prerender.ts`). Ostale (`dynamicParams` uključen) se renderuju pri prvoj poseti (~1–3 s) i od tada se keširaju kao i sve ostalo; zagrevanje posle sync-a pravi i utakmice narednih 24 h. Preview build (Vercel `VERCEL_ENV=preview`) pravi samo uzorak od 20 igrača, 20 utakmica, 3 kola i 3 MVP meseca (`lib/data/previewSample.ts`), ostali se tamo renderuju pri prvoj poseti; stranice klubova se prave sve, jer imaju `dynamicParams = false` (nepoznat klub je 404 bez čitanja keša). Kad stranica jednom postoji, posetilac uvek dobija gotovu; ako osvežavanje ne uspe (npr. baza ne odgovara), ostaje prethodna verzija umesto greške. Zato stranice ne čitaju `searchParams` na serveru: tabovi kluba su posebne putanje, a dugme "Back" (`BackButton`) odlučuje u browseru: ako je prethodna stranica u kartici naša, radi kao "nazad" (`router.back()`), inače vodi na podrazumevanu listu.
