@@ -14,7 +14,7 @@ import { boxScoreRows } from "@/lib/sync/rows";
 import { checkGame, startersOf } from "./check";
 import { decodePlays, encodePlays } from "./encode";
 import { courtStints, lineupStats } from "./lineups";
-import { parsePlays, type Play } from "./parse";
+import { KNOWN_PLAY_TYPES, parsePlays, type Play } from "./parse";
 import { CLUTCH_PERIOD, playerPeriods, sumPeriods } from "./periods";
 import { parseShots, shotArea } from "./shots";
 import { timeline } from "./timeline";
@@ -72,6 +72,7 @@ describe.each(games)("recorded game %s", (_, g) => {
     expect(checkGame(g)).toEqual({
       complete: true,
       scoreOk: true,
+      flowOk: true,
       lineupsOk: true,
       shotsOk: true,
       issues: [],
@@ -230,6 +231,7 @@ const play = (type: string, clock = "", extra: Partial<RawPlay> = {}): RawPlay =
   NUMBEROFPLAY: nextNum++,
   CODETEAM: "          ",
   PLAYER_ID: "          ",
+  PLAYER: null,
   PLAYTYPE: type,
   MARKERTIME: clock,
   POINTS_A: null,
@@ -302,6 +304,17 @@ describe("parsePlays", () => {
       ["EP", 6, 0],
       ["EG", 6, 0],
     ]);
+  });
+
+  it("reads coach and bench fouls as team plays of a known type", () => {
+    const foul = (type: string) =>
+      play(type, "00:42", { CODETEAM: "AAA       ", PLAYER_ID: "CO_A      " });
+    const game = parsePlays(dto({ FirstQuarter: [foul("C"), foul("B")] }));
+    expect(game.plays.map((p) => [p.type, p.side, p.person])).toEqual([
+      ["C", 0, null],
+      ["B", 0, null],
+    ]);
+    expect(game.plays.every((p) => KNOWN_PLAY_TYPES.has(p.type))).toBe(true);
   });
 
   it("keeps an unknown play type and lets the check report it", () => {

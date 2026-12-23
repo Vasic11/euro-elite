@@ -45,8 +45,9 @@ export const KNOWN_PLAY_TYPES: ReadonlySet<string> = new Set([
   ...["2FGM", "2FGA", "3FGM", "3FGA", "FTM", "FTA"],
   // Assist, offensive/defensive rebound, turnover, steal, block, shot blocked.
   ...["AS", "O", "D", "TO", "ST", "FV", "AG"],
-  // Fouls: committed, drawn, offensive, flagrant, disruptive, technical.
-  ...["CM", "RV", "OF", "CMU_FL", "CMU_DI", "CMT1"],
+  // Fouls: committed, drawn, offensive, flagrant, disruptive, first and second
+  // technical, throw-in, coach, bench.
+  ...["CM", "RV", "OF", "CMU_FL", "CMU_DI", "CMT1", "CMT2", "CMTI", "C", "B"],
   // Substitutions, timeouts, coach challenge, jump ball, begin/end of period, end of game.
   ...["IN", "OUT", "TOUT", "TOUT_TV", "CCH", "JB", "BP", "EP", "EG"],
 ]);
@@ -57,9 +58,13 @@ export function periodSeconds(period: number): number {
   return period < FIRST_OVERTIME ? 600 : 300;
 }
 
-/** "P013363   " → "013363"; null when blank. */
+/**
+ * "P013363   " → "013363"; null when blank, and for "CO_A"/"CO_B": coach and
+ * bench fouls carry the team's bench there, not a person.
+ */
 export function parsePersonCode(raw: string): string | null {
-  return raw.trim().replace(/^P/, "") || null;
+  const code = raw.trim();
+  return code.startsWith("CO_") ? null : code.replace(/^P/, "") || null;
 }
 
 function parseClock(raw: string | null): number | null {

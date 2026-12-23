@@ -428,6 +428,13 @@ of each section.
   equals the box score, not seconds: in game 112 the official minutes are off
   by one for the six players substituted right before overtime. Plan and next
   steps: `docs/plans/pbp.md`.
+- **Play-by-play sync (Dec 2026, `feat/pbp-sync`).** Bad play-by-play never
+  makes a run `partial`: health needs an `ok` run every 36 h. The backfill is
+  TypeScript run through `tsx` with `--conditions=react-server` (makes
+  `server-only` empty), so it shares the sync's code instead of copying it. No
+  page reads the tables yet, so their changes do not invalidate the cache.
+  Baskets out of order with the right final score are stored with
+  `flowOk: false` in the jsonb (no migration), apart from `lineups_ok`.
 
 ## Known risks
 

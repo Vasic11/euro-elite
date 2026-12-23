@@ -293,6 +293,8 @@ const playSchema = z.object({
   CODETEAM: z.string(),
   /** "P013363   ", blank for team plays (team rebound, timeout). */
   PLAYER_ID: z.string(),
+  /** "SARIC, DARIO", the same style as `people.name`; null for team plays. */
+  PLAYER: z.string().nullable(),
   PLAYTYPE: z.string(),
   /** Time LEFT in the period, "mm:ss"; "" on BP, EP and EG. */
   MARKERTIME: z.string().nullable(),

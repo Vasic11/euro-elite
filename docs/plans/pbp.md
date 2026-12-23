@@ -10,7 +10,7 @@ screens in the "Euro Elite – novi izgled" canvas. Measured on games 144, 139,
 | PR                     | What                                                                                           | Status |
 | ---------------------- | ---------------------------------------------------------------------------------------------- | ------ |
 | a1 `feat/pbp-parse`    | migration `0005`, parsing and checks (`lib/stats/pbp/`), fixtures, tests                       | done   |
-| a2 `feat/pbp-sync`     | sync step, `db:backfill-pbp` (+ `:prod`), size measured on dev                                 | next   |
+| a2 `feat/pbp-sync`     | sync step, `db:backfill-pbp` (+ `:prod`), size measured on dev                                 | done   |
 | b `feat/game-flow`     | score difference over time, largest lead, runs, lead changes, team stats by quarter (Overview) |        |
 | c `feat/pbp-tab`       | play-by-play tab, filters by period, team and scoring plays, loaded when opened                |        |
 | d `feat/lineups`       | five-man lineups (min. 2:00 together), pairs (min. 5:00), best connections (Statistics)        |        |
@@ -30,8 +30,8 @@ is jsonb.
 | `shots`               | field goal attempt      | a player's shot map over the season                                                                                                                   | ~9 MB           |
 | `player_game_periods` | player, game and period | splits over the season                                                                                                                                | ~6 MB           |
 
-About 20 MB per season on top of ~36 MB, of 512 MB on Neon Free. These are
-estimates: a2 measures the real size on dev before anything runs on prod.
+The estimates add up to about 20 MB per season, of 512 MB on Neon Free. Measured
+in a2: ~15 MB.
 
 - `period` 9 = clutch overlaps 4 and 5. Never add it: `sumPeriods` skips it,
   SQL needs `period <> 9`.
@@ -42,18 +42,36 @@ estimates: a2 measures the real size on dev before anything runs on prod.
 
 ## a2: sync
 
-- New step after the box scores (starters are needed): played games with a box
-  score and no `game_pbp` row, or one refresh ≥ 12 h later (the league corrects
-  stats). At most 12 games per run, 2 requests each, `mapLimit(…, 2)`.
-- `euroleagueLiveFetch` gets `PlayByPlay` and `Points`.
+- Last step of the sync (`lib/sync/pbp.ts`): played games with a box score and
+  no `game_pbp` row, newest first, then one refresh 14 h after tip-off (the
+  league corrects stats). At most 12 games per run (evening: 2, no refresh), one
+  at a time with 1 s between them; no new game after 60 s (evening: 20 s). A 429
+  ends the step.
 - `checkGame` before writing: not `complete` or not `scoreOk` → write nothing,
-  try again next run (status `partial`). Not `lineupsOk` → write with
-  `lineups_ok = false`, the UI hides lineups.
-- One game = one `db.batch`: upsert `game_pbp`, delete + insert the other two
-  only when the plays changed. `synced_at` alone is not a change: it must not
-  count in `rows_changed` or invalidate the cache.
-- Backfill: about 170 games, 2 requests each with ~3 s pauses (Cloudflare 429),
-  ~20 min. Resumable: skips stored games. Dev first; the owner runs prod.
+  try again next run. Not `lineupsOk` → write with `lineups_ok = false`, the UI
+  hides lineups.
+- Final score right but baskets listed out of order → write with
+  `flowOk: false` inside `events` (absent = fine, read with `isFlowOk`). It says
+  nothing about lineups: `lineups_ok` is only for those.
+- The run's status does not change: `/api/health` needs an `ok` run every 36 h,
+  and one permanently bad game would block it. Problems go to `sync_runs.error`.
+- One game = one `db.batch`: rows no longer in the data are deleted, the rest
+  are upserted only where different (this also catches a correction in Points
+  alone). Not counted in `rows_changed` until a page reads the tables: PR b adds
+  them, with a new cache key.
+- `npm run db:backfill-pbp`: same code, 1.5 s pauses, waits on a 429, resumable.
+  The owner runs `:prod`.
+
+Measured on dev (all 190 played games, Dec 2026): all stored, 3 with
+`flowOk: false` (4, 125, 150), 18 with `lineups_ok = false` (4 and 125 too).
+7.1 MB with indexes, 38 KB per game, ~15 MB for a season of 400. On the first
+171 games shots and period totals equal the box score, except one assist in
+game 116.
+
+## b: game flow
+
+- `isFlowOk` false → no flow chart and no biggest runs; everything else is shown.
+- `lineups_ok` false → no lineups (PR d).
 
 ## Cache
 

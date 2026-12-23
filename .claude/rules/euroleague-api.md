@@ -85,14 +85,14 @@ It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
     `Age` cycling 0–30 s.
 - Zod: `liveHeaderSchema`, `liveBoxscoreSchema`, `parseLiveBody` (empty body
   → null) in `schemas.ts`; fetch only via `euroleagueLiveFetch` in
-  `client.ts` (`no-store`). Only `lib/live/scores.ts` calls it (Header and
+  `client.ts` (`no-store`). `lib/live/scores.ts` calls it (Header and
   Boxscore of games live by the DB, memo 15 s per endpoint and game, 2 min+
   pause after a 429); the browser polls our `/api/live` or, on the game page,
   `/api/live/game/[code]` (CDN `s-maxage=30`), never the API.
 - Header and Boxscore can each be a basket ahead (176/03 box ahead, 176/09
   Header ahead): show the higher score per team (`mergeLiveScore`).
-- PlayByPlay and Points of a finished game (`lib/stats/pbp/`, checked on 144,
-  139, 176, 112):
+- PlayByPlay and Points of a finished game (`lib/stats/pbp/`, fetched only by
+  `lib/sync/pbp.ts`, one game at a time, a 429 ends the step):
   - Order = position in the list. `NUMBEROFPLAY` jumps back 8–10 times a game;
     use it only to join `Points.NUM_ANOT` (matches 100 %).
   - `POINTS_A/B` are set only on baskets, and are null while that team has 0:
@@ -100,14 +100,23 @@ It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
   - `MARKERTIME` = time left, "" on `BP`/`EP`/`EG`; it can go up by 1–3 s.
   - Substitutions in a break come before `BP`: a new overtime starts after
     `EP`. All overtimes share `ExtraTime`.
+  - Coach and bench fouls (`C`, `B`) have `PLAYER_ID` "CO_A"/"CO_B": not a
+    person. `CMT2` second technical, `CMTI` throw-in foul.
   - Starters (v3 `startFive`) + `IN`/`OUT` give the official +/- for all
-    24 players of every game. Seconds can differ: 1–2 s, or a whole minute for
-    players substituted right before an overtime (112), so never check seconds.
+    24 players in ~90 % of games (else `lineups_ok = false`). Seconds can
+    differ: 1–2 s, or a whole minute for players substituted right before an
+    overtime (112), so never check seconds.
+  - In 3 of 174 games (4, 125, 150) baskets are listed out of order: the final
+    score is right, the running one is not (`flowOk: false` in
+    `game_pbp.events`, read with `isFlowOk`).
   - An assist (`AS`) comes right after its basket. Team rebounds, team
     turnovers and timeouts have no player.
   - Coordinates are cm from the rim, both teams on one half; free throws are
     (-1, -1), missed ones are only in PlayByPlay. `ZONE` letters do not follow
     the lane; no shot type beyond two/three (no dunks, layups).
+- Person codes are not always digits: long-time players and coaches have three
+  letters (`TGB` = Sergio Llull, `JUJ` = Marcelinho Huertas). They are real
+  people, never filter codes by `^\d+$`.
 - v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
   date, not the result).
 

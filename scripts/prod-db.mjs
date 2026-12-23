@@ -1,4 +1,4 @@
-// node scripts/prod-db.mjs <script> [args...]
+// node scripts/prod-db.mjs [node options] <script> [args...]
 //
 // Runs a Node script against the PRODUCTION database, used by the `:prod` npm
 // scripts (db:migrate:prod, db:studio:prod, ...). The default `.env.local` is
@@ -21,6 +21,9 @@ if (!script) {
   process.exit(1);
 }
 
+// Node options may come before the script: name the file, not the first option.
+const label = [script, ...args].find((arg) => /\.[cm]?[jt]s$/.test(arg)) ?? script;
+
 let fileText;
 try {
   fileText = readFileSync(PROD_ENV_FILE, "utf8");
@@ -37,7 +40,7 @@ const red = (s) => (process.stdout.isTTY ? `\x1b[1;31m${s}\x1b[0m` : s);
 for (const line of prodBanner(env)) console.log(red(line));
 
 for (let s = WAIT_SECONDS; s > 0; s--) {
-  process.stdout.write(`  Running "${script}" on PROD in ${s} s (Ctrl+C to abort)...\r`);
+  process.stdout.write(`  Running "${label}" on PROD in ${s} s (Ctrl+C to abort)...\r`);
   await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 process.stdout.write("\n\n");
