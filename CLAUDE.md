@@ -96,7 +96,9 @@ components/     UI by feature (players/, teams/, games/, standings/, home/, ui/)
 lib/data/       what pages import: players, games, standings; assemble.ts (pure, tested)
 lib/euroleague/ everything that knows the EuroLeague API (fetch, schemas); used by sync + health
 lib/stats/      pure functions (aggregation, form, standings, leaders) + tests
-lib/db/         Drizzle schema (7 tables), getDb(), queries.ts (season read), health.ts,
+lib/stats/pbp/  play-by-play: parse, lineups, shots, periods, check, encode (pure, tested;
+                not used by the sync or pages yet, plan in docs/plans/pbp.md)
+lib/db/         Drizzle schema (10 tables), getDb(), queries.ts (season read), health.ts,
                 history.ts (H2H of past seasons, tag "history")
 lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync)
 scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs

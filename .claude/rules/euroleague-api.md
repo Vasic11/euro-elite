@@ -91,6 +91,23 @@ It is on `https://live.euroleague.net/api/<Name>?gamecode={n}&seasoncode={s}`,
   `/api/live/game/[code]` (CDN `s-maxage=30`), never the API.
 - Header and Boxscore can each be a basket ahead (176/03 box ahead, 176/09
   Header ahead): show the higher score per team (`mergeLiveScore`).
+- PlayByPlay and Points of a finished game (`lib/stats/pbp/`, checked on 144,
+  139, 176, 112):
+  - Order = position in the list. `NUMBEROFPLAY` jumps back 8–10 times a game;
+    use it only to join `Points.NUM_ANOT` (matches 100 %).
+  - `POINTS_A/B` are set only on baskets, and are null while that team has 0:
+    count the score from the baskets, compare with the API's.
+  - `MARKERTIME` = time left, "" on `BP`/`EP`/`EG`; it can go up by 1–3 s.
+  - Substitutions in a break come before `BP`: a new overtime starts after
+    `EP`. All overtimes share `ExtraTime`.
+  - Starters (v3 `startFive`) + `IN`/`OUT` give the official +/- for all
+    24 players of every game. Seconds can differ: 1–2 s, or a whole minute for
+    players substituted right before an overtime (112), so never check seconds.
+  - An assist (`AS`) comes right after its basket. Team rebounds, team
+    turnovers and timeouts have no player.
+  - Coordinates are cm from the rim, both teams on one half; free throws are
+    (-1, -1), missed ones are only in PlayByPlay. `ZONE` letters do not follow
+    the lane; no shot type beyond two/three (no dunks, layups).
 - v2 `gameStatus` is `"Confirmed"` even for an unplayed game (it is about the
   date, not the result).
 

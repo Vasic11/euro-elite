@@ -2,3 +2,4 @@
 
 # Raw API snapshots: keep the bytes exactly as recorded.
 fixtures/live/** -text
+fixtures/pbp/** -text
