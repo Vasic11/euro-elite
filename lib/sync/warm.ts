@@ -43,8 +43,11 @@ export type WarmKind = "global" | "mvp" | "game" | "club" | "player";
 
 export type WarmPath = { path: string; kind: WarmKind };
 
-/** Most pages warmed after one sync. */
-export const WARM_LIMIT = 60;
+/**
+ * Most pages warmed after one sync. Two games need about 68 (10 global and MVP,
+ * 2 games, up to 10 upcoming, 4 clubs, ~42 players), so 60 cut the last players.
+ */
+export const WARM_LIMIT = 90;
 
 /**
  * Estimated Runtime Cache reads of one render, in Vercel's 8 KB units:

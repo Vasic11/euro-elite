@@ -87,7 +87,7 @@ export function BoxScore({
             items={items}
             getKey={(i) => (i.kind === "player" ? i.player.personCode : "team")}
             getRow={(i) =>
-              i.kind === "player" ? statRow([i.player.line], "totals")! : box.total!
+              i.kind === "player" ? statRow([i.player.line], "totals", true)! : box.total!
             }
             variant="games"
             emphasize={(i) => i.kind === "team"}

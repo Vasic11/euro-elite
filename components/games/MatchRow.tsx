@@ -18,8 +18,8 @@ import { MatchRowSide } from "./MatchRowSide";
  * home page round card, one club's season). While a game is live by the
  * live data (`LiveTime`, `LiveRowSide`: one shared poll of /api/live) the
  * time becomes the period and clock and the scores follow the game, with the
- * winner bold once it is over; live by
- * the browser's clock only, a red "LIVE" with the score a sync stored, if any. `ranks` adds each club's place in
+ * winner bold once it is over; before the first answer a skeleton, or a red
+ * "LIVE" with the score a sync stored (`useLiveView`). `ranks` adds each club's place in
  * the table after its name ("Paris (8)").
  */
 export function MatchRow({
@@ -58,7 +58,12 @@ export function MatchRow({
               "FT"
             )
           ) : (
-            <LiveTime gameCode={game.gameCode} date={game.date}>
+            <LiveTime
+              gameCode={game.gameCode}
+              date={game.date}
+              homeScore={homeScore}
+              awayScore={awayScore}
+            >
               {formatTime(game.date)}
             </LiveTime>
           )}

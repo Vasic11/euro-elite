@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveNow } from "@/components/games/useLiveScore";
 import { useClock } from "@/components/ui/useClock";
 import { type RoundSummary, seasonProgress } from "@/lib/stats/homeView";
 
@@ -16,7 +17,9 @@ const SEGMENT_WIDTH: Record<string, string> = {
  * next game day, over a bar split into regular season, play-in, playoffs and
  * Final Four. Each phase fills with its played games; the later ones stay
  * empty until the league schedules them. Text and fill follow the browser's
- * clock (`useClock`), so the round switches on time on a static page.
+ * clock (`useClock`), so the round switches on time on a static page. While
+ * games are on, "3 live now" (from the live scores the page already polls)
+ * takes the place of the next game day.
  */
 export function SeasonBar({
   renderedAt,
@@ -29,6 +32,7 @@ export function SeasonBar({
   upcoming: string[];
 }) {
   const now = useClock(renderedAt);
+  const liveNow = useLiveNow();
   const { title, status, next, segments } = seasonProgress(rounds, upcoming, now);
   if (!title) return null;
 
@@ -38,13 +42,24 @@ export function SeasonBar({
         <span className="font-display text-xl leading-tight font-bold uppercase">
           {title}
         </span>
-        <span className="text-sm text-ink-muted">
+        {/* Its own line on a phone: "next" and "live now" differ in length, and one
+            fitting beside the title would move the page when they swap */}
+        <span className="text-sm text-ink-muted max-sm:basis-full">
           {status}
-          {next && (
+          {liveNow > 0 ? (
             <>
               {" · "}
-              next: <span className="font-semibold text-ink">{next}</span>
+              <span className="font-semibold whitespace-nowrap text-loss">
+                {liveNow} live now
+              </span>
             </>
+          ) : (
+            next && (
+              <>
+                {" · "}
+                next: <span className="font-semibold text-ink">{next}</span>
+              </>
+            )
           )}
         </span>
       </p>

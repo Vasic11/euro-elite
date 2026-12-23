@@ -1,7 +1,7 @@
 /**
- * A period label ("Q4 · 03:06", "End Q1", "Q2") with every quarter's "Q" in
- * Barlow (`font-sans`): in Barlow Condensed the Q's tail is so short that
- * "Q4" reads as "04". The digits stay in the surrounding font. No hooks, so
+ * A column header of the points-by-quarter table ("Q1".."Q4", "OT") with the
+ * "Q" in Barlow (`font-sans`): in Barlow Condensed its tail is so short that
+ * "Q4" reads as "04". Live states say "4th" instead (`periodLabel`). The digits stay in the surrounding font. No hooks, so
  * server and client components both use it; the text itself is unchanged
  * (screen readers and copy-paste still get "Q4").
  */

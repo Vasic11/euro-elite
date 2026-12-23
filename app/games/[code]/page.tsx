@@ -8,7 +8,6 @@ import { finalLabel, GAME_HEADER_ID, GameHeader } from "@/components/games/GameH
 import { type GameTab, GameTabs } from "@/components/games/GameTabs";
 import { LiveGameTabs } from "@/components/games/LiveGameTabs";
 import type { LiveRosterPlayer } from "@/components/games/LiveBoxScore";
-import { LiveNote } from "@/components/games/LiveNote";
 import { FinalOverview } from "@/components/games/overview/FinalOverview";
 import { HeadToHead } from "@/components/games/overview/HeadToHead";
 import { PreviewOverview } from "@/components/games/overview/PreviewOverview";
@@ -74,9 +73,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * URL hash (#box, #stats, #h2h). Everything comes from three cache entries:
  * the game (game-v4), the season and the pair's history. While an unplayed
  * game is live, the header and the sticky bar show score, period and clock
- * from /api/live (polled in the browser only, the page stays static); live by
- * the browser's clock without live data, "LIVE" (or the synced score) and
- * `LiveNote`. On this page the browser polls /api/live/game/[code] instead,
+ * from /api/live (polled in the browser only, the page stays static); before
+ * the first answer a skeleton, without one a short note (`useLiveView`). On this page the browser polls /api/live/game/[code] instead,
  * which adds the live box score: a "Box score" tab joins Preview/H2H while it
  * is live (`LiveGameTabs`), until the sync marks the game played and the page
  * renders the played layout from the database.
@@ -141,7 +139,6 @@ export default async function GamePage({ params }: Props) {
               }
         }
       />
-      {!final && <LiveNote gameCode={game.gameCode} date={game.date} />}
 
       {final ? (
         <FinalGameCenter

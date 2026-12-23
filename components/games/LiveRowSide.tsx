@@ -2,17 +2,17 @@
 
 import type { ComponentProps } from "react";
 
-import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
+import { liveLabel } from "@/lib/stats/liveView";
 
 import { MatchRowSide } from "./MatchRowSide";
-import { useLiveScore } from "./useLiveScore";
+import { useLiveView } from "./useLiveView";
 
 /**
- * One side of a game row for a game not yet played: the live score once
- * `/api/live` has it, else `fallback` (the score the last sync stored, or
- * nothing). Once the live data says the game is over, the winner is bold and
- * the loser muted, as in the row of a played game. The server and hydration
- * render the fallback.
+ * One side of a game row for a game not yet played: the live score once the
+ * live route has it, else `fallback` (the score the last sync stored). While a
+ * live game has neither, a skeleton until the first answer, then "–". Once the
+ * live data says the game is over, the winner is bold and the loser muted, as
+ * in the row of a played game. The server and hydration render the fallback.
  */
 export function LiveRowSide({
   gameCode,
@@ -25,14 +25,21 @@ export function LiveRowSide({
   date: string;
   side: 0 | 1;
   fallback: number | null;
-} & Omit<ComponentProps<typeof MatchRowSide>, "score" | "result">) {
-  const live = useLiveScore({ gameCode, date, played: false });
-  if (!hasLiveScore(live)) {
-    return <MatchRowSide {...rest} score={fallback} result={null} />;
+} & Omit<ComponentProps<typeof MatchRowSide>, "score" | "result" | "missing">) {
+  const view = useLiveView({ gameCode, date });
+  if (view.kind !== "score") {
+    return (
+      <MatchRowSide
+        {...rest}
+        score={fallback}
+        result={null}
+        missing={view.kind === "scheduled" ? undefined : view.kind}
+      />
+    );
   }
-  const mine = live.score[side];
-  const theirs = live.score[1 - side];
-  const over = !liveLabel(live).running;
+  const mine = view.data.score[side];
+  const theirs = view.data.score[1 - side];
+  const over = !liveLabel(view.data).running;
   return (
     <MatchRowSide
       {...rest}

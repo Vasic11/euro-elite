@@ -22,7 +22,7 @@ export function mobileBoxTeam(
       dorsal: p.dorsal,
       started: p.line.started,
       imageUrl: headshots.get(p.personCode) ?? null,
-      row: statRow([p.line], "totals")!,
+      row: statRow([p.line], "totals", true)!,
       ...(onCourt ? { onCourt: onCourt.has(p.personCode) } : {}),
     })),
     dnp: box.dnp.map((p) => ({

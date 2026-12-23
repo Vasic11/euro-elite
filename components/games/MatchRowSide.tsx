@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { TeamSummary } from "@/lib/euroleague/types";
 
 import { ClubCrest } from "./ClubCrest";
@@ -15,12 +16,15 @@ export function MatchRowSide({
   result,
   highlight,
   rank,
+  missing,
 }: {
   team: TeamSummary;
   score: number | null;
   result: RowResult;
   highlight: boolean;
   rank?: number;
+  /** A live game without any score: the first answer is on its way, or there is none. */
+  missing?: "loading" | "unavailable";
 }) {
   const weight = result === "won" ? "font-bold" : "font-medium";
   return (
@@ -48,6 +52,10 @@ export function MatchRowSide({
         >
           {score}
         </span>
+      )}
+      {score == null && missing === "loading" && <Skeleton className="h-3.5 w-5" />}
+      {score == null && missing === "unavailable" && (
+        <span className="shrink-0 text-ink-faint">–</span>
       )}
     </span>
   );

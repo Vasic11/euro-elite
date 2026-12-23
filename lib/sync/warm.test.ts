@@ -4,6 +4,7 @@ import { WARM_UPCOMING_MAX } from "@/lib/data/prerender";
 
 import {
   EMPTY_TOUCHED,
+  WARM_LIMIT,
   estimateUnits,
   isWarmingEnabled,
   warmColumns,
@@ -99,6 +100,24 @@ describe("warmPaths", () => {
     expect(paths).toHaveLength(60);
     expect(paths.slice(0, 6).map((p) => p.path)).toEqual(GLOBALS);
     expect(paths.at(-1)).toEqual({ path: "/players/000046", kind: "player" });
+  });
+
+  it("fits an evening of two games with every player, and cuts the third's last ones", () => {
+    const evening = (count: number): SyncTouched => ({
+      games: Array.from({ length: count }, (_, i) =>
+        game({ gameCode: 141 + i, homeClubCode: `H${i}`, awayClubCode: `A${i}` }),
+      ),
+      players: Array.from({ length: count * 21 }, (_, i) => String(i).padStart(6, "0")),
+      upcoming: Array.from({ length: 10 }, (_, i) => 200 + i),
+    });
+    const two = warmPaths(evening(2));
+    // 10 global and MVP + 2 games + 10 upcoming + 4 clubs + 42 players
+    expect(two).toHaveLength(68);
+    expect(two.filter((p) => p.kind === "player")).toHaveLength(42);
+    expect(estimateUnits(two).units).toBe(8 * 20 + 2 * 28 + 12 * 22 + 4 * 20 + 42 * 23);
+    const three = warmPaths(evening(3));
+    expect(three).toHaveLength(WARM_LIMIT);
+    expect(three.filter((p) => p.kind === "club")).toHaveLength(6);
   });
 
   it("puts upcoming games after the played ones and before clubs", () => {

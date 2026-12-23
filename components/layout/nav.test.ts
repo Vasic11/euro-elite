@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SECTIONS, STATS_LINKS, activeSection, matchesPrefix } from "./nav";
+import { SECTIONS, STATS_LINKS, activeSection, matchesPrefix, sitePath } from "./nav";
 
 const section = (path: string) => {
   const i = activeSection(path);
@@ -56,6 +56,14 @@ describe("activeSection", () => {
   it("knows the new pages", () => {
     expect(section("/fantasy")).toBe("fantasy");
     expect(section("/more")).toBe("more");
+  });
+});
+
+describe("sitePath", () => {
+  it("turns the server's name of the home page into the browser's (React #418)", () => {
+    expect(sitePath("/index")).toBe("/");
+    expect(section(sitePath("/index"))).toBe("home");
+    for (const path of ["/", "/games", "/games/176"]) expect(sitePath(path)).toBe(path);
   });
 });
 

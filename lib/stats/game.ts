@@ -36,7 +36,7 @@ export type GamePlayerLine = {
 export type TeamBox = {
   /** Players who got on the court: starters first, then by minutes, then by number. */
   played: GamePlayerLine[];
-  /** In the squad with 0 seconds, by number. */
+  /** In the squad with 0 seconds (and not on the court now), by number. */
   dnp: GamePlayerLine[];
   /** Sum of the players who played; null when nobody did (no box score). */
   total: StatRow | null;
@@ -45,25 +45,36 @@ export type TeamBox = {
 const byDorsal = (a: GamePlayerLine, b: GamePlayerLine) =>
   (a.dorsal ?? 999) - (b.dorsal ?? 999) || a.name.localeCompare(b.name);
 
-/** The box score of the home (`isHome`) or away team. */
-export function teamBox(players: GamePlayerLine[], isHome: boolean): TeamBox {
+/**
+ * The box score of the home (`isHome`) or away team. `onCourt` (live only):
+ * codes of the players on the court now; the API can still give them 0:00 or
+ * "DNP", but they are playing.
+ */
+export function teamBox(
+  players: GamePlayerLine[],
+  isHome: boolean,
+  onCourt: ReadonlySet<string> = new Set(),
+): TeamBox {
+  const hasPlayed = (p: GamePlayerLine) =>
+    p.line.seconds > 0 || onCourt.has(p.personCode);
   const mine = players.filter((p) => p.isHome === isHome);
   const played = mine
-    .filter((p) => p.line.seconds > 0)
+    .filter(hasPlayed)
     .toSorted(
       (a, b) =>
         Number(b.line.started) - Number(a.line.started) ||
         b.line.seconds - a.line.seconds ||
         byDorsal(a, b),
     );
-  const dnp = mine.filter((p) => p.line.seconds <= 0).toSorted(byDorsal);
+  const dnp = mine.filter((p) => !hasPlayed(p)).toSorted(byDorsal);
   return {
     played,
     dnp,
-    // DNP lines are left out on purpose (statRow skips them too).
+    // DNP lines are left out on purpose.
     total: statRow(
       played.map((p) => p.line),
       "totals",
+      true,
     ),
   };
 }

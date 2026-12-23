@@ -410,6 +410,16 @@ of each section.
   342 → 100). Before, unplayed games were never built ahead; now the next
   round is, and the warm-up after a sync requests up to 10 games tipping off
   within 24 h (`touched.upcoming`), after the played games, before clubs.
+- **Live, second round (Dec 2026, `fix/live-round2`).** After the first real
+  evening (22 Dec): one rule for what a live game shows (`liveAvailability`,
+  `useLiveView`): skeleton until the first answer, then the score or "Live
+  score unavailable right now". The clock no longer goes back when a CDN copy is older
+  (`newerSnapshot`), with a 60 s way out, because referees do take baskets
+  back. A player on the court with 0:00 is never "did not play" (`teamBox`
+  `onCourt`). "4th" instead of "Q4" outside the quarters table. Live CDN
+  `stale-while-revalidate` 30 → 15: oldest copy 45 s instead of 60, same bound
+  on calls. `WARM_LIMIT` 60 → 90: two games need ~68 pages; at most ~690 more
+  units per sync, roughly 4% of the monthly 1M at worst.
 
 ## Known risks
 
@@ -467,6 +477,10 @@ of each section.
   429 (error 1015, `Retry-After` ~270 s) for the whole IP. Its CDN also once
   served XML for an `Accept: application/json` request. Scripts pause between
   calls, check `content-type` and honor `Retry-After`.
+- React #418 on the home page only, only on Vercel: after ISR the server
+  renders `/` with `usePathname()` = `/index`, so the header had no active
+  link. `args[]=HTML` in the error means an element, not a text, differs;
+  dev does not show it. Fixed with `sitePath` (`components/layout/nav.ts`).
 - The v2 games `winner` field is the season's champion, not the game's winner.
 - In Next 16 the dev server keeps `unstable_cache` entries in
   `.next/dev/cache` (fetch cache in `.next/dev/cache/fetch-cache`), not

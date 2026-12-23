@@ -63,7 +63,7 @@ const live = (
 
 const IDLE = "public, max-age=0, s-maxage=300";
 const IDLE_LONG = "public, max-age=0, s-maxage=1800";
-const LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
+const LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=15";
 const ERROR = "public, max-age=0, s-maxage=120";
 
 /** A fresh module each test: the in-memory memo and back-off start empty. */

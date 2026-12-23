@@ -9,6 +9,7 @@ import {
   parseLiveBody,
 } from "@/lib/euroleague/schemas";
 
+import { teamBox } from "./game";
 import {
   type LiveState,
   liveBoxPlayers,
@@ -331,6 +332,19 @@ describe("liveBoxPlayers", () => {
     const players = liveBoxPlayers(boxscore(176, "03-q2-box-ahead")!);
     expect(players.filter((p) => p.isHome && p.onCourt)).toHaveLength(5);
     expect(players.filter((p) => !p.isHome && p.onCourt)).toHaveLength(5);
+  });
+
+  it("nobody on the court is listed as did not play, even without minutes", () => {
+    const players = liveBoxPlayers(boxscore(176, "03-q2-box-ahead")!);
+    const onCourt = players.filter((p) => p.onCourt);
+    // Kai Jones just came in: on the court, minutes still "DNP".
+    expect(onCourt.filter((p) => p.line.seconds === 0)).toHaveLength(1);
+    const codes = new Set(onCourt.map((p) => p.personCode));
+    for (const isHome of [true, false]) {
+      const box = teamBox(players, isHome, codes);
+      expect(box.dnp.filter((p) => codes.has(p.personCode))).toEqual([]);
+      expect(box.played.filter((p) => codes.has(p.personCode))).toHaveLength(5);
+    }
   });
 
   it("matches the final v3 box score except technical/flagrant fouls", () => {

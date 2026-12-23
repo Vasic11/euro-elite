@@ -2,6 +2,7 @@
  * What the site shows for a live game, and when the browser asks again.
  * Pure functions on the `/api/live` response, no fetch, DB or React.
  */
+import { ordinal } from "@/lib/euroleague/format";
 import type { LiveBoxscoreDto, LiveHeaderDto } from "@/lib/euroleague/schemas";
 
 import { isLiveAt } from "./live";
@@ -55,9 +56,13 @@ export function hasLiveScore(s: LiveScore | null | undefined): s is LiveScore & 
   return s != null && s.score != null && s.phase !== "pregame";
 }
 
-/** "Q1".."Q4", then "OT", "2OT"… */
+/**
+ * "1st".."4th", then "OT", "2OT"…: a live state next to a clock. Not "Q1":
+ * in the display font it reads as "01". The points-by-quarter table keeps
+ * "Q1".."Q4" (`periodHeaders`).
+ */
 export function periodLabel(period: number): string {
-  if (period <= 4) return `Q${period}`;
+  if (period <= 4) return ordinal(period);
   const ot = period - 4;
   return ot === 1 ? "OT" : `${ot}OT`;
 }
@@ -100,7 +105,7 @@ export function liveLabel(s: Pick<LiveState, "phase" | "period" | "clock">): {
 
 /**
  * The state line under the score on the home page's featured card:
- * "Q4 · 03:06" while a period is on, "End Q1" in a break, "Halftime", and
+ * "4th · 03:06" while a period is on, "End 1st" in a break, "Halftime", and
  * "Final" (· OT) once the game ended, confirmed or not. `running` as in
  * `liveLabel`.
  */
@@ -112,6 +117,101 @@ export function featuredLiveLine(s: Pick<LiveState, "phase" | "period" | "clock"
   return s.phase === "break"
     ? { text: label.short, running: true }
     : { text: label.long, running: label.running };
+}
+
+/**
+ * What the browser knows from the live route about a game it has no score for:
+ * nothing yet, no answer for `LIVE_SLOW_MS`, a failed request, an answer
+ * (the game may be missing from it), a 404 (the server does not see the game
+ * live), or live scores switched off.
+ */
+export type LiveAnswer = "none" | "slow" | "failed" | "ok" | "not-live" | "off";
+
+/** Without an answer this long after the first request, stop showing a skeleton. */
+export const LIVE_SLOW_MS = 10_000;
+/**
+ * The database and the CDN may see a game live a little after the browser's
+ * clock does (memo 60 s, cached 404 30–45 s): this long after tip-off a missing
+ * game is about to start, not unavailable.
+ */
+export const LIVE_STARTING_MS = 3 * 60_000;
+
+/**
+ * What to show for a game that is live by the browser's clock: its score, a
+ * skeleton (`loading`), the tip-off as before the game (`starting`: the API
+ * says it has not begun), or that the live score is `unavailable`.
+ * `sinceTip` = ms since the scheduled tip-off.
+ */
+export function liveAvailability(
+  score: LiveScore | null,
+  answer: LiveAnswer,
+  sinceTip: number,
+): "score" | "loading" | "starting" | "unavailable" {
+  if (hasLiveScore(score)) return "score";
+  if (answer === "none") return "loading";
+  if (answer === "slow" || answer === "failed" || answer === "off") return "unavailable";
+  if (score?.phase === "pregame" || sinceTip < LIVE_STARTING_MS) return "starting";
+  return "unavailable";
+}
+
+/** Games being played right now: breaks count, before tip-off and after the end do not. */
+export function liveNowCount(scores: Iterable<LiveScore>): number {
+  return [...scores].filter((s) => hasLiveScore(s) && liveLabel(s).running).length;
+}
+
+/**
+ * How far the game is, as a number that only grows: period, then time played in
+ * it, then the break after it, then the end. Null when the phase does not say.
+ */
+function progressOf(s: LiveScore): number | null {
+  if (s.phase === "final") return Infinity;
+  if (s.period == null) return null;
+  const period = s.period * 10_000;
+  switch (s.phase) {
+    case "live": {
+      // No clock = the period is about to start.
+      if (!s.clock) return period;
+      const [minutes, seconds] = s.clock.split(":").map(Number);
+      return period + 1 + 600 - (minutes * 60 + seconds);
+    }
+    case "break":
+    case "halftime":
+      return period + 5_000;
+    case "ended":
+      return period + 6_000;
+    default:
+      return null;
+  }
+}
+
+/** An older-looking answer is accepted once the server insists on it this long. */
+export const HOLD_OLDER_MS = 60_000;
+
+/**
+ * Whether the browser takes `next` over the state it shows. CDN copies differ
+ * in age, so an answer can be older than the previous one: an earlier moment
+ * of the game or fewer points is refused. Referees do take a basket back or put
+ * time on the clock, so after `HOLD_OLDER_MS` of such answers the server is
+ * right (its copies are never that old). `heldSince` = when the current run
+ * of refused answers began, null when there is none; pass back what is returned.
+ */
+export function newerSnapshot(
+  prev: LiveScore | null | undefined,
+  next: LiveScore,
+  heldSince: number | null,
+  now: number,
+): { accept: boolean; heldSince: number | null } {
+  const take = { accept: true, heldSince: null };
+  if (!hasLiveScore(prev)) return take;
+  // Never from a score back to "before the game".
+  if (!hasLiveScore(next)) return { accept: false, heldSince };
+  const [before, after] = [progressOf(prev), progressOf(next)];
+  const older =
+    (before != null && after != null && after < before) ||
+    next.score[0] + next.score[1] < prev.score[0] + prev.score[1];
+  if (!older) return take;
+  if (heldSince != null && now - heldSince >= HOLD_OLDER_MS) return take;
+  return { accept: false, heldSince: heldSince ?? now };
 }
 
 /**

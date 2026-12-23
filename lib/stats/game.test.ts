@@ -123,6 +123,25 @@ describe("teamBox", () => {
     expect(box.total?.values.seconds).toBe(1200);
   });
 
+  it("a player on the court with 0:00 has played, and his line counts (live)", () => {
+    const players = [
+      player("Starter", 5, { started: true, points: 4 }),
+      player("Just in", 9, { seconds: 0, foulsCommitted: 1 }),
+      player("Bench", 11, { seconds: 0 }),
+    ];
+    const live = teamBox(players, true, new Set(["Just in"]));
+    expect(live.played.map((p) => p.name)).toEqual(["Starter", "Just in"]);
+    expect(live.dnp.map((p) => p.name)).toEqual(["Bench"]);
+    expect(live.total?.values).toMatchObject({ points: 4, foulsCommitted: 1 });
+    // Without `onCourt` (a played game) 0 seconds is still "did not play".
+    expect(teamBox(players, true).dnp).toHaveLength(2);
+  });
+
+  it("has a total at tip-off, when all five are on the court with 0:00", () => {
+    const box = teamBox([player("A", 1, { seconds: 0 })], true, new Set(["A"]));
+    expect(box.total?.values.points).toBe(0);
+  });
+
   it("computes team percentages from summed makes and attempts", () => {
     const box = teamBox(
       [

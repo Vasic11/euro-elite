@@ -4,13 +4,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import type { TeamSummary } from "@/lib/euroleague/types";
-import { hasLiveScore, liveLabel } from "@/lib/stats/liveView";
+import { liveLabel } from "@/lib/stats/liveView";
 
 import { ClubCrest } from "./ClubCrest";
 import { LiveDot } from "./LiveDot";
-import { PeriodText } from "./PeriodText";
-import { useLive } from "./useLive";
-import { useLiveScore } from "./useLiveScore";
+import { useLiveView } from "./useLiveView";
 
 /** Navbar (64) + this bar (44) + the gap above the tabs (24). */
 const SHOW_BELOW_PX = 132;
@@ -39,22 +37,19 @@ export function StickyScoreBar({
   status: string;
   /**
    * For a game not yet played: tip-off and the scores the last sync stored.
-   * With live data (`useLiveScore`) the live score and the period and clock
-   * ("Q2 06:42", "HT", "Final", like a played game); live by the browser's clock only, a red "LIVE"
-   * and a synced score replaces "vs".
+   * With live data (`useLiveView`) the live score and the period and clock
+   * ("2nd 06:42", "HT", "Final", like a played game); without it, a synced
+   * score replaces "vs" beside a red "LIVE", else the bar stays as before the game.
    */
   pending?: { gameCode: number; date: string; homeScore: number; awayScore: number };
 }) {
   const [shown, setShown] = useState(false);
   const reduceMotion = useReducedMotion();
-  const live = useLive({
-    played: pending == null,
-    date: pending?.date ?? "",
-    ...pending,
-  });
-  const data = useLiveScore(pending ? { ...pending, played: false } : null);
-  const label = hasLiveScore(data) ? liveLabel(data) : null;
-  const liveScore = hasLiveScore(data) ? data.score : live?.score;
+  const view = useLiveView(pending ?? null);
+  const label = view.kind === "score" ? liveLabel(view.data) : null;
+  const synced =
+    view.kind === "loading" || view.kind === "unavailable" ? view.synced : null;
+  const liveScore = view.kind === "score" ? view.data.score : synced;
   // Once the live game ended, the winner is bold as after a played game.
   const done = label != null && !label.running && liveScore != null;
   const home = liveScore
@@ -118,11 +113,11 @@ export function StickyScoreBar({
             >
               {label ? (
                 label.running ? (
-                  <PeriodText text={label.short} />
+                  label.short
                 ) : (
                   label.long.replace(" · ", " ")
                 )
-              ) : live ? (
+              ) : synced ? (
                 <LiveDot />
               ) : (
                 status

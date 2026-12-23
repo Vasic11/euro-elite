@@ -127,7 +127,7 @@ only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 `RETURNING`); `revalidateTag("db", "max")` runs only when rows changed
 (`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs
 Vercel Runtime Cache writes. Then, in production only, the route warms up to
-60 pages in `after()` (`lib/sync/warm.ts` picks them from `runSync`'s
+90 pages in `after()` (`lib/sync/warm.ts` picks them from `runSync`'s
 `touched`, `lib/sync/warmPages.ts` waits for `/` to be STALE then fresh, then
 3 at a time), log line `[warm] … units≈N`, also stored on the run (`sync_runs.warmed`,
 `warm_failed`, `warm_units`, `warm_ms`, shown by `db:last-sync`); `WARM_PAGES=off` disables it
@@ -188,7 +188,8 @@ season entry via `getStandingsViews`, view and venue in the query like
 `/players`; Calendar scrolls sideways inside the card with the club sticky); `/mvp` puts the leader in `MvpHero`
 and switches Month / Season on a phone. A club's name in the UI is always
 `team.shortName` (the sponsor name only in page titles). Components never use raw API
-or DB shapes. Rendering: ISR with no time-based expiry (no `revalidate` on the
+or DB shapes. Navigation reads the path through `sitePath(usePathname())`: on
+Vercel the server's pathname of `/` after ISR is `/index` (React #418). Rendering: ISR with no time-based expiry (no `revalidate` on the
 caches); pages refresh only after a sync that changed rows. Production builds
 prerender only some game and player pages (`lib/data/prerender.ts`: last 2
 played rounds + next round + unplayed games < 72 h; top 100 players by
@@ -208,8 +209,10 @@ browser's clock (`useClock` + pure `lib/stats/homeView.ts`), from the season
 entry; the server only sends the candidate games, so nothing time-based is
 frozen into the static page. No live data: "live" is derived (started, not
 played, < 3 h; `lib/stats/live.ts`), shown on the featured card, in every
-game row (`LiveTime`, `components/ui/useClock`) and on the game page (header
-`LiveCenter`, `StickyScoreBar`, `LiveNote`; all via `components/games/useLive`).
+game row (`LiveTime`) and on the game page (header `LiveCenter`,
+`LivePeriods`, `StickyScoreBar`), all via `components/games/useLiveView`:
+score, skeleton until the first answer (10 s at most), tip-off while the API
+says pregame, else "Live score unavailable right now" (`liveAvailability`).
 Live: `/api/live` (Header of every game live by the DB) and, on the game page
 instead of it, `/api/live/game/[code]` (Header + Boxscore, 404 without any API
 call unless the DB sees that code live; `lib/live/scores.ts`, memo 15 s per
@@ -217,8 +220,10 @@ endpoint and game, one 429 pause; nothing live → CDN 30 s if a game starts
 < 10 min, 300 s < 2 h, else 1800 s). `LIVE_SCORES=off` (needs a Redeploy):
 both routes answer `off` with no DB/API, the browser stops polling. A game
 turning `final` makes `LiveFinalRefresh` (root layout) `router.refresh()` at
-+2/6/12/20 min until the page has it `played`. Quarter labels go through
-`PeriodText` ("Q" in Barlow: condensed "Q4" reads "04"). The browser store `useLiveScore.ts` polls
++2/6/12/20 min until the page has it `played`. Live states say "4th · 03:06"
+(`periodLabel`; condensed "Q4" reads "04"), only the points-by-quarter table
+says "Q4" (`PeriodText`). `newerSnapshot` refuses an answer older than the
+one shown (CDN copies differ), unless the server insists for 60 s. The browser store `useLiveScore.ts` polls
 one of them: `useLiveBox` (from `LiveGameTabs`) focuses the game. Score per
 team = the higher of Header and box (`mergeLiveScore`). Dev: `LIVE_FIXTURES`
 (`lib/live/devFixtures.ts`) serves recorded fixtures to both routes.

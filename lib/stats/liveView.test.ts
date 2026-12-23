@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import type { LivePhase } from "./liveState";
 import {
+  HOLD_OLDER_MS,
+  LIVE_STARTING_MS,
   type LiveScore,
   POLL_ENDED_MS,
   featuredLiveLine,
   finalGameCodes,
   finalRefreshDelay,
   hasLiveScore,
+  liveAvailability,
   liveLabel,
+  liveNowCount,
   livePartials,
+  newerSnapshot,
   nextPollDelay,
   periodLabel,
 } from "./liveView";
@@ -29,20 +34,20 @@ const score = (patch: Partial<LiveScore>): LiveScore => ({
 
 describe("periodLabel", () => {
   it("names quarters and overtimes", () => {
-    expect([1, 4, 5, 6, 7].map(periodLabel)).toEqual(["Q1", "Q4", "OT", "2OT", "3OT"]);
+    expect([1, 4, 5, 6, 7].map(periodLabel)).toEqual(["1st", "4th", "OT", "2OT", "3OT"]);
   });
 });
 
 describe("featuredLiveLine", () => {
-  it("period and clock, End Qn, Halftime, Final", () => {
+  it("period and clock, End of a quarter, Halftime, Final", () => {
     const line = (patch: Partial<LiveScore>) => featuredLiveLine(score(patch));
     expect(line({ period: 4, clock: "03:06" })).toEqual({
-      text: "Q4 · 03:06",
+      text: "4th · 03:06",
       running: true,
     });
-    expect(line({ clock: null })).toEqual({ text: "Q2", running: true });
+    expect(line({ clock: null })).toEqual({ text: "2nd", running: true });
     expect(line({ phase: "break", period: 1, clock: null })).toEqual({
-      text: "End Q1",
+      text: "End 1st",
       running: true,
     });
     expect(line({ phase: "halftime", clock: null })).toEqual({
@@ -62,17 +67,20 @@ describe("featuredLiveLine", () => {
 describe("liveLabel", () => {
   it("labels every phase", () => {
     expect(liveLabel(score({}))).toEqual({
-      short: "Q2 06:42",
-      long: "Q2 · 06:42",
+      short: "2nd 06:42",
+      long: "2nd · 06:42",
       running: true,
     });
-    expect(liveLabel(score({ clock: null }))).toMatchObject({ short: "Q2", long: "Q2" });
+    expect(liveLabel(score({ clock: null }))).toMatchObject({
+      short: "2nd",
+      long: "2nd",
+    });
     expect(liveLabel(score({ period: 5, clock: "03:12" }))).toMatchObject({
       short: "OT 03:12",
     });
     expect(liveLabel(score({ phase: "break", period: 1, clock: null }))).toMatchObject({
-      short: "End Q1",
-      long: "End of Q1",
+      short: "End 1st",
+      long: "End of 1st",
       running: true,
     });
     expect(liveLabel(score({ phase: "halftime", clock: null }))).toMatchObject({
@@ -107,6 +115,108 @@ describe("hasLiveScore", () => {
     expect(hasLiveScore(score({ phase: "pregame", score: [0, 0] }))).toBe(false);
     expect(hasLiveScore(score({ score: null }))).toBe(false);
     expect(hasLiveScore(null)).toBe(false);
+  });
+});
+
+describe("liveAvailability", () => {
+  const late = LIVE_STARTING_MS;
+  it("shows the score whenever there is one", () => {
+    for (const answer of ["none", "slow", "failed", "ok", "not-live"] as const) {
+      expect(liveAvailability(score({}), answer, late)).toBe("score");
+    }
+  });
+
+  it("waits for the first answer, then says there is none", () => {
+    expect(liveAvailability(null, "none", late)).toBe("loading");
+    for (const answer of ["slow", "failed", "off"] as const) {
+      expect(liveAvailability(null, answer, 0)).toBe("unavailable");
+    }
+  });
+
+  it("is starting while the API says pregame, or right after tip-off without the game", () => {
+    const pregame = score({ phase: "pregame", period: null, clock: null, score: [0, 0] });
+    expect(liveAvailability(pregame, "ok", 10 * late)).toBe("starting");
+    for (const answer of ["ok", "not-live"] as const) {
+      expect(liveAvailability(null, answer, late - 1)).toBe("starting");
+      expect(liveAvailability(null, answer, late)).toBe("unavailable");
+    }
+  });
+});
+
+describe("liveNowCount", () => {
+  it("counts play and breaks, not games before tip-off or over", () => {
+    const phases: LivePhase[] = [
+      "live",
+      "break",
+      "halftime",
+      "unknown",
+      "pregame",
+      "ended",
+      "final",
+    ];
+    expect(liveNowCount(phases.map((phase) => score({ phase })))).toBe(4);
+    expect(liveNowCount([])).toBe(0);
+  });
+});
+
+describe("newerSnapshot", () => {
+  const now = 1_000_000;
+  const accepts = (prev: Partial<LiveScore>, next: Partial<LiveScore>) =>
+    newerSnapshot(score(prev), score(next), null, now).accept;
+
+  it("takes the first state and every later one", () => {
+    expect(newerSnapshot(null, score({}), null, now).accept).toBe(true);
+    expect(accepts({}, {})).toBe(true);
+    expect(accepts({}, { clock: "06:12" })).toBe(true);
+    expect(accepts({}, { score: [26, 31] })).toBe(true);
+    // The whole game in order: every step is later than the one before.
+    const steps: Partial<LiveScore>[] = [
+      { period: 1, clock: null },
+      { period: 1, clock: "10:00" },
+      { period: 1, clock: "00:01" },
+      { phase: "break", period: 1, clock: null },
+      { period: 2, clock: null },
+      { phase: "halftime", period: 2, clock: null },
+      { period: 4, clock: "00:01" },
+      { phase: "ended", period: 4, clock: null },
+      { period: 5, clock: "05:00" },
+      { phase: "ended", period: 5, clock: null },
+      { phase: "final", period: 5, clock: null },
+    ];
+    for (let i = 1; i < steps.length; i++) {
+      expect(accepts(steps[i - 1], steps[i])).toBe(true);
+      expect(accepts(steps[i], steps[i - 1])).toBe(false);
+    }
+  });
+
+  it("refuses more time left in the same period and fewer points", () => {
+    expect(accepts({}, { clock: "07:10" })).toBe(false);
+    expect(accepts({}, { score: [20, 31] })).toBe(false);
+    expect(accepts({}, { clock: "06:12", score: [20, 31] })).toBe(false);
+  });
+
+  it("never goes from a score back to before the game", () => {
+    const pregame = score({ phase: "pregame", period: null, clock: null, score: [0, 0] });
+    expect(newerSnapshot(score({}), pregame, now - HOLD_OLDER_MS, now).accept).toBe(
+      false,
+    );
+  });
+
+  it("gives in once the server insists for a minute (a basket taken back)", () => {
+    const next = score({ score: [21, 31] });
+    const first = newerSnapshot(score({}), next, null, now);
+    expect(first).toEqual({ accept: false, heldSince: now });
+    const second = newerSnapshot(score({}), next, first.heldSince, now + 30_000);
+    expect(second).toEqual({ accept: false, heldSince: now });
+    expect(newerSnapshot(score({}), next, now, now + HOLD_OLDER_MS)).toEqual({
+      accept: true,
+      heldSince: null,
+    });
+    // A newer answer in between starts the minute again.
+    expect(newerSnapshot(score({}), score({ clock: "06:00" }), now, now + 1)).toEqual({
+      accept: true,
+      heldSince: null,
+    });
   });
 });
 
