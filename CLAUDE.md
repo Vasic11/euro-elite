@@ -73,7 +73,8 @@ learn through the work.
 | `npm run shots` | headless Chromium screenshots (320/390/1024/1280/1920, light/dark) + layout checks against `BASE_URL` (default :3000, dev server must run); `-- --page <path> --width 390,1280 --theme dark` to narrow, `--dpr 3` for a 3x phone (also flags blurry player photos) |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations (direct `DATABASE_URL`) and table browser, DEV DB |
 | `npm run db:last-sync` / `db:backfill-history` | last syncs / past seasons for H2H, DEV DB |
-| `npm run db:migrate:prod` / `db:studio:prod` / `db:last-sync:prod` / `db:backfill-history:prod` | same on PROD via `scripts/prod-db.mjs` (banner + 5 s wait); **owner only** |
+| `npm run db:backfill-pbp` | play-by-play of played games that have none, DEV DB; resumable, `-- --dry-run`, `--limit 5`, `--game 144`; prints table sizes |
+| `npm run db:migrate:prod` / `db:studio:prod` / `db:last-sync:prod` / `db:backfill-history:prod` / `db:backfill-pbp:prod` | same on PROD via `scripts/prod-db.mjs` (banner + 5 s wait); **owner only** |
 
 ## Stack (versions matter — Next 16 differs from training data)
 
@@ -97,12 +98,14 @@ lib/data/       what pages import: players, games, standings; assemble.ts (pure,
 lib/euroleague/ everything that knows the EuroLeague API (fetch, schemas); used by sync + health
 lib/stats/      pure functions (aggregation, form, standings, leaders) + tests
 lib/stats/pbp/  play-by-play: parse, lineups, shots, periods, check, encode (pure, tested;
-                not used by the sync or pages yet, plan in docs/plans/pbp.md)
+                stored by the sync, no page reads it yet, plan in docs/plans/pbp.md)
 lib/db/         Drizzle schema (10 tables), getDb(), queries.ts (season read), health.ts,
                 history.ts (H2H of past seasons, tag "history")
-lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync)
+lib/sync/       API → DB: rows.ts (pure mapping + rules, tested), run.ts (runSync),
+                pbp.ts + pbpRows.ts (play-by-play step, shared with the backfill)
 scripts/        last-sync.mjs (`npm run db:last-sync`), backfill-history.mjs
                 (`npm run db:backfill-history`, pure part history-rows.mjs),
+                backfill-pbp.ts (`npm run db:backfill-pbp`, runs lib/sync/pbp.ts via tsx),
                 prod-db.mjs (`:prod` wrapper, pure part db-target.mjs),
                 screenshots.mjs (`npm run shots`, pure part shots-pages.mjs),
                 vercel-ignore.mjs (`ignoreCommand` in vercel.json: Vercel skips
@@ -124,7 +127,12 @@ only, `isGameEvening` (`lib/sync/evening.ts`: a game started < 6 h ago, or
 at a time: partial unique index `sync_runs_one_running`, `claimRun` marks
 `running` rows > 5 min old failed and inserts `ON CONFLICT DO NOTHING`
 (`lib/sync/claim.ts`) → `skipped: "overlap"`. Both routes share
-`lib/sync/cronRoute.ts`. Upserts
+`lib/sync/cronRoute.ts`. Last step, `syncPbp`: play-by-play and shots of up to
+12 games without a `game_pbp` row (evening: 2) plus one refresh per game 14 h
+after tip-off. It never throws and never changes the run's status (a bad game
+would block the "ok" run `/api/health` needs): problems go to
+`sync_runs.error`. Its rows are not in `rows_changed`, so they mark no page
+stale until a page reads them. Upserts
 only touch rows whose values differ (`lib/sync/upsert.ts`, `IS DISTINCT FROM` +
 `RETURNING`); `revalidateTag("db", "max")` runs only when rows changed
 (`sync_runs.rows_changed`, `cache_invalidated`) — every stale entry costs

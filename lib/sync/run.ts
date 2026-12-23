@@ -28,7 +28,7 @@ import {
 
 import { claimResult, staleRunCutoff } from "./claim";
 import { EVENING_RECENT_MS, isGameEvening } from "./evening";
-
+import { EMPTY_PBP, syncPbp, type PbpSyncResult } from "./pbp";
 import {
   boxScoreRows,
   gamesNeedingBoxScore,
@@ -72,6 +72,8 @@ export type SyncResult = {
   cacheInvalidated: boolean;
   /** Games whose box score rows changed and the players in them, for warming pages. */
   touched: SyncTouched;
+  /** Play-by-play, apart from everything above: it never changes `status`. */
+  pbp: PbpSyncResult;
   error?: string;
 };
 
@@ -328,7 +330,8 @@ async function claimRun(now: Date) {
  * Sync from the EuroLeague API into the database: in `full` mode clubs,
  * rosters, schedule, then box scores of played games that are missing or
  * from the last 3 days; in `evening` mode only the schedule (passed in when
- * the caller already has it) and box scores from the last 6 h.
+ * the caller already has it) and box scores from the last 6 h. Both end with
+ * a few games of play-by-play (`syncPbp`).
  * Every write is an upsert, so running it twice is harmless; two at once are
  * prevented by `claimRun`.
  */
@@ -353,6 +356,7 @@ export async function runSync(
     rowsChanged: 0,
     cacheInvalidated: false,
     touched: EMPTY_TOUCHED,
+    pbp: EMPTY_PBP,
   };
   const changes: Changes = { rows: 0, touched: { games: [], players: [] } };
 
@@ -363,6 +367,16 @@ export async function runSync(
     result.boxScoresSynced = box.synced;
     result.boxScoresFailed = box.failed;
     result.status = box.failed === 0 ? "ok" : "partial";
+    // Not in `changes` on purpose: no page reads the play-by-play yet, so new
+    // rows must not mark pages stale or warm them (each costs Runtime Cache).
+    // The PR that makes the game page read it adds `pbp.changed` to
+    // `changes.rows` and the games to `touched`, and bumps the cache key.
+    // Status stays as it was: /api/health needs an "ok" run every 36 h, which
+    // one game with bad play-by-play would block.
+    result.pbp = await syncPbp(now, mode);
+    if (result.pbp.problems.length > 0) {
+      result.error = `PBP: ${result.pbp.problems.join("; ")}`.slice(0, 500);
+    }
   } catch (error) {
     result.status = "failed";
     result.error = describeError(error);

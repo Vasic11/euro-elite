@@ -21,6 +21,8 @@
     "db:last-sync:prod": "node scripts/prod-db.mjs scripts/last-sync.mjs",
     "db:backfill-history": "node --env-file=.env.local scripts/backfill-history.mjs",
     "db:backfill-history:prod": "node scripts/prod-db.mjs scripts/backfill-history.mjs",
+    "db:backfill-pbp": "node --env-file=.env.local --conditions=react-server --import tsx scripts/backfill-pbp.ts",
+    "db:backfill-pbp:prod": "node scripts/prod-db.mjs --conditions=react-server --import tsx scripts/backfill-pbp.ts",
     "record:live": "node scripts/record-live.mjs",
     "shots": "node scripts/screenshots.mjs"
   },
@@ -47,6 +49,7 @@
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

@@ -29,7 +29,10 @@ export function startersOf(box: BoxRow[]): Starters {
 export type GameCheck = {
   /** The end of the game ("EG") is recorded. */
   complete: boolean;
+  /** The final score is the official one. */
   scoreOk: boolean;
+  /** Every basket has the API's running score; false = baskets listed out of order. */
+  flowOk: boolean;
   /** Five on each side all game and every player's +/- equals the official one. */
   lineupsOk: boolean;
   /** Every shot has its play and each player's made/attempted match. */
@@ -63,7 +66,7 @@ export function checkGame(input: {
     );
   }
   if (game.scoreMismatches > 0) {
-    scoreIssues.push(`${game.scoreMismatches} baskets with another running score`);
+    issues.push(`${game.scoreMismatches} baskets with another running score`);
   }
 
   const lineupIssues: string[] = [];
@@ -106,6 +109,7 @@ export function checkGame(input: {
   return {
     complete,
     scoreOk: scoreIssues.length === 0,
+    flowOk: game.scoreMismatches === 0,
     lineupsOk: lineupIssues.length === 0,
     shotsOk: shotIssues.length === 0,
     issues: [...issues, ...scoreIssues, ...lineupIssues, ...shotIssues],

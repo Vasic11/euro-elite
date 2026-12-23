@@ -73,7 +73,7 @@ export async function euroleagueFetch<TSchema extends z.ZodType>(
 }
 
 /** Live endpoints we read; each has a schema in schemas.ts. */
-export type LiveEndpoint = "Header" | "Boxscore";
+export type LiveEndpoint = "Header" | "Boxscore" | "PlayByPlay" | "Points";
 
 /**
  * Fetches a live endpoint (`live.euroleague.net/api/<name>`) of one game.
@@ -84,12 +84,13 @@ export type LiveEndpoint = "Header" | "Boxscore";
  * - Returns null for the empty body the API sends before tip-off.
  * - A 429 throws with the `Retry-After` it came with, so the caller can back off.
  * - Checks the content type: the API's CDN once served XML.
+ * - `timeoutMs` gives up on a request that hangs (the sync has a time budget).
  */
 export async function euroleagueLiveFetch<TSchema extends z.ZodType>(
   name: LiveEndpoint,
   gameCode: number,
   schema: TSchema,
-  season: string = SEASON_CODE,
+  { season = SEASON_CODE, timeoutMs }: { season?: string; timeoutMs?: number } = {},
 ): Promise<z.infer<TSchema> | null> {
   const path = `${name}?gamecode=${gameCode}&seasoncode=${season}`;
   const url = new URL(`${EUROLEAGUE_LIVE_API_BASE}/${name}`);
@@ -99,6 +100,7 @@ export async function euroleagueLiveFetch<TSchema extends z.ZodType>(
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
     cache: "no-store",
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
 
   if (!res.ok) {
