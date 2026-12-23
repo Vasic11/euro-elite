@@ -187,9 +187,12 @@ lib/stats/                    proseci, forma, tabela, lideri, detaljne tabele ig
                               razlici, produžecima, formi i mesecu),
                               standingsView (pogledi tabele: games behind, mesečni rekordi, rekordi po razlici, nizovi)
                               (čiste funkcije, testovi)
+  pbp/                        play-by-play: parsiranje, petorke i +/-, šutevi, periodi i clutch,
+                              provera prema box score-u (još se ne čita u sync-u ni na stranicama)
 
 lib/db/                       baza (Neon Postgres, Drizzle)
-  schema.ts                   tabele: clubs, people, roster_stints, games, player_game_stats, sync_runs, history_games
+  schema.ts                   tabele: clubs, people, roster_stints, games, player_game_stats, sync_runs, history_games,
+                              game_pbp, shots, player_game_periods (play-by-play, prazne do sync-a)
   client.ts                   getDb() preko Neon HTTP drajvera (pooled konekcija)
   queries.ts                  cela sezona kao jedan keširan zapis + sve utakmice jednog igrača (zapis po igraču), tag "db"
   health.ts                   provera: poslednji ok sync mlađi od 36 h

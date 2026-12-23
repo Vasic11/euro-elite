@@ -286,6 +286,58 @@ export const liveBoxscoreSchema = z.object({
   ),
 });
 
+const playSchema = z.object({
+  /** Joins with `NUM_ANOT` in Points. NOT the order of plays: it jumps back when a play is added later. */
+  NUMBEROFPLAY: z.number(),
+  /** Space-padded, blank for plays without a team (begin/end of a period). */
+  CODETEAM: z.string(),
+  /** "P013363   ", blank for team plays (team rebound, timeout). */
+  PLAYER_ID: z.string(),
+  PLAYTYPE: z.string(),
+  /** Time LEFT in the period, "mm:ss"; "" on BP, EP and EG. */
+  MARKERTIME: z.string().nullable(),
+  /** Score after a basket, null on every other play and while the team still has 0. */
+  POINTS_A: z.number().nullable(),
+  POINTS_B: z.number().nullable(),
+});
+
+const periodPlaysSchema = z.array(playSchema).nullish();
+
+/** `live.euroleague.net/api/PlayByPlay`: every play, one list per period. Team A is home. */
+export const playByPlaySchema = z.object({
+  CodeTeamA: z.string(),
+  CodeTeamB: z.string(),
+  FirstQuarter: periodPlaysSchema,
+  SecondQuarter: periodPlaysSchema,
+  ThirdQuarter: periodPlaysSchema,
+  /** API spelling. */
+  ForthQuarter: periodPlaysSchema,
+  /** All overtimes in one list. */
+  ExtraTime: periodPlaysSchema,
+});
+
+const flagSchema = z.enum(["0", "1"]).transform((value) => value === "1");
+
+/** `live.euroleague.net/api/Points`: field goal attempts plus made free throws. */
+export const pointsSchema = z.object({
+  Rows: z.array(
+    z.object({
+      NUM_ANOT: z.number(),
+      ID_PLAYER: z.string(),
+      /** "2FGM", "2FGA" (missed), "3FGM", "3FGA", "FTM". */
+      ID_ACTION: z.string(),
+      /** Centimeters from the rim, Y towards midcourt; (-1, -1) on free throws. */
+      COORD_X: z.number(),
+      COORD_Y: z.number(),
+      FASTBREAK: flagSchema,
+      SECOND_CHANCE: flagSchema,
+      POINTS_OFF_TURNOVER: flagSchema,
+    }),
+  ),
+});
+
+export type PlayByPlayDto = z.infer<typeof playByPlaySchema>;
+export type PointsDto = z.infer<typeof pointsSchema>;
 export type LiveHeaderDto = z.infer<typeof liveHeaderSchema>;
 export type LiveBoxscoreDto = z.infer<typeof liveBoxscoreSchema>;
 export type LivePlayerStatsDto = z.infer<typeof livePlayerStatsSchema>;

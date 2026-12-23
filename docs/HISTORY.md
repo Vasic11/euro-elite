@@ -420,6 +420,14 @@ of each section.
   `stale-while-revalidate` 30 → 15: oldest copy 45 s instead of 60, same bound
   on calls. `WARM_LIMIT` 60 → 90: two games need ~68 pages; at most ~690 more
   units per sync, roughly 4% of the monthly 1M at worst.
+- **Play-by-play storage (Dec 2026, `feat/pbp-parse`).** Plays are one jsonb
+  row per game (always read whole), shots and player periods are rows (queried
+  over a season). No `games.pbp_synced_at`: a `game_pbp` row says the same, and
+  existing tables stay untouched. Clutch is `period` 9 in the same table as the
+  quarters, guarded by `sumPeriods` and a CHECK. Lineups are trusted when +/-
+  equals the box score, not seconds: in game 112 the official minutes are off
+  by one for the six players substituted right before overtime. Plan and next
+  steps: `docs/plans/pbp.md`.
 
 ## Known risks
 

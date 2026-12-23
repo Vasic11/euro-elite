@@ -8,10 +8,12 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -20,6 +22,8 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+
+import type { EncodedPlays } from "@/lib/stats/pbp/encode";
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -181,6 +185,117 @@ export const playerGameStats = pgTable(
 );
 
 /**
+ * Play-by-play of one game, one row per game. The plays are jsonb because they
+ * are always read whole (game flow, lineups, the play-by-play tab) and never
+ * filtered in SQL; what is queried across games is in `shots` and
+ * `player_game_periods`. A missing row = not stored yet.
+ */
+export const gamePbp = pgTable(
+  "game_pbp",
+  {
+    seasonCode: text("season_code").notNull(),
+    gameCode: integer("game_code").notNull(),
+    /** Shape of `events`: `PBP_FORMAT` in lib/stats/pbp/encode.ts. */
+    format: smallint("format").notNull(),
+    events: jsonb("events").$type<EncodedPlays>().notNull(),
+    /** false = +/- from the substitutions differs from the box score: hide lineups. */
+    lineupsOk: boolean("lineups_ok").notNull(),
+    /** Last successful fetch, even when nothing changed. */
+    syncedAt: timestamptz("synced_at").notNull(),
+    updatedAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.seasonCode, t.gameCode] }),
+    foreignKey({
+      name: "game_pbp_game_fk",
+      columns: [t.seasonCode, t.gameCode],
+      foreignColumns: [games.seasonCode, games.gameCode],
+    }),
+  ],
+);
+
+/** One row per field goal attempt. Free throws have no position and are not here. */
+export const shots = pgTable(
+  "shots",
+  {
+    seasonCode: text("season_code").notNull(),
+    gameCode: integer("game_code").notNull(),
+    /** NUMBEROFPLAY of the shot, the same as `num` in `game_pbp.events`. */
+    num: smallint("num").notNull(),
+    personCode: text("person_code")
+      .notNull()
+      .references(() => people.code),
+    clubCode: text("club_code")
+      .notNull()
+      .references(() => clubs.code),
+    /** 1-4, then 5, 6... for overtimes. */
+    period: smallint("period").notNull(),
+    /** Seconds left in the period. */
+    sec: smallint("sec").notNull(),
+    /** Centimeters from the rim; y grows towards midcourt. */
+    x: smallint("x").notNull(),
+    y: smallint("y").notNull(),
+    /** 2 or 3, also for a miss. */
+    points: smallint("points").notNull(),
+    made: boolean("made").notNull(),
+    fastbreak: boolean("fastbreak").notNull(),
+    secondChance: boolean("second_chance").notNull(),
+    offTurnover: boolean("off_turnover").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seasonCode, t.gameCode, t.num] }),
+    foreignKey({
+      name: "shots_game_fk",
+      columns: [t.seasonCode, t.gameCode],
+      foreignColumns: [games.seasonCode, games.gameCode],
+    }),
+    index("shots_person_idx").on(t.personCode, t.seasonCode),
+  ],
+);
+
+/**
+ * Player splits by period. `period` 1-4, 5 = all overtimes, 9 = clutch. Clutch
+ * overlaps 4 and 5, so a total must always exclude it (`WHERE period <> 9` or
+ * `sumPeriods` in lib/stats/pbp/periods.ts).
+ */
+export const playerGamePeriods = pgTable(
+  "player_game_periods",
+  {
+    seasonCode: text("season_code").notNull(),
+    gameCode: integer("game_code").notNull(),
+    personCode: text("person_code")
+      .notNull()
+      .references(() => people.code),
+    period: smallint("period").notNull(),
+    clubCode: text("club_code")
+      .notNull()
+      .references(() => clubs.code),
+    seconds: smallint("seconds").notNull(),
+    points: smallint("points").notNull(),
+    fg2Made: smallint("fg2_made").notNull(),
+    fg2Att: smallint("fg2_att").notNull(),
+    fg3Made: smallint("fg3_made").notNull(),
+    fg3Att: smallint("fg3_att").notNull(),
+    ftMade: smallint("ft_made").notNull(),
+    ftAtt: smallint("ft_att").notNull(),
+    reb: smallint("reb").notNull(),
+    ast: smallint("ast").notNull(),
+    tov: smallint("tov").notNull(),
+    plusMinus: smallint("plus_minus").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seasonCode, t.gameCode, t.personCode, t.period] }),
+    foreignKey({
+      name: "player_game_periods_game_fk",
+      columns: [t.seasonCode, t.gameCode],
+      foreignColumns: [games.seasonCode, games.gameCode],
+    }),
+    index("player_game_periods_person_idx").on(t.personCode, t.seasonCode),
+    check("player_game_periods_period_check", sql`${t.period} IN (1, 2, 3, 4, 5, 9)`),
+  ],
+);
+
+/**
  * Results of past seasons (E2000 up to the season before SEASON_CODE), for the
  * head-to-head record on the game page. Filled once by
  * `npm run db:backfill-history`, never by the sync. Club codes stay exactly as
@@ -248,3 +363,6 @@ export type RosterStintRow = typeof rosterStints.$inferInsert;
 export type GameRow = typeof games.$inferInsert;
 export type PlayerGameStatsRow = typeof playerGameStats.$inferInsert;
 export type HistoryGameRow = typeof historyGames.$inferInsert;
+export type GamePbpRow = typeof gamePbp.$inferInsert;
+export type ShotRow = typeof shots.$inferInsert;
+export type PlayerGamePeriodRow = typeof playerGamePeriods.$inferInsert;
