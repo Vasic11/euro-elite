@@ -65,6 +65,17 @@ export const STATS_LINKS = [
 
 export type StatsHref = (typeof STATS_LINKS)[number]["href"];
 
+/**
+ * `usePathname()` as the visitor sees it. When Vercel renders the home page
+ * again after a sync (ISR), the server's pathname is "/index", while the
+ * browser's is "/": without this the server HTML has no active "Home" and
+ * React throws a hydration mismatch (#418). Every navigation component goes
+ * through it.
+ */
+export function sitePath(pathname: string): string {
+  return pathname === "/index" ? "/" : pathname;
+}
+
 /** `/players` matches `/players` and `/players/123`, never `/playersx`. */
 export function matchesPrefix(pathname: string, prefix: string): boolean {
   if (prefix === "/") return pathname === "/";

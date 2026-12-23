@@ -54,10 +54,10 @@ export function LiveBoxScore({
     line: p.line,
   }));
   const onCourt = new Set(players.filter((p) => p.onCourt).map((p) => p.personCode));
-  const boxes = [teamBox(lines, true), teamBox(lines, false)] as const;
+  const boxes = [teamBox(lines, true, onCourt), teamBox(lines, false, onCourt)] as const;
 
   const panelPlayers: PanelPlayer[] = lines
-    .filter((p) => p.line.seconds > 0)
+    .filter((p) => p.line.seconds > 0 || onCourt.has(p.personCode))
     .map((p) => ({
       personCode: p.personCode,
       name: p.name,
@@ -66,7 +66,7 @@ export function LiveBoxScore({
       team: p.isHome ? home : away,
       imageUrl: headshots.get(p.personCode) ?? null,
       hasProfile: profiles.has(p.personCode),
-      row: statRow([p.line], "totals")!,
+      row: statRow([p.line], "totals", true)!,
     }));
 
   return (

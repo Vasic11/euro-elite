@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { STATS_LINKS, matchesPrefix } from "./nav";
+import { STATS_LINKS, matchesPrefix, sitePath } from "./nav";
 import { useNotFoundPage } from "./notFoundPage";
 
 /**
@@ -24,7 +24,7 @@ export function StatsMenu({
   /** The active-section underline, rendered by the header. */
   indicator: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = sitePath(usePathname());
   const notFound = useNotFoundPage();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);

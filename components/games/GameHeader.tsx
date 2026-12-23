@@ -46,7 +46,7 @@ export function finalLabel(periods: number): {
  * na kolo), grb i ime oba kluba sa mestom i skorom na tabeli ("4th · 11-5"),
  * a u sredini rezultat (uvek u jednom redu) ili, pre utakmice, vreme, dan i
  * "in N days"; dok je utakmica uživo, rezultat, četvrtina i sat iz /api/live
- * (`LiveCenter`, `LivePeriods`), a bez live podataka "LIVE" ili skor iz
+ * (`LiveCenter`, `LivePeriods`), a do prvog odgovora skeleton ili skor iz
  * poslednjeg synca. Ispod rezultata poeni po četvrtinama. Dvorana, gledaoci i
  * sudije su u Overview tabu (`MatchInfo`).
  */
@@ -126,7 +126,7 @@ export function GameHeader({
               <h1 className="sr-only">
                 {game.home.team.name} vs {game.away.team.name}
               </h1>
-              {/* Live by the browser's clock: "LIVE" or the synced score */}
+              {/* Live by the browser's clock: score, skeleton or the synced score */}
               <LiveCenter
                 gameCode={game.gameCode}
                 date={game.date}

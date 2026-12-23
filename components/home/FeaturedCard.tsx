@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { ClubCrest } from "@/components/games/ClubCrest";
-import { PeriodText } from "@/components/games/PeriodText";
 import { FormMarks } from "@/components/standings/StandingsTable";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { ordinal } from "@/lib/euroleague/format";
 import {
   type Featured,
@@ -37,9 +37,10 @@ const SURFACE: Record<Featured["kind"], string> = {
  * fixed height (top line, the two clubs, a two-line footer), so swapping one
  * for another after hydration never moves the page. Upcoming and final carry
  * a 3 px orange line on top and a "why" chip (`featuredReason`); live is red.
- * With live data the line under the score is the game's state ("Q4 · 03:06",
- * "End Q1", "Halftime", "Final") and the top right stays empty, so the clock
- * is shown once; "Tip-off 20:45" only while there is no live state yet.
+ * With live data the line under the score is the game's state ("4th · 03:06",
+ * "End 1st", "Halftime", "Final") and the top right stays empty, so the clock
+ * is shown once. Without a score, live is a skeleton until the first answer
+ * (`waiting`), then the tip-off time and a line that says why.
  * The whole card links to
  * the game (stretched link); a link inside it sits above that layer.
  */
@@ -47,12 +48,15 @@ export function FeaturedCard({
   featured,
   now,
   live = null,
+  waiting = false,
   star,
 }: {
   featured: Featured;
   now: number;
   /** Only for `live`: score, period and clock from /api/live. */
   live?: (LiveScore & { score: [number, number] }) | null;
+  /** Only for `live` without data: the first answer has not come yet. */
+  waiting?: boolean;
   /** Only for `final`. */
   star: FeaturedStar | null;
 }) {
@@ -67,10 +71,10 @@ export function FeaturedCard({
   const finished = status != null && !status.running;
   const { day, time } = tipOff(game.date);
   const round = roundLabel(game.round, game.phase);
-  const hasScore = game.played || game.homeScore + game.awayScore > 0;
+  const hasScore = game.played || live != null || game.homeScore + game.awayScore > 0;
   const reason = kind === "live" ? null : featuredReason(game);
   const label =
-    kind === "upcoming"
+    kind === "upcoming" || !hasScore
       ? `${game.home.team.shortName} vs ${game.away.team.shortName}, ${day} ${time}`
       : `${game.home.team.shortName} ${game.homeScore}, ${game.away.team.shortName} ${game.awayScore}`;
 
@@ -125,8 +129,6 @@ export function FeaturedCard({
         </p>
         <span className="shrink-0 font-semibold text-ink-muted tabular-nums">
           {kind === "upcoming" && countdownLabel(game.date, now)}
-          {/* With live data the state is under the score: no second clock here */}
-          {kind === "live" && !live && <span className="text-loss">In progress</span>}
           {kind === "final" && (game.overtime ? "Final · OT" : "Final")}
         </span>
       </div>
@@ -152,7 +154,8 @@ export function FeaturedCard({
                     <Score value={game.awayScore} won={game.awayScore > game.homeScore} />
                   </>
                 ) : (
-                  <span className="text-ink-faint">vs</span>
+                  // Live without a score: on its way, or the tip-off instead
+                  <>{waiting ? <Skeleton className="h-[0.8em] w-[2.6em]" /> : time}</>
                 )}
               </p>
               {stateLine ? (
@@ -162,11 +165,15 @@ export function FeaturedCard({
                     stateLine.running ? "text-loss" : "text-accent-ink"
                   }`}
                 >
-                  <PeriodText text={stateLine.text} />
+                  {stateLine.text}
+                </p>
+              ) : waiting && !hasScore ? (
+                <p className="mt-1.5 text-sm">
+                  <Skeleton className="h-[0.8em] w-16 align-middle" />
                 </p>
               ) : (
                 <p className="mt-1.5 text-sm text-ink-muted">
-                  {kind === "live" ? `Tip-off ${time}` : day}
+                  {kind === "live" && hasScore ? `Tip-off ${time}` : day}
                 </p>
               )}
             </>
@@ -223,7 +230,9 @@ export function FeaturedCard({
                 ? "Live score · updates every 30 s"
                 : hasScore
                   ? "Score from the last update"
-                  : "Score after the next update"}
+                  : waiting
+                    ? "Loading the live score"
+                    : "Live score unavailable right now"}
             </p>
             {featured.kind === "live" && featured.moreLive > 0 ? (
               <Link

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { SectionIcon } from "./icons";
-import { SECTIONS, activeSection } from "./nav";
+import { SECTIONS, activeSection, sitePath } from "./nav";
 import { useNotFoundPage } from "./notFoundPage";
 
 /** Horizontal travel (px) before a press becomes a drag; less is a tap. */
@@ -37,7 +37,7 @@ type Press = { id: number; startX: number; startY: number; dragging: boolean };
  * - Release, cancel, lost capture and a new URL all reset the gesture.
  */
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = sitePath(usePathname());
   const router = useRouter();
   const active = activeSection(pathname, useNotFoundPage());
 

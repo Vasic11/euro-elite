@@ -3,6 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import {
+  LIVE_SLOW_MS,
+  type LiveAnswer,
   type LiveBox,
   type LiveGameResponse,
   type LiveOffResponse,
@@ -10,6 +12,8 @@ import {
   type LiveScore,
   POLL_ERROR_MS,
   POLL_NOT_LIVE_MS,
+  liveNowCount,
+  newerSnapshot,
   nextPollDelay,
 } from "@/lib/stats/liveView";
 
@@ -25,6 +29,10 @@ import {
  * `/api/live/game/<code>` instead, which also carries the live box score, so
  * that page still makes one request per cycle. A 404 there means the server
  * does not see the game live yet: no error, ask again in 60 s.
+ *
+ * CDN copies differ in age, so an answer can be older than what is on screen:
+ * `newerSnapshot` keeps the clock and the score from going back. A game that is
+ * missing from an answer keeps its last score.
  *
  * An answer with `off` (LIVE_SCORES=off on the server) stops the store for
  * this page view: no more requests, no live scores.
@@ -43,6 +51,17 @@ const FORCE =
 const registered = new Map<number, { game: Game; count: number }>();
 let scores = new Map<number, LiveScore>();
 let boxes = new Map<number, LiveBox>();
+/** Since when a game's answers have been refused as older (`newerSnapshot`). */
+const heldSince = new Map<number, number>();
+/** Games being played now, by the last answer of /api/live. */
+let liveNow = 0;
+/**
+ * The route the store asks: "all" or one game's code. `answer` belongs to it,
+ * so a page of another game never takes this one's answer for its own.
+ */
+let scope: "all" | number | null = null;
+let answer: LiveAnswer = "none";
+let slowTimer: ReturnType<typeof setTimeout> | null = null;
 /** The game page's game, with a count of the components focusing it. */
 let focus: { gameCode: number; count: number } | null = null;
 const listeners = new Set<() => void>();
@@ -70,30 +89,82 @@ function plan(now: number): number | null {
   });
 }
 
+function setAnswer(next: LiveAnswer) {
+  answer = next;
+  if (next !== "none" && slowTimer) {
+    clearTimeout(slowTimer);
+    slowTimer = null;
+  }
+}
+
+/** A new route: no answer yet; without one in `LIVE_SLOW_MS` it is "slow". */
+function startScope(next: "all" | number) {
+  scope = next;
+  nextAt = 0;
+  setAnswer("none");
+  if (slowTimer) clearTimeout(slowTimer);
+  slowTimer = setTimeout(() => {
+    slowTimer = null;
+    if (answer !== "none") return;
+    answer = "slow";
+    listeners.forEach((notify) => notify());
+  }, LIVE_SLOW_MS);
+  listeners.forEach((notify) => notify());
+}
+
+/** Takes the states that are not older than the ones shown; true for each taken. */
+function mergeScores(games: LiveScore[]): boolean[] {
+  const merged = new Map(scores);
+  const now = Date.now();
+  const taken = games.map((next) => {
+    const code = next.gameCode;
+    const result = newerSnapshot(
+      merged.get(code),
+      next,
+      heldSince.get(code) ?? null,
+      now,
+    );
+    if (result.heldSince == null) heldSince.delete(code);
+    else heldSince.set(code, result.heldSince);
+    if (result.accept) merged.set(code, next);
+    return result.accept;
+  });
+  scores = merged;
+  return taken;
+}
+
 async function tick() {
   timer = null;
   if (off || registered.size === 0 || !visible() || fetching) return;
   const now = Date.now();
-  if (plan(now) === null) return schedule(RECHECK_MS);
+  if (plan(now) === null) {
+    // Nothing left to ask about: "3 live now" must not outlive the last answer.
+    if (liveNow > 0) {
+      liveNow = 0;
+      listeners.forEach((notify) => notify());
+    }
+    return schedule(RECHECK_MS);
+  }
+  const target = focus?.gameCode ?? "all";
+  if (target !== scope) startScope(target);
   if (now < nextAt) return schedule(nextAt - now);
 
   fetching = true;
   let result: "ok" | "not-live" | "error" = "error";
   try {
-    if (focus) {
-      const code = focus.gameCode;
+    if (target !== "all") {
+      const code = target;
       const res = await fetch(`/api/live/game/${code}`);
       if (res.ok) {
         const body = (await res.json()) as LiveGameResponse | LiveOffResponse;
         if ("off" in body) off = true;
         else {
-          scores = new Map([[code, body.game]]);
-          boxes = body.box ? new Map([[code, body.box]]) : new Map();
+          // The box score belongs to its state: both are taken or neither.
+          const [taken] = mergeScores([body.game]);
+          if (taken && body.box) boxes = new Map([[code, body.box]]);
         }
         result = "ok";
       } else if (res.status === 404) {
-        scores = new Map();
-        boxes = new Map();
         result = "not-live";
       }
     } else {
@@ -101,19 +172,27 @@ async function tick() {
       if (res.ok) {
         const body = (await res.json()) as LiveResponse;
         if (body.off) off = true;
-        scores = new Map(body.games.map((g) => [g.gameCode, g]));
+        mergeScores(body.games);
+        liveNow = liveNowCount(body.games.map((g) => scores.get(g.gameCode) ?? g));
         result = "ok";
       }
     }
-    if (result !== "error") listeners.forEach((notify) => notify());
   } catch {
     // Offline or the server failed: keep the last scores, try again later.
   } finally {
     fetching = false;
   }
+  // The page changed while this request ran: its answer is not the new page's.
+  if (!off && target !== (focus?.gameCode ?? "all")) return schedule(0);
+  // One failed request after a good answer changes nothing on screen.
+  if (off) setAnswer("off");
+  else if (result !== "error") setAnswer(result);
+  else if (answer === "none") setAnswer("failed");
+  listeners.forEach((notify) => notify());
   if (off) {
     scores = new Map();
     boxes = new Map();
+    liveNow = 0;
     listeners.forEach((notify) => notify());
     return;
   }
@@ -215,12 +294,24 @@ export function useLiveBox(game: Game | null): LiveBox | null {
   );
 }
 
-/** Whether the server switched live scores off (false on the server and during hydration). */
-export function useLiveOff(): boolean {
+/**
+ * What the live route said about this game so far (`liveAvailability` turns it
+ * into what to show); "none" on the server and during hydration.
+ */
+export function useLiveAnswer(gameCode: number | null): LiveAnswer {
   return useSyncExternalStore(
     subscribe,
-    () => off,
-    () => false,
+    () => (off ? "off" : scope === "all" || scope === gameCode ? answer : "none"),
+    () => "none",
+  );
+}
+
+/** How many games of the league are being played now; 0 on the server. */
+export function useLiveNow(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => liveNow,
+    () => 0,
   );
 }
 

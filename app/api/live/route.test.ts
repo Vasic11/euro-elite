@@ -105,7 +105,7 @@ describe("GET /api/live", () => {
     const calls = stubApi(fixture("03-q2-box-ahead"), fixture("04-halftime"));
     const { res, body } = await call();
     expect(res.headers.get("cache-control")).toBe(
-      "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+      "public, max-age=0, s-maxage=30, stale-while-revalidate=15",
     );
     expect(calls).toEqual([
       "https://live.euroleague.net/api/Header?gamecode=176&seasoncode=E2026",

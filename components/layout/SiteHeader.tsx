@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Brand } from "./Logo";
-import { SECTIONS, activeSection } from "./nav";
+import { SECTIONS, activeSection, sitePath } from "./nav";
 import { useNotFoundPage } from "./notFoundPage";
 import { StatsMenu } from "./StatsMenu";
 import { ThemeToggle } from "./ThemeToggle";
@@ -19,7 +19,7 @@ const LINK =
  * opening a list of the stats pages. A client component for usePathname().
  */
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = sitePath(usePathname());
   const notFound = useNotFoundPage();
   const active = activeSection(pathname, notFound);
   const reduceMotion = useReducedMotion();

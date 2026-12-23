@@ -25,8 +25,11 @@ import { type LiveGames, getLiveGames } from "./liveGames";
  * the answer for `s-maxage` (browsers get max-age=0), so however many people
  * watch, the function runs at most about twice a minute per CDN region and the
  * EuroLeague API sees only those calls. The API itself refreshes about every 30 s.
+ * `stale-while-revalidate` is short: the oldest copy the CDN may serve is 45 s,
+ * after that one visitor waits for a fresh answer. It does not add calls:
+ * those are bounded by `s-maxage`.
  */
-export const CACHE_LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
+export const CACHE_LIVE = "public, max-age=0, s-maxage=30, stale-while-revalidate=15";
 /** No game live, the next one tips off within 2 h. */
 export const CACHE_IDLE = "public, max-age=0, s-maxage=300";
 /**

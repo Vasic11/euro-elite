@@ -110,6 +110,8 @@ describe("statRow", () => {
   it("is null when he has not played", () => {
     expect(statRow([line({ seconds: 0 })], "averages")).toBeNull();
     expect(statRow([], "totals")).toBeNull();
+    expect(statRow([], "totals", true)).toBeNull();
+    expect(statRow([line({ seconds: 0 })], "totals", true)?.values.seconds).toBe(0);
   });
 });
 

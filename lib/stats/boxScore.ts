@@ -86,10 +86,16 @@ export function shootingPct(made: number, attempted: number): number | null {
 /**
  * Totals or per-game averages of the games the player actually played.
  * Lines with 0 seconds (in the squad, did not play) count for nothing.
- * Returns null when he has not played.
+ * Returns null when he has not played. `keepZero` counts those lines too, for
+ * callers that already picked who played: in a live box score a player who
+ * just came in is on the court with 0:00 (`teamBox`).
  */
-export function statRow(lines: DetailedBoxLine[], mode: StatMode): StatRow | null {
-  const played = lines.filter((l) => l.seconds > 0);
+export function statRow(
+  lines: DetailedBoxLine[],
+  mode: StatMode,
+  keepZero = false,
+): StatRow | null {
+  const played = keepZero ? lines : lines.filter((l) => l.seconds > 0);
   if (played.length === 0) return null;
 
   const totals = zeroValues();
